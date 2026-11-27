@@ -10,6 +10,7 @@ import { useAgentChatPanelRuntime } from "@/components/agent-chat-panel/runtime/
 import type { AgentChatPanelRuntimeValue } from "@/components/agent-chat-panel/runtime/types";
 import { ACTIVE_RUN_POLL_MS, fetchAgentRuns, IDLE_RUN_POLL_MS, runListIsActive, type AgentRun } from "@/lib/agentRuns";
 import { useAgentStore, type AgentThread } from "@/lib/agentStore";
+import { ClaudeImportButton, ClaudeSessionRefreshButton, importedSession, importSourceLabel, personaImportSource } from "./ClaudeSessionImport";
 import { getBridge } from "@/lib/bridge";
 import {
   buildThreadFilterTabs,
@@ -97,6 +98,8 @@ const ThreadsRailBody = memo(function ThreadsRailBody({
   ...runtime
 }: ThreadsRailRuntime & { runtimeRef: RefObject<AgentChatPanelRuntimeValue> }) {
   const subAgents = useAgentStore((state) => state.subAgents);
+  const mainProvider = useAgentStore((state) => state.agentSettings.active_provider);
+  const conciergeProvider = useAgentStore((state) => state.conciergeConfig.provider);
   const storeThreads = useAgentStore((state) => state.threads);
   const threadLoadingByThreadId = useThreadLoadingStore((state) => state.byThreadId);
   const refreshSubAgents = useAgentStore((state) => state.refreshSubAgents);
@@ -178,6 +181,8 @@ const ThreadsRailBody = memo(function ThreadsRailBody({
     () => resolveThreadCreationAgent(tab, subAgents),
     [subAgents, tab],
   );
+  const importSource = personaImportSource(threadCreationAgent, subAgents, mainProvider, conciergeProvider);
+  const claudeImportPersona = importSource ? threadCreationAgent : null;
   const spawnedWorkerIds = useMemo(() => workerThreadIds(runs), [runs]);
   const listedThreads = useMemo(
     () => tab === "internal"
@@ -543,7 +548,10 @@ const ThreadsRailBody = memo(function ThreadsRailBody({
         {loadingTab && daemonFilteredThreads === null ? (
           <ThreadListSkeleton />
         ) : listedThreads.length === 0 ? (
-          <div className="zorai-empty">No threads match this search.</div>
+          <div className="zorai-empty">
+            No threads match this search.
+            {claudeImportPersona ? <span className="zorai-thread-empty-import"><ClaudeImportButton source={importSource!} persona={claudeImportPersona} /> Import from {importSourceLabel(importSource!)}</span> : null}
+          </div>
         ) : listedThreads.map((thread, index) => {
           const group = threadDateGroupLabel(thread.updatedAt, now);
           const groupStarts = index === 0 || threadDateGroupLabel(listedThreads[index - 1].updatedAt, now) !== group;
@@ -560,7 +568,7 @@ const ThreadsRailBody = memo(function ThreadsRailBody({
           const needsAction = Boolean(thread.daemonThreadId && threadIdsNeedingAction.has(thread.daemonThreadId));
           return (
             <Fragment key={thread.daemonThreadId ?? thread.id}>
-            {groupStarts ? <div className="zorai-thread-group-label">{group}</div> : null}
+            {groupStarts ? <div className="zorai-thread-group-label">{group}{index === 0 && claudeImportPersona ? <ClaudeImportButton source={importSource!} persona={claudeImportPersona} /> : null}</div> : null}
             <ThreadSessionRow
               thread={thread}
               active={Boolean(active)}
@@ -780,6 +788,7 @@ function ThreadSessionRow({
       )}
       {editing ? null : (
         <span className="zorai-thread-row__actions">
+          {importedSession(thread.daemonThreadId) ? <ClaudeSessionRefreshButton {...importedSession(thread.daemonThreadId)!} title={thread.title} /> : null}
           <button type="button" className="zorai-thread-row__action" aria-label={`Rename ${thread.title}`} title="Rename" onClick={onStartRename}><ThreadRowIcon kind="rename" /></button>
           <button type="button" className="zorai-thread-row__action zorai-thread-row__action--danger" aria-label={`Delete ${thread.title}`} title="Delete" onClick={onDelete}><ThreadRowIcon kind="delete" /></button>
         </span>

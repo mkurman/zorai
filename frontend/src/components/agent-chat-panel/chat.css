@@ -933,6 +933,8 @@
   flex-shrink: 0;
   font-family: var(--font-ui);
   font-size: var(--text-sm);
+  height: 1.4em;
+  line-height: 1.4em;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }

@@ -460,7 +460,7 @@ function AuthPanel() {
               const isTestingProvider = providerValidation?.state === "testing";
 
               const usesCursorSubscription = state.provider_id === "cursor";
-              const usesLocalCliAuth = state.provider_id === "claude-code-cli" || usesCursorSubscription;
+              const usesLocalCliAuth = state.provider_id === "claude-code-cli" || state.provider_id === "antigravity-cli" || usesCursorSubscription;
               const editingKey = !usesLocalCliAuth && loginTarget === state.provider_id;
               const saveKey = () => {
                 if (!loginKey.trim()) return;

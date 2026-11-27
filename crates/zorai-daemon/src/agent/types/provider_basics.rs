@@ -65,6 +65,7 @@ pub enum NativeTransportKind {
     AlibabaAssistantApi,
     ClaudeCodeCli,
     CursorCli,
+    AntigravityAcp,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -286,6 +287,171 @@ pub const CLAUDE_CODE_MODELS: &[ModelDefinition] = &[
         id: "claude-haiku-5-5",
         name: "Claude Haiku 5.5 (CLI)",
         context_window: 1_000_000,
+        modalities: TEXT_IMAGE,
+    },
+];
+
+pub const ANTIGRAVITY_MODELS: &[ModelDefinition] = &[
+    ModelDefinition {
+        id: "gemini-4-neon-high",
+        name: "Gemini 4 Neon (High)",
+        context_window: 1_000_000,
+        modalities: TEXT_IMAGE,
+    },
+    ModelDefinition {
+        id: "gemini-4-neon-xhigh",
+        name: "Gemini 4 Neon (XHigh)",
+        context_window: 1_000_000,
+        modalities: TEXT_IMAGE,
+    },
+    ModelDefinition {
+        id: "gemini-4-neon-medium",
+        name: "Gemini 4 Neon (Medium)",
+        context_window: 1_000_000,
+        modalities: TEXT_IMAGE,
+    },
+    ModelDefinition {
+        id: "gemini-4-neon-low",
+        name: "Gemini 4 Neon (Low)",
+        context_window: 1_000_000,
+        modalities: TEXT_IMAGE,
+    },
+    ModelDefinition {
+        id: "gemini-4-carbon-high",
+        name: "Gemini 4 Carbon (High)",
+        context_window: 1_000_000,
+        modalities: TEXT_IMAGE,
+    },
+    ModelDefinition {
+        id: "gemini-4-carbon-medium",
+        name: "Gemini 4 Carbon (Medium)",
+        context_window: 1_000_000,
+        modalities: TEXT_IMAGE,
+    },
+    ModelDefinition {
+        id: "gemini-4-carbon-low",
+        name: "Gemini 4 Carbon (Low)",
+        context_window: 1_000_000,
+        modalities: TEXT_IMAGE,
+    },
+    ModelDefinition {
+        id: "gemini-4-argon-high",
+        name: "Gemini 4 Argon (High)",
+        context_window: 1_000_000,
+        modalities: TEXT_IMAGE,
+    },
+    ModelDefinition {
+        id: "gemini-4-argon-medium",
+        name: "Gemini 4 Argon (Medium)",
+        context_window: 1_000_000,
+        modalities: TEXT_IMAGE,
+    },
+    ModelDefinition {
+        id: "gemini-4-argon-low",
+        name: "Gemini 4 Argon (Low)",
+        context_window: 1_000_000,
+        modalities: TEXT_IMAGE,
+    },
+    ModelDefinition {
+        id: "gemini-4-hydrogen-xhigh",
+        name: "Gemini 4 Hydrogen (XHigh)",
+        context_window: 1_000_000,
+        modalities: TEXT_IMAGE,
+    },
+    ModelDefinition {
+        id: "gemini-4-hydrogen-high",
+        name: "Gemini 4 Hydrogen (High)",
+        context_window: 1_000_000,
+        modalities: TEXT_IMAGE,
+    },
+    ModelDefinition {
+        id: "gemini-4-hydrogen-medium",
+        name: "Gemini 4 Hydrogen (Medium)",
+        context_window: 1_000_000,
+        modalities: TEXT_IMAGE,
+    },
+    ModelDefinition {
+        id: "gemini-4-hydrogen-low",
+        name: "Gemini 4 Hydrogen (Low)",
+        context_window: 1_000_000,
+        modalities: TEXT_IMAGE,
+    },
+    ModelDefinition {
+        id: "gemini-pro-orchestrator-neon",
+        name: "Orchestrator (Neon)",
+        context_window: 1_000_000,
+        modalities: TEXT_IMAGE,
+    },
+    ModelDefinition {
+        id: "gemini-pro-orchestrator",
+        name: "Orchestrator (Carbon)",
+        context_window: 1_000_000,
+        modalities: TEXT_IMAGE,
+    },
+    ModelDefinition {
+        id: "gemini-pro-orchestrator-argon",
+        name: "Orchestrator (Argon)",
+        context_window: 1_000_000,
+        modalities: TEXT_IMAGE,
+    },
+    ModelDefinition {
+        id: "gemini-3.8-flash-high",
+        name: "Gemini 3.8 Flash (High)",
+        context_window: 1_000_000,
+        modalities: TEXT_IMAGE,
+    },
+    ModelDefinition {
+        id: "gemini-3.8-flash-medium",
+        name: "Gemini 3.8 Flash (Medium)",
+        context_window: 1_000_000,
+        modalities: TEXT_IMAGE,
+    },
+    ModelDefinition {
+        id: "gemini-3.8-flash-low",
+        name: "Gemini 3.8 Flash (Low)",
+        context_window: 1_000_000,
+        modalities: TEXT_IMAGE,
+    },
+    ModelDefinition {
+        id: "claude-opus-5-5-high",
+        name: "Claude Opus 5.5 (High)",
+        context_window: 1_000_000,
+        modalities: TEXT_IMAGE,
+    },
+    ModelDefinition {
+        id: "claude-opus-5-5-medium",
+        name: "Claude Opus 5.5 (Medium)",
+        context_window: 1_000_000,
+        modalities: TEXT_IMAGE,
+    },
+    ModelDefinition {
+        id: "claude-opus-5-5-low",
+        name: "Claude Opus 5.5 (Low)",
+        context_window: 1_000_000,
+        modalities: TEXT_IMAGE,
+    },
+    ModelDefinition {
+        id: "claude-sonnet-5-5-high",
+        name: "Claude Sonnet 5.5 (High)",
+        context_window: 1_000_000,
+        modalities: TEXT_IMAGE,
+    },
+    ModelDefinition {
+        id: "claude-sonnet-5-5-medium",
+        name: "Claude Sonnet 5.5 (Medium)",
+        context_window: 1_000_000,
+        modalities: TEXT_IMAGE,
+    },
+    ModelDefinition {
+        id: "claude-sonnet-5-5-low",
+        name: "Claude Sonnet 5.5 (Low)",
+        context_window: 1_000_000,
+        modalities: TEXT_IMAGE,
+    },
+    ModelDefinition {
+        id: "gpt-oss-120b-medium",
+        name: "GPT-OSS 120B (Medium)",
+        context_window: 131_072,
         modalities: TEXT_IMAGE,
     },
 ];

@@ -328,6 +328,13 @@ pub(super) fn resolve_provider_model_switch(
                 provider_id
             );
         }
+    } else if provider_id == zorai_shared::providers::PROVIDER_ID_ANTIGRAVITY_CLI {
+        if !super::llm_client::antigravity_cli_available() {
+            bail!(
+                "Antigravity CLI (`agy`) not found on PATH. Install it and sign in with `agy` to use provider '{}'.",
+                provider_id
+            );
+        }
     } else if provider_id == zorai_shared::providers::PROVIDER_ID_CURSOR {
         if !super::cursor_auth::cursor_cli_available() {
             bail!(

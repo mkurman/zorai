@@ -74,6 +74,7 @@ pub(super) struct SendMessageRunner<'a> {
     pub(super) scheduled_retry_cycles: u32,
     pub(super) assistant_output_visible: bool,
     pub(super) tool_side_effect_committed: bool,
+    pub(super) external_tool_calls: std::collections::HashMap<String, ToolCall>,
     pub(super) attempted_recovery_signatures: std::collections::HashSet<String>,
     pub(super) recent_policy_tool_outcomes:
         VecDeque<super::orchestrator_policy::PolicyToolOutcomeSummary>,

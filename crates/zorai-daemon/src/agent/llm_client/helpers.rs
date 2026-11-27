@@ -467,6 +467,21 @@ pub async fn validate_provider_connection(
         base_url.trim().to_string()
     };
 
+    if provider_id == zorai_shared::providers::PROVIDER_ID_ANTIGRAVITY_CLI {
+        super::check_antigravity_sign_in().await?;
+        return Ok(None);
+    }
+
+    if provider_id == zorai_shared::providers::PROVIDER_ID_CLAUDE_CODE_CLI {
+        if !super::claude_cli_available() {
+            anyhow::bail!("Claude Code CLI (`claude`) was not found on PATH. Install Claude Code to use this provider.");
+        }
+        if !crate::agent::claude_code_auth::claude_code_cli_authenticated() {
+            anyhow::bail!("Claude Code is not signed in. Run `claude` once to sign in.");
+        }
+        return Ok(None);
+    }
+
     if provider_id == zorai_shared::providers::PROVIDER_ID_CURSOR {
         if !crate::agent::cursor_auth::cursor_cli_available() {
             anyhow::bail!(

@@ -226,4 +226,6 @@ pub enum DaemonMessage {
     AgentCodeSymbolsResult { graph_json: String },
     AgentCodeIndexResult { action: String, result_json: String, #[serde(default)] error: Option<String> },
     AgentRealtimeClientSecretResult { content: String },
+    AgentExternalSessions { result_json: String },
+    AgentExternalSessionsImported { result_json: String },
 }

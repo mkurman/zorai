@@ -1739,6 +1739,7 @@ impl<'a> SendMessageRunner<'a> {
             scheduled_retry_cycles: initial_scheduled_retry_cycles,
             assistant_output_visible: false,
             tool_side_effect_committed: false,
+            external_tool_calls: std::collections::HashMap::new(),
             attempted_recovery_signatures: std::collections::HashSet::new(),
             recent_policy_tool_outcomes: VecDeque::new(),
             provider_final_result: None,

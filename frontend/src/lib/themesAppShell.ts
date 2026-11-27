@@ -101,7 +101,7 @@ function buildDarkAppShellTheme(colors: TerminalThemeColors): AppShellTheme {
   const bgDeep = mix(colors.background, "#000000", 0.3);
   const bgPrimary = colors.background;
   const bgSecondary = mix(colors.background, colors.black, 0.38);
-  const bgTertiary = mix(colors.background, colors.black, 0.2);
+  const bgTertiary = mix(colors.background, colors.black, 0.1);
   const bgSurface = mix(colors.background, colors.white, 0.1);
   const bgElevated = mix(colors.background, colors.white, 0.16);
 

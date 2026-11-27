@@ -533,6 +533,21 @@ pub enum CompletionChunk {
         failure_class: String,
         message: String,
     },
+    ExternalToolCall {
+        id: String,
+        name: String,
+        arguments: String,
+    },
+    ExternalToolResult {
+        id: String,
+        content: String,
+        is_error: bool,
+    },
+    UpstreamStatus {
+        context_tokens: Option<u64>,
+        context_window: Option<u64>,
+        limits: Vec<SubscriptionLimit>,
+    },
     Error {
         message: String,
     },

@@ -3830,6 +3830,16 @@ fn prepare_llm_request_resumes_stored_claude_code_cli_session() {
         "a claude-code-cli thread must resume its stored session even when local history is compacted"
     );
 
+    let mut switched_model = provider.clone();
+    switched_model.model = "claude-opus-5-5".to_string();
+    assert_eq!(
+        prepare_llm_request(&thread, &config, &switched_model)
+            .upstream_thread_id
+            .as_deref(),
+        Some("sess-123"),
+        "switching the model must not drop the Claude Code session, or the CLI loses the whole conversation"
+    );
+
     let fresh = sample_thread(vec![AgentMessage::user("first turn", 1)]);
     let prepared_fresh = prepare_llm_request(&fresh, &config, &provider);
     assert_eq!(

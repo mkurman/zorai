@@ -297,3 +297,18 @@ test("a daemon error for realtime voice comes back as a readable message instead
   const result = await handlers.get("agent-realtime-client-secret")(null, { provider: "openai", model: "gpt-realtime-2.1" });
   assert.match(result.error, /needs an API key for 'openai'/);
 });
+
+test("Claude Code session import routes list and import through the daemon and surfaces daemon errors", async () => {
+  const { handlers, queries } = createHandlerHarness();
+  await handlers.get("agent-list-external-sessions")(null, "antigravity");
+  await handlers.get("agent-import-external-sessions")(null, "bogus", "claudus-maximus", ["s1", 7, "s2"]);
+  const list = queries.find((args) => args[0].type === "list-external-sessions");
+  const importQuery = queries.find((args) => args[0].type === "import-external-sessions");
+  assert.deepEqual(list[0], { type: "list-external-sessions", source: "antigravity" });
+  assert.deepEqual([].concat(list[1]), ["external-sessions", "error"]);
+  assert.deepEqual(importQuery[0], { type: "import-external-sessions", source: "claude-code", agent_id: "claudus-maximus", session_ids: ["s1", "s2"] });
+  assert.ok([].concat(importQuery[1]).includes("error"));
+  const runtime = require("./agent-query-runtime.cjs");
+  assert.ok(runtime.AGENT_QUERY_RESPONSE_TYPES.includes("external-sessions"));
+  assert.ok(runtime.AGENT_QUERY_RESPONSE_TYPES.includes("external-sessions-imported"));
+});

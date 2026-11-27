@@ -25,6 +25,8 @@ pub(crate) async fn dispatch_part6(
             | ClientMessage::AgentSpeechToText { .. }
             | ClientMessage::AgentTextToSpeech { .. }
             | ClientMessage::AgentRealtimeClientSecret { .. }
+            | ClientMessage::AgentListExternalSessions { .. }
+            | ClientMessage::AgentImportExternalSessions { .. }
             | ClientMessage::AgentAnalyzeImage { .. }
             | ClientMessage::AgentGenerateImage { .. }
             | ClientMessage::AgentGenerateVideo { .. }
@@ -385,6 +387,48 @@ pub(crate) async fn dispatch_part6(
                         .ok();
                 }
             }
+        }
+
+        ClientMessage::AgentListExternalSessions { source } => {
+            let result = if source == "antigravity" {
+                agent.list_antigravity_sessions().await
+            } else {
+                Ok(agent.list_claude_sessions().await)
+            };
+            let message = match result {
+                Ok(value) => DaemonMessage::AgentExternalSessions {
+                    result_json: value.to_string(),
+                },
+                Err(error) => DaemonMessage::Error {
+                    message: error.to_string(),
+                },
+            };
+            framed.send(message).await.ok();
+        }
+
+        ClientMessage::AgentImportExternalSessions {
+            source,
+            agent_id,
+            session_ids,
+        } => {
+            let result = if source == "antigravity" {
+                agent
+                    .import_antigravity_sessions(&agent_id, &session_ids)
+                    .await
+            } else {
+                Ok(agent
+                    .import_claude_sessions(&agent_id, &session_ids, "")
+                    .await)
+            };
+            let message = match result {
+                Ok(value) => DaemonMessage::AgentExternalSessionsImported {
+                    result_json: value.to_string(),
+                },
+                Err(error) => DaemonMessage::Error {
+                    message: error.to_string(),
+                },
+            };
+            framed.send(message).await.ok();
         }
 
         ClientMessage::AgentRealtimeClientSecret { args_json } => {

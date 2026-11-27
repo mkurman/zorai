@@ -69,7 +69,7 @@ export function voiceActivityLabel(messages: AgentMessage[], sentAt: number): st
   const last = recent[recent.length - 1];
   if (!last) return "Thinking…";
   if (last.role === "tool") {
-    const label = toolIntentLabel(last.toolArguments ?? "") || humanizeToolName(last.toolName ?? "");
+    const label = toolIntentLabel(last.toolArguments ?? "", last.toolName ?? "") || humanizeToolName(last.toolName ?? "");
     return label || "Working…";
   }
   if (last.role === "assistant" && last.isStreaming && !last.content.trim()) {

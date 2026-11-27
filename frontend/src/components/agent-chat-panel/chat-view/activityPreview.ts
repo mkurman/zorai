@@ -12,15 +12,43 @@ export function activityPreview(text: string, maxWords = ACTIVITY_PREVIEW_MAX_WO
   return `${words.slice(0, maxWords - 1).join(" ")}…`;
 }
 
-export function toolIntentLabel(toolArguments: string): string {
+function shortenLabel(text: string, maxWords = ACTIVITY_PREVIEW_MAX_WORDS): string {
+  const words = text.split(/\s+/).filter(Boolean);
+  return words.length <= maxWords ? words.join(" ") : `${words.slice(0, maxWords - 1).join(" ")}…`;
+}
+
+export function toolIntentLabel(toolArguments: string, toolName = ""): string {
   const match = INTENT_PATTERN.exec(toolArguments);
-  if (!match) return "";
+  if (match) {
+    try {
+      const intent = JSON.parse(`"${match[1]}"`);
+      if (typeof intent === "string" && intent.trim()) return activityPreview(intent);
+    } catch {
+      return "";
+    }
+  }
+  let args: unknown;
   try {
-    const intent = JSON.parse(`"${match[1]}"`);
-    return typeof intent === "string" ? activityPreview(intent) : "";
+    args = JSON.parse(toolArguments);
   } catch {
     return "";
   }
+  if (!args || typeof args !== "object" || Array.isArray(args)) return "";
+  const field = (key: string) => {
+    const value = (args as Record<string, unknown>)[key];
+    return typeof value === "string" ? value.trim() : "";
+  };
+  const described = field("toolSummary") || field("description") || field("action_summary");
+  if (described) return activityPreview(described);
+  if (!toolName) return "";
+  const file = field("file_path") || field("notebook_path");
+  if (file) {
+    const name = toolName.toLowerCase();
+    const verb = name === "read" ? "Read" : name === "write" ? "Write" : name.includes("edit") ? "Edit" : humanizeToolName(toolName);
+    return shortenLabel(`${verb} ${file.split(/[\\/]/).pop() ?? file}`);
+  }
+  const target = field("query") || field("pattern") || field("url");
+  return target ? shortenLabel(`${humanizeToolName(toolName)}: ${target}`) : "";
 }
 
 export function humanizeToolName(toolName: string): string {

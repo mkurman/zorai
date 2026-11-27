@@ -90,7 +90,7 @@ export function turnActivityBounds(
 }
 
 function toolGroupTitle(group: ToolEventGroup): string {
-  return toolIntentLabel(group.toolArguments) || humanizeToolName(group.toolName || "Tools");
+  return toolIntentLabel(group.toolArguments, group.toolName ?? "") || humanizeToolName(group.toolName || "Tools");
 }
 
 function turnActivityEntryTitle(entry: TurnActivityEntry): string {

@@ -21,7 +21,6 @@ import { useAgentStore, type AgentMessage, type AgentThread } from "@/lib/agentS
 import { fetchAgentTasksFiltered, type AgentQueueTask } from "@/lib/agentTaskQueue";
 import { ThreadFilePreviewOverlay } from "./ThreadFilePreviewOverlay";
 import { ThreadComposer } from "./ThreadComposer";
-import { CodeThreadRuntimeSwitcher } from "../code/CodeThreadRuntimeSwitcher";
 import { ThreadCompactSessionBar } from "./ThreadCompactSessionBar";
 import { ThreadActivityRow } from "./ThreadActivityRow";
 import { ThreadTurnActivityList } from "./ThreadTurnActivityList";
@@ -631,11 +630,6 @@ export function ThreadsView({
 
       <div className="zorai-thread-composer-stack">
         <div ref={setAttachmentSlot} className="zorai-composer-attachment-slot" />
-        {variant === "compact" ? (
-          <div className="zorai-composer-runtime-row">
-            <CodeThreadRuntimeSwitcher thread={runtime.activeThread ?? null} variant="composer" />
-          </div>
-        ) : null}
         <ThreadCompactSessionBar reviewActions={variant === "compact"} />
         <ThreadComposer showTargetSelector={variant === "compact"} compact={variant === "compact"} attachmentSlot={attachmentSlot} />
       </div>
@@ -773,22 +767,7 @@ function ThreadHeader({
   return (
     <header className="zorai-thread-header zorai-thread-header--slim" draggable={Boolean(onDragStart)} onDragStart={onDragStart} onContextMenu={onContextMenu}>
       <div className="zorai-thread-header__identity">
-        {hideDuplicateTitle ? (
-          <div className="zorai-thread-header__info zorai-thread-header__runtime-pill" tabIndex={0} aria-label="Thread details">
-            <strong>{activeResponder}</strong>
-            <span>{model}</span>
-            <div className="zorai-thread-header__info-card" role="tooltip">
-              {runtimeInfo.map(([label, value]) => (
-                <div key={label}>
-                  <span>{label}</span>
-                  <strong>{value}</strong>
-                </div>
-              ))}
-            </div>
-          </div>
-        ) : (
-          <h3 title={thread.title}>{thread.title}</h3>
-        )}
+        {hideDuplicateTitle ? null : <h3 title={thread.title}>{thread.title}</h3>}
       </div>
       <div className="zorai-thread-header__actions">
         {extraActions}

@@ -629,6 +629,16 @@ pub(super) enum AgentBridgeCommand {
     RealtimeClientSecret {
         args_json: String,
     },
+    ListExternalSessions {
+        #[serde(default)]
+        source: String,
+    },
+    ImportExternalSessions {
+        #[serde(default)]
+        source: String,
+        agent_id: String,
+        session_ids: Vec<String>,
+    },
     GenerateImage {
         args_json: String,
     },
