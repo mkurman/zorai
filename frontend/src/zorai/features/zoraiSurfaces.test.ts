@@ -328,10 +328,10 @@ describe("Zorai feature surfaces", () => {
     expect(shellSource).toContain("zorai-shell--rail-collapsed");
     expect(iconSource).toContain("export function ZoraiHamburgerIcon");
     expect(styleSource).toContain(".zorai-shell--rail-collapsed");
-    expect(styleSource).toContain("68px 48px minmax(0, 1fr) auto");
+    expect(styleSource).toContain("48px 42px minmax(0, 1fr) auto");
     expect(shellSource).toContain("zorai-rail-overlay-backdrop");
     expect(shellSource).toContain('"(max-width: 900px)"');
-    expect(styleSource).toContain("56px 48px minmax(0, 1fr)");
+    expect(styleSource).toContain("56px 42px minmax(0, 1fr)");
     expect(styleSource).toContain(".zorai-shell:not(.zorai-shell--rail-collapsed) .zorai-contextual-rail");
     expect(styleSource).not.toContain(".zorai-contextual-rail,\n  .zorai-context-panel");
   });
