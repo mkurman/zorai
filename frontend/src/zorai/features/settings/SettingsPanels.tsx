@@ -103,7 +103,7 @@ export const conciergeReasoningEffortOptions: Array<{ value: AgentSettings["reas
   { value: "xhigh", label: "xhigh" },
   { value: "max", label: "max" },
 ];
-const APP_VERSION = "1.1.26";
+const APP_VERSION = "1.1.27";
 const APP_AUTHOR = "Mariusz Kurman";
 const APP_GITHUB = "mkurman/zorai";
 const APP_HOMEPAGE = "zorai.app";
@@ -460,7 +460,7 @@ function AuthPanel() {
               const isTestingProvider = providerValidation?.state === "testing";
 
               const usesCursorSubscription = state.provider_id === "cursor";
-              const usesLocalCliAuth = state.provider_id === "claude-code-cli" || usesCursorSubscription;
+              const usesLocalCliAuth = state.provider_id === "claude-code-cli" || state.provider_id === "antigravity-cli" || usesCursorSubscription;
               const editingKey = !usesLocalCliAuth && loginTarget === state.provider_id;
               const saveKey = () => {
                 if (!loginKey.trim()) return;

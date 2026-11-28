@@ -1,3 +1,8 @@
+:root {
+  --rail-width: 48px;
+  --aside-width: 42px;
+}
+
 .zorai-window {
   width: 100%;
   height: 100%;
@@ -17,7 +22,7 @@
   background: var(--bg-deep);
   border-bottom: 1px solid var(--zorai-border);
   color: var(--zorai-muted);
-  font-size: var(--text-base);
+  font-size: var(--text-sm);
   user-select: none;
   position: relative;
   z-index: 50;
@@ -201,7 +206,7 @@
   width: 100%;
   height: 100%;
   display: grid;
-  grid-template-columns: 68px minmax(240px, 284px) minmax(0, 1fr) auto;
+  grid-template-columns: var(--rail-width) minmax(240px, 284px) minmax(0, 1fr) auto;
   background:
     radial-gradient(1400px 700px at 85% -20%,
       color-mix(in srgb, var(--zorai-accent-secondary) 10%, transparent),
@@ -531,7 +536,7 @@
 .zorai-global-rail {
   border-right: 1px solid var(--zorai-border);
   background: var(--bg-deep);
-  padding: 12px 10px;
+  padding: 12px 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -716,7 +721,7 @@
 
 .zorai-global-item--active {
   /* color: var(--text-on-accent);*/
-  background: var(--zorai-bg-active); 
+  background: var(--zorai-bg-active);
   border-color: transparent;
 }
 
@@ -734,7 +739,7 @@
 }
 
 .zorai-shell--rail-collapsed {
-  grid-template-columns: 68px 48px minmax(0, 1fr) auto;
+  grid-template-columns: var(--rail-width) var(--aside-width) minmax(0, 1fr) auto;
 }
 
 .zorai-rail-heading {
@@ -919,8 +924,8 @@
 
 .zorai-ghost-button.zorai-ghost-button--compact {
   min-height: 26px;
-  padding: 2px 10px;
-  font-size: var(--text-xs);
+  padding: 2px 16px;
+  font-size: var(--text-2xs);
 }
 
 .zorai-primary-button:focus-visible,
@@ -7950,23 +7955,14 @@ button.zorai-code-path__sep:hover {
   margin-left: auto;
 }
 
-.zorai-composer-runtime-row {
-  display: flex;
-  justify-content: flex-end;
-  width: calc(100% - 16px);
-  max-width: var(--zorai-chat-max-width, 100%);
-  margin: 0 auto 6px;
-  box-sizing: border-box;
-}
-
 .zorai-composer-workspace-context-header {
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
   background: var(--zorai-bg-elevated);
   padding: 2px;
-  border-radius: 8px;
-  border: 1px solid var(--zorai-border);
+  border-radius: 0;
+  border: 0;
 }
 
 .zorai-composer-context-chip {
@@ -8318,7 +8314,7 @@ button.zorai-composer-context-chip {
   border-top: 1px solid var(--zorai-border);
 }
 
-.zorai-scm-extra-root > summary {
+.zorai-scm-extra-root>summary {
   display: flex;
   align-items: baseline;
   gap: 8px;
@@ -9012,7 +9008,7 @@ button.zorai-composer-context-chip {
 }
 
 .zorai-shell.zorai-shell--code {
-  grid-template-columns: 68px var(--zorai-code-explorer-width) 5px minmax(380px,
+  grid-template-columns: var(--rail-width) var(--zorai-code-explorer-width) 5px minmax(380px,
       1fr) 5px var(--zorai-code-agent-width);
   background: var(--zorai-bg);
 }
@@ -9855,49 +9851,29 @@ button.zorai-composer-context-chip {
   gap: 4px;
 }
 
-.zorai-code-runtime-switcher--composer .zorai-code-runtime-switcher__trigger {
-  height: 26px;
-  padding: 0 8px 0 10px;
-  border-color: transparent;
+.zorai-code-runtime-switcher--footer .zorai-code-runtime-switcher__trigger {
+  height: auto;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 4px;
   background: transparent;
-  font: 600 12px var(--font-ui);
-  max-width: 260px;
-  transition:
-    background 120ms ease,
-    border-color 120ms ease;
+  color: var(--zorai-muted);
+  font: inherit;
+  gap: 3px;
 }
 
-.zorai-code-runtime-switcher--composer .zorai-code-runtime-switcher__trigger:hover,
-.zorai-code-runtime-switcher--composer .zorai-code-runtime-switcher__trigger[aria-expanded="true"] {
-  border-color: var(--zorai-border-strong);
-  background: var(--zorai-bg-elevated);
+.zorai-code-runtime-switcher--footer .zorai-code-runtime-switcher__trigger:hover,
+.zorai-code-runtime-switcher--footer .zorai-code-runtime-switcher__trigger[aria-expanded="true"] {
+  background: transparent;
+  color: var(--zorai-text);
+}
+
+.zorai-code-runtime-switcher--footer .zorai-code-runtime-switcher__agent {
+  font-weight: 400;
 }
 
 .zorai-code-runtime-switcher {
   position: relative;
-}
-
-.zorai-code-runtime-switcher--composer {
-  position: relative;
-}
-
-/* Drop-up: the composer hugs the viewport bottom, so ↓ is out of scope — show the cascade ↑ above the selector. */
-.zorai-code-runtime-switcher--composer .zorai-code-runtime-switcher__menu {
-  top: auto;
-  bottom: calc(100% + 8px);
-  left: 0;
-  right: auto;
-}
-
-.zorai-code-runtime-switcher--composer .zorai-code-runtime-switcher__menu--cascade {
-  /* Keep it from falling off the right edge in narrow code panels */
-  right: auto;
-  left: 0;
-}
-
-.zorai-code-runtime-switcher--composer .zorai-code-runtime-switcher__model,
-.zorai-code-runtime-switcher--composer .zorai-code-runtime-switcher__provider {
-  max-width: 90px;
 }
 
 .zorai-code-runtime-switcher__check {
@@ -10105,6 +10081,36 @@ button.zorai-composer-context-chip {
 
 .zorai-composer-context-circle__section {
   font: 11px var(--font-mono);
+  padding: 10px 0 0;
+  font-weight: 600;
+}
+
+.zorai-composer-context-circle__limits {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: 11px var(--font-mono);
+}
+
+.zorai-composer-context-circle__limits>li {
+  display: grid;
+  grid-template-columns: 64px 1fr 36px;
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 2px;
+  color: var(--zorai-text);
+}
+
+.zorai-composer-context-circle__limits>li>span:nth-child(3) {
+  text-align: right;
+}
+
+.zorai-composer-context-circle__limits small {
+  grid-column: 2 / -1;
+  font: 9px var(--font-mono);
+  color: var(--zorai-muted);
 }
 
 :is(.zorai-composer-context-circle__popover, .zorai-context-usage) .is-messages {
@@ -10517,6 +10523,10 @@ button.zorai-composer-context-chip {
   margin-bottom: 0;
 }
 
+.zorai-thread-surface--compact .zorai-thread-composer-stack>.zorai-compact-session .zorai-compact-session__empty {
+  padding: 0;
+}
+
 .zorai-thread-composer--compact .zorai-composer-target {
   position: relative;
   z-index: 0;
@@ -10553,7 +10563,6 @@ button.zorai-composer-context-chip {
   display: none;
 }
 
-.zorai-security-shield,
 .zorai-effort-gauge {
   position: relative;
   z-index: 2;
@@ -10561,11 +10570,6 @@ button.zorai-composer-context-chip {
   align-items: center;
 }
 
-.zorai-security-shield--muted {
-  opacity: 0.38;
-}
-
-.zorai-security-shield__menu,
 .zorai-effort-gauge__popover {
   z-index: 90;
   min-width: 112px;
@@ -10574,32 +10578,6 @@ button.zorai-composer-context-chip {
   border-radius: 8px;
   background: var(--zorai-bg-active);
   box-shadow: 0 10px 24px var(--zorai-shadow);
-}
-
-.zorai-security-shield__menu {
-  position: fixed;
-  right: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.zorai-security-shield__menu button {
-  display: block;
-  width: 100%;
-  border: 0;
-  border-radius: 5px;
-  padding: 5px 8px;
-  background: transparent;
-  color: var(--zorai-text);
-  text-align: center;
-  font: 11px var(--font-mono);
-  cursor: pointer;
-}
-
-.zorai-security-shield__menu button.is-active,
-.zorai-security-shield__menu button:hover {
-  background: var(--zorai-bg-surface);
 }
 
 .zorai-effort-gauge {
@@ -10763,7 +10741,7 @@ button.zorai-composer-context-chip {
   flex: 0 0 auto;
   min-width: 0;
   max-width: 100%;
-  margin-left: auto;
+  margin-right: auto;
 }
 
 .zorai-compact-session__workspace .zorai-composer-workspace-context-header {
@@ -13561,7 +13539,7 @@ button.zorai-lsp-status:hover {
 }
 
 .zorai-thread-header--slim {
-  padding: 6px 12px 6px 18px;
+  padding: 0 8px;
   gap: 12px;
 }
 
@@ -13569,10 +13547,11 @@ button.zorai-lsp-status:hover {
   min-width: 0;
   margin: 0;
   overflow: hidden;
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
+  padding: 2px 0 0 6px;
 }
 
 .zorai-thread-header--slim .zorai-thread-header__actions {
@@ -17622,42 +17601,6 @@ button.zorai-lsp-status:hover {
   gap: 8px;
 }
 
-.zorai-thread-header__runtime-pill {
-  width: auto !important;
-  height: 26px !important;
-  max-width: 100%;
-  display: inline-flex !important;
-  align-items: center;
-  gap: 7px;
-  padding: 0 10px !important;
-  border-radius: 999px !important;
-  border: 1px solid var(--zorai-border) !important;
-  background: color-mix(in srgb,
-      var(--zorai-bg-panel) 75%,
-      transparent) !important;
-  font-size: var(--text-xs);
-}
-
-.zorai-thread-header__runtime-pill>strong {
-  color: var(--zorai-text);
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.zorai-thread-header__runtime-pill>span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--zorai-muted);
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-}
-
-.zorai-thread-header__runtime-pill .zorai-thread-header__info-card {
-  left: 0;
-  right: auto;
-}
-
 .zorai-thread-header__sep {
   width: 1px;
   height: 16px;
@@ -17749,8 +17692,8 @@ button.zorai-lsp-status:hover {
   box-sizing: border-box;
   align-items: center;
   gap: 1px;
-  padding: 0 4px 0 9px;
-  border: 1px solid var(--zorai-border);
+  padding: 0 4px;
+  border: none;
   border-radius: 999px;
   background: transparent;
   transition:
@@ -17758,17 +17701,12 @@ button.zorai-lsp-status:hover {
     background 120ms ease;
 }
 
-.zorai-compact-session__workspace .zorai-composer-workspace-context-header:hover {
-  border-color: var(--zorai-border-strong);
-  background: color-mix(in srgb, var(--zorai-bg-surface) 75%, transparent);
-}
-
 .zorai-workspace-pin__name {
   border: 0;
   background: transparent;
   padding: 0 4px 0 0 !important;
   color: var(--zorai-muted);
-  font: 12px var(--font-ui) !important;
+  font: var(--text-xs) var(--font-ui) !important;
 }
 
 .zorai-workspace-pin__name:hover {
@@ -17776,8 +17714,8 @@ button.zorai-lsp-status:hover {
 }
 
 .zorai-workspace-pin__folder {
-  width: 12px;
-  height: 12px;
+  width: 16px;
+  height: 16px;
   flex: 0 0 auto;
   fill: none;
   stroke: currentColor;
@@ -17810,23 +17748,22 @@ button.zorai-lsp-status:hover {
 }
 
 .zorai-workspace-pin__icon svg {
-  width: 11px;
-  height: 11px;
+  width: 13px;
+  height: 13px;
 }
 
 .zorai-workspace-pin__empty {
   height: 28px;
   box-sizing: border-box;
   padding: 0 10px !important;
-  border: 1px dashed var(--zorai-border);
-  border-radius: 999px;
+  border: 0;
+  border-radius: 0;
   background: transparent;
   color: var(--zorai-muted);
   font: 12px var(--font-ui) !important;
 }
 
 .zorai-workspace-pin__empty:hover {
-  border-color: var(--zorai-border-strong);
   color: var(--zorai-text);
 }
 
@@ -18438,9 +18375,9 @@ button.zorai-lsp-status:hover {
   height: 26px;
   margin-right: 4px;
   padding: 0 7px;
-  border: 1px solid var(--zorai-border-strong);
+  border: 0;
   border-radius: 7px;
-  color: var(--zorai-text);
+  color: var(--zorai-muted);
   font-family: var(--font-ui);
   font-size: var(--text-xs);
   cursor: pointer;
@@ -18458,13 +18395,18 @@ button.zorai-lsp-status:hover {
 }
 
 .zorai-mode-picker:hover {
-  border-color: var(--zorai-accent);
+  color: var(--zorai-text);
+}
+
+.zorai-mode-picker:hover .zorai-mode-picker__caret {
+  color: var(--zorai-text);
 }
 
 .zorai-mode-picker--restricted {
   border-color: color-mix(in srgb, var(--zorai-accent) 55%, transparent);
   color: var(--zorai-accent);
 }
+
 .zorai-composer-workspace-context:empty {
   display: none;
 }
@@ -20067,12 +20009,66 @@ button.zorai-lsp-status:hover {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  container-type: inline-size;
   gap: 2px 6px;
   min-height: 24px;
   padding: 4px 10px 2px;
   color: var(--zorai-muted);
   font-size: var(--text-xs);
+}
+
+.zorai-composer-footer__persona {
+  position: relative;
+  padding: 2px 4px;
+  border-radius: 4px;
+  color: var(--zorai-muted);
+  cursor: default;
+  outline: none;
+}
+
+.zorai-composer-footer__persona:hover,
+.zorai-composer-footer__persona:focus-visible {
+  color: var(--zorai-text);
+}
+
+.zorai-composer-footer__details {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  z-index: 40;
+  display: none;
+  min-width: 240px;
+  padding: 10px 12px;
+  border: 1px solid var(--zorai-border-strong);
+  border-radius: 10px;
+  background: var(--zorai-bg-panel);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
+}
+
+.zorai-composer-footer__persona:hover .zorai-composer-footer__details,
+.zorai-composer-footer__persona:focus-within .zorai-composer-footer__details {
+  display: grid;
+  gap: 6px;
+}
+
+.zorai-composer-footer__details>span {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.zorai-composer-footer__details>span>span {
+  color: var(--zorai-muted);
+}
+
+.zorai-composer-footer__details strong {
+  max-width: 220px;
+  overflow: hidden;
+  color: var(--zorai-text);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .zorai-composer-footer__model,
@@ -20173,6 +20169,63 @@ button.zorai-lsp-status:hover {
 .zorai-composer-footer__effort-label {
   margin-left: 6px;
   color: var(--zorai-muted);
+}
+
+.zorai-composer-footer>* {
+  min-width: 0;
+}
+
+.zorai-composer-footer>.zorai-composer-context-circle,
+.zorai-composer-footer__persona,
+.zorai-composer-footer__persona-slot {
+  flex-shrink: 0;
+}
+
+.zorai-composer-footer .zorai-compact-session__workspace,
+.zorai-composer-footer .zorai-composer-workspace-context-header,
+.zorai-composer-footer .zorai-workspace-pin__name {
+  min-width: 0;
+}
+
+.zorai-composer-footer .zorai-workspace-pin__name>span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.zorai-composer-footer .zorai-workspace-pin__empty {
+  flex-shrink: 0;
+}
+
+@container (max-width: 520px) {
+  .zorai-composer-footer__effort-label {
+    display: none;
+  }
+}
+
+@container (max-width: 440px) {
+  .zorai-composer-footer__model {
+    max-width: 120px;
+  }
+}
+
+.zorai-composer-footer__security {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.zorai-composer-footer__persona {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 50%;
+  cursor: help;
+}
+
+.zorai-composer-footer__persona .zorai-composer-footer__details {
+  left: auto;
+  right: 0;
 }
 
 .zorai-composer-footer .zorai-composer-context-circle__btn {

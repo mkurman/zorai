@@ -14,7 +14,12 @@ mod anthropic_stream_upstream_message;
 mod anthropic_stream_usage;
 mod api_types;
 mod claude_code_cli;
+mod claude_code_usage;
+mod codex_rate_limits;
 mod cursor_cli;
+mod antigravity_acp;
+mod antigravity_acp_protocol;
+mod antigravity_acp_sessions;
 mod gemini_interactions;
 mod gemini_stream;
 mod helpers;
@@ -39,6 +44,11 @@ pub(crate) use anthropic_stream_usage::*;
 pub(crate) use api_types::*;
 pub(crate) use claude_code_cli::*;
 pub(crate) use cursor_cli::*;
+pub(crate) use antigravity_acp_protocol::{acp_update_items, AcpItem};
+pub(crate) use antigravity_acp::{
+    antigravity_cli_available, check_antigravity_sign_in, run_antigravity_acp,
+};
+pub(crate) use antigravity_acp_sessions::{antigravity_sessions, compact_antigravity_session};
 pub(crate) use gemini_interactions::*;
 pub(crate) use helpers::*;
 pub(crate) use native_assistant::*;

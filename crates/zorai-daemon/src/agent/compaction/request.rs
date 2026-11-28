@@ -1,3 +1,4 @@
+use super::local_cli_recap::local_cli_request_messages;
 use super::*;
 
 pub(crate) fn prepare_llm_request(
@@ -58,20 +59,27 @@ pub(crate) fn prepare_llm_request_with_reused_user_message(
             let assistant_id_matches = resumes_local_cli_session
                 || thread.upstream_assistant_id.as_deref()
                     == Some(provider_config.assistant_id.as_str());
+            let upstream_thread_id = if thread.upstream_transport
+                == Some(ApiTransport::NativeAssistant)
+                && thread.upstream_provider.as_deref() == Some(config.provider.as_str())
+                && (resumes_local_cli_session
+                    || thread.upstream_model.as_deref() == Some(provider_config.model.as_str()))
+                && assistant_id_matches
+            {
+                thread.upstream_thread_id.clone()
+            } else {
+                None
+            };
+            let request_messages = if resumes_local_cli_session {
+                local_cli_request_messages(messages, user_message, upstream_thread_id.is_some())
+            } else {
+                messages_to_api_format(&[user_message])
+            };
             return PreparedLlmRequest {
-                messages: messages_to_api_format(&[user_message]),
+                messages: request_messages,
                 transport: ApiTransport::NativeAssistant,
                 previous_response_id: None,
-                upstream_thread_id: if thread.upstream_transport
-                    == Some(ApiTransport::NativeAssistant)
-                    && thread.upstream_provider.as_deref() == Some(config.provider.as_str())
-                    && thread.upstream_model.as_deref() == Some(provider_config.model.as_str())
-                    && assistant_id_matches
-                {
-                    thread.upstream_thread_id.clone()
-                } else {
-                    None
-                },
+                upstream_thread_id,
                 force_connection_close: false,
             };
         }
@@ -219,20 +227,27 @@ pub(crate) fn prepare_llm_request_from_messages(
             let assistant_id_matches = resumes_local_cli_session
                 || thread.upstream_assistant_id.as_deref()
                     == Some(provider_config.assistant_id.as_str());
+            let upstream_thread_id = if thread.upstream_transport
+                == Some(ApiTransport::NativeAssistant)
+                && thread.upstream_provider.as_deref() == Some(config.provider.as_str())
+                && (resumes_local_cli_session
+                    || thread.upstream_model.as_deref() == Some(provider_config.model.as_str()))
+                && assistant_id_matches
+            {
+                thread.upstream_thread_id.clone()
+            } else {
+                None
+            };
+            let request_messages = if resumes_local_cli_session {
+                local_cli_request_messages(messages, user_message, upstream_thread_id.is_some())
+            } else {
+                messages_to_api_format(&[user_message])
+            };
             return PreparedLlmRequest {
-                messages: messages_to_api_format(&[user_message]),
+                messages: request_messages,
                 transport: ApiTransport::NativeAssistant,
                 previous_response_id: None,
-                upstream_thread_id: if thread.upstream_transport
-                    == Some(ApiTransport::NativeAssistant)
-                    && thread.upstream_provider.as_deref() == Some(config.provider.as_str())
-                    && thread.upstream_model.as_deref() == Some(provider_config.model.as_str())
-                    && assistant_id_matches
-                {
-                    thread.upstream_thread_id.clone()
-                } else {
-                    None
-                },
+                upstream_thread_id,
                 force_connection_close: false,
             };
         }

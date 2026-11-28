@@ -31,7 +31,6 @@ import { useDragScroll } from "./useDragScroll";
 import { SpawnedContext } from "./ThreadsSpawnedContext";
 import { pushToast } from "@/lib/toastStore";
 import { usePresence } from "@/hooks/usePresence";
-import { ThreadWorkspacePin } from "./ThreadWorkspacePin";
 import { WorkFileList, WorkTodoList, type WorkFileRowExtras } from "./WorkFileList";
 import { ThreadGoalStatus, ThreadGoalStatusDot } from "./ThreadGoalStatus";
 import { goalRunForThread } from "./threadGoalModel";
@@ -289,7 +288,7 @@ export function ThreadCompactSessionBar({ reviewActions = true }: { reviewAction
   );
 
   return (
-    <div className="zorai-compact-session">
+    <div className={ hasContent ? "zorai-compact-session" : "zorai-compact-session zorai-compact-session__empty" }>
       <div ref={summaryRef} className="zorai-compact-session__summary">
         {hasContent || goal ? (
           <div ref={setItemsElement} className="zorai-compact-session__items zorai-drag-scroll">
@@ -334,7 +333,6 @@ export function ThreadCompactSessionBar({ reviewActions = true }: { reviewAction
             ) : null}
           </div>
         ) : null}
-        <ThreadWorkspacePin />
       </div>
 
       {filesPresence.mounted ? (

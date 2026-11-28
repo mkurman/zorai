@@ -31,13 +31,13 @@
    * THEME TOKENS
    * Core palette - Deep space progression from void to elevated
    * ═══════════════════════════════════════════════════════════════════════ */
-  
+
   /* Background Scale - Void to Elevated */
   --bg-void: #020406;
   --bg-deep: #050810;
-  --bg-primary: #191919;
+  --bg-primary: #161616;
   --bg-secondary: #0f1520;
-  --bg-tertiary: #161616;
+  --bg-tertiary: #171717;
   --bg-surface: #0c111a;
   --bg-elevated: #212e3e;
   --bg-canvas: #060a10;
@@ -54,7 +54,7 @@
   --neutral-700: color-mix(in srgb, var(--text-primary) 20%, var(--bg-primary));
   --neutral-800: color-mix(in srgb, var(--text-primary) 12%, var(--bg-primary));
   --neutral-900: color-mix(in srgb, var(--text-primary) 6%, var(--bg-primary));
-  
+
   /* Shadow Color Base */
   --shadow-color: rgba(0, 0, 0, 0.6);
 
@@ -62,13 +62,13 @@
    * TEXT SYSTEM
    * Crystal clear readability with precise contrast ratios
    * ═══════════════════════════════════════════════════════════════════════ */
-  
+
   --text-primary: #f2f2f2;
   --text-secondary: #9aa8ba;
   --text-muted: #c0c0c0;
   --text-disabled: rgba(154, 168, 186, 0.32);
   --text-inverse: #0a0f18;
-  
+
   /* Text on accent backgrounds */
   --text-on-accent: #0a0f18;
   --text-on-agent: #0a0f18;
@@ -78,7 +78,7 @@
    * ACCENT SYSTEM
    * Primary accent with neon gradients for futuristic feel
    * ═══════════════════════════════════════════════════════════════════════ */
-  
+
   /* Primary Accent - Cyan-teal for general UI focus */
   --accent: #5ee7df;
   --accent-secondary: #a78bfa;
@@ -86,7 +86,7 @@
   --accent-soft: rgba(94, 231, 223, 0.1);
   --accent-dim: rgba(94, 231, 223, 0.04);
   --accent-glow: rgba(94, 231, 223, 0.2);
-  
+
   /* Neon Gradient Presets */
   --neon-gradient-cyan: linear-gradient(135deg, var(--mission) 0%, var(--accent) 100%);
   --neon-gradient-purple: linear-gradient(135deg, var(--reasoning) 0%, var(--accent-secondary) 100%);
@@ -94,20 +94,18 @@
   --neon-gradient-green: linear-gradient(135deg, var(--success) 0%, var(--human) 100%);
   --neon-gradient-amber: linear-gradient(135deg, var(--approval) 0%, var(--warning) 100%);
   --neon-gradient-blue: linear-gradient(135deg, var(--agent) 0%, var(--info) 100%);
-  
+
   /* Accent Shimmer Animation */
-  --shimmer-gradient: linear-gradient(
-    90deg,
-    transparent 0%,
-    color-mix(in srgb, var(--text-primary) 4%, transparent) 50%,
-    transparent 100%
-  );
+  --shimmer-gradient: linear-gradient(90deg,
+      transparent 0%,
+      color-mix(in srgb, var(--text-primary) 4%, transparent) 50%,
+      transparent 100%);
 
   /* ═══════════════════════════════════════════════════════════════════════
    * SEMANTIC COLORS - AGENT IDENTITY SYSTEM
    * Distinct visual identities for human, AI, and system states
    * ═══════════════════════════════════════════════════════════════════════ */
-  
+
   /* ─────────────────────────────────────────────────────────────────────
    * AGENT - AI responses, autonomous actions, tool executions
    * Cool blue - trustworthy, computational, systematic
@@ -118,7 +116,7 @@
   --agent-dim: color-mix(in srgb, var(--agent) 4%, transparent);
   --agent-glow: color-mix(in srgb, var(--agent) 20%, transparent);
   --agent-border: color-mix(in srgb, var(--agent) 30%, transparent);
-  
+
   /* Agent Lane Variants - For per-agent visual identity */
   --agent-lane-1: var(--agent);
   --agent-lane-1-soft: color-mix(in srgb, var(--agent) 12%, transparent);
@@ -130,7 +128,7 @@
   --agent-lane-4-soft: color-mix(in srgb, var(--mission) 12%, transparent);
   --agent-lane-5: var(--success);
   --agent-lane-5-soft: color-mix(in srgb, var(--success) 12%, transparent);
-  
+
   /* ─────────────────────────────────────────────────────────────────────
    * HUMAN - User input, direct commands, manual overrides
    * Vibrant green - organic, intentional, human agency
@@ -141,7 +139,7 @@
   --human-dim: color-mix(in srgb, var(--human) 4%, transparent);
   --human-glow: color-mix(in srgb, var(--human) 20%, transparent);
   --human-border: color-mix(in srgb, var(--human) 30%, transparent);
-  
+
   /* ─────────────────────────────────────────────────────────────────────
    * APPROVAL - Gatekeeping, permissions, confirmations
    * Amber gold - attention, decision point, valuable
@@ -152,7 +150,7 @@
   --approval-dim: color-mix(in srgb, var(--approval) 4%, transparent);
   --approval-glow: color-mix(in srgb, var(--approval) 20%, transparent);
   --approval-border: color-mix(in srgb, var(--approval) 30%, transparent);
-  
+
   /* ─────────────────────────────────────────────────────────────────────
    * REASONING - AI thought traces, chain-of-thought, planning
    * Ethereal purple - contemplation, intelligence, insight
@@ -163,7 +161,7 @@
   --reasoning-dim: color-mix(in srgb, var(--reasoning) 4%, transparent);
   --reasoning-glow: color-mix(in srgb, var(--reasoning) 20%, transparent);
   --reasoning-border: color-mix(in srgb, var(--reasoning) 30%, transparent);
-  
+
   /* ─────────────────────────────────────────────────────────────────────
    * TIMELINE - Historical events, chronological markers
    * Soft pink - temporal, narrative, journey
@@ -174,7 +172,7 @@
   --timeline-dim: color-mix(in srgb, var(--timeline) 4%, transparent);
   --timeline-glow: color-mix(in srgb, var(--timeline) 20%, transparent);
   --timeline-border: color-mix(in srgb, var(--timeline) 30%, transparent);
-  
+
   /* ─────────────────────────────────────────────────────────────────────
    * MISSION - Active objectives, task tracking, goals
    * Bright cyan - active, focused, progress
@@ -190,22 +188,22 @@
    * STATUS COLORS
    * System feedback states
    * ═══════════════════════════════════════════════════════════════════════ */
-  
+
   --success: #4ade80;
   --success-hover: color-mix(in srgb, var(--success) 72%, var(--text-primary));
   --success-soft: rgba(74, 222, 128, 0.1);
   --success-glow: color-mix(in srgb, var(--success) 20%, transparent);
-  
+
   --warning: #fbbf24;
   --warning-hover: color-mix(in srgb, var(--warning) 72%, var(--text-primary));
   --warning-soft: rgba(251, 191, 36, 0.1);
   --warning-glow: color-mix(in srgb, var(--warning) 20%, transparent);
-  
+
   --danger: #f87171;
   --danger-hover: color-mix(in srgb, var(--danger) 72%, var(--text-primary));
   --danger-soft: rgba(248, 113, 113, 0.1);
   --danger-glow: color-mix(in srgb, var(--danger) 20%, transparent);
-  
+
   --info: #60a5fa;
   --info-hover: color-mix(in srgb, var(--info) 72%, var(--text-primary));
   --info-soft: rgba(96, 165, 250, 0.1);
@@ -215,12 +213,12 @@
    * RISK LEVELS
    * Security and operational risk visualization
    * ═══════════════════════════════════════════════════════════════════════ */
-  
+
   --risk-low: rgba(74, 222, 128, 0.08);
   --risk-medium: rgba(251, 191, 36, 0.1);
   --risk-high: rgba(248, 113, 113, 0.1);
   --risk-critical: rgba(239, 68, 68, 0.15);
-  
+
   /* Risk level solid colors */
   --risk-low-solid: var(--success);
   --risk-medium-solid: var(--warning);
@@ -231,12 +229,12 @@
    * TYPOGRAPHY
    * Font families, sizes, weights, and line heights
    * ═══════════════════════════════════════════════════════════════════════ */
-  
+
   --font-ui: "Inter Variable", Inter, "Segoe UI", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
   --font-display: "Inter Variable", Inter, "Segoe UI", Arial, sans-serif;
   --ui-font-scale: 1.0;
-  
+
   --text-2xs: calc(10px * var(--ui-font-scale));
   --text-xs: calc(11px * var(--ui-font-scale));
   --text-sm: calc(12px * var(--ui-font-scale));
@@ -249,19 +247,19 @@
   --text-3xl: calc(22px * var(--ui-font-scale));
   --text-4xl: calc(26px * var(--ui-font-scale));
   --text-5xl: calc(32px * var(--ui-font-scale));
-  
+
   --font-light: 300;
   --font-regular: 400;
   --font-medium: 500;
   --font-semibold: 600;
   --font-bold: 700;
-  
+
   --leading-none: 1;
   --leading-tight: 1.2;
   --leading-snug: 1.35;
   --leading-normal: 1.5;
   --leading-relaxed: 1.65;
-  
+
   --tracking-tighter: -0.03em;
   --tracking-tight: -0.015em;
   --tracking-normal: 0;
@@ -273,7 +271,7 @@
    * SPACING SYSTEM
    * 4px base grid with consistent increments
    * ═══════════════════════════════════════════════════════════════════════ */
-  
+
   --space-0: 0px;
   --space-px: 1px;
   --space-0-5: 2px;
@@ -300,7 +298,7 @@
    * BORDERS & RADIUS
    * Subtle glass edges with soft modern corners
    * ═══════════════════════════════════════════════════════════════════════ */
-  
+
   --border: rgba(255, 255, 255, 0.10);
   --border-color: rgba(255, 255, 255, 0.12);
   --border-strong: rgba(255, 255, 255, 0.15);
@@ -309,11 +307,11 @@
   --border-focus: rgba(94, 231, 223, 0.4);
   --glass-border: rgba(255, 255, 255, 0.10);
   --glass-border-light: rgba(255, 255, 255, 0.12);
-  
+
   --border-width-thin: 1px;
   --border-width-medium: 2px;
   --border-width-thick: 3px;
-  
+
   --radius-xs: 0px;
   --radius-sm: 0px;
   --radius-md: 0px;
@@ -327,7 +325,7 @@
    * DEPTH & ELEVATION
    * Z-axis layering for spatial computing readiness
    * ═══════════════════════════════════════════════════════════════════════ */
-  
+
   --shadow-xs: none;
   --shadow-sm: none;
   --shadow-md: none;
@@ -342,19 +340,19 @@
   --shadow-glow-agent: none;
   --shadow-glow-human: none;
   --shadow-glow-approval: none;
-  
+
   --depth-flat: 0;
   --depth-raised: 1;
   --depth-floating: 2;
   --depth-overlay: 3;
   --depth-modal: 4;
-  
+
   --shadow-depth-flat: none;
   --shadow-depth-raised: none;
   --shadow-depth-floating: none;
   --shadow-depth-overlay: none;
   --shadow-depth-modal: none;
-  
+
   --z-base: 0;
   --z-raised: 10;
   --z-dropdown: 100;
@@ -372,7 +370,7 @@
    * GLASS MORPHISM
    * Refined liquid glass effects - subtler, more professional
    * ═══════════════════════════════════════════════════════════════════════ */
-  
+
   --blur-xs: 0;
   --blur-sm: 0;
   --blur-md: 0;
@@ -396,26 +394,26 @@
    * LAYOUT DIMENSIONS
    * Component heights, widths, and structural measurements
    * ═══════════════════════════════════════════════════════════════════════ */
-  
+
   --title-bar-height: 40px;
   --tab-height: 32px;
   --status-bar-height: 36px;
   --command-bar-height: 44px;
-  
+
   --sidebar-width: 44px;
   --sidebar-collapsed-width: 4px;
   --sidebar-expanded-width: 240px;
   --panel-width: 520px;
   --panel-min-width: 280px;
   --panel-max-width: 800px;
-  
+
   --mission-deck-height: 100px;
   --mission-deck-min-height: 60px;
   --mission-deck-max-height: 200px;
-  
+
   --pane-min-width: 120px;
   --pane-min-height: 80px;
-  
+
   --icon-xs: 12px;
   --icon-sm: 14px;
   --icon-md: 16px;
@@ -426,20 +424,20 @@
    * TRANSITIONS & ANIMATIONS
    * Timing functions and durations
    * ═══════════════════════════════════════════════════════════════════════ */
-  
+
   --duration-instant: 50ms;
   --duration-fast: 100ms;
   --duration-normal: 180ms;
   --duration-slow: 280ms;
   --duration-slower: 400ms;
-  
+
   --ease-linear: linear;
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
   --ease-out: cubic-bezier(0, 0, 0.2, 1);
   --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
   --ease-bounce: cubic-bezier(0.68, -0.55, 0.265, 1.55);
   --ease-spring: cubic-bezier(0.175, 0.885, 0.32, 1.275);
-  
+
   --transition-fast: var(--duration-fast) var(--ease-out);
   --transition-base: var(--duration-normal) var(--ease-out);
   --transition-slow: var(--duration-slow) var(--ease-out);
@@ -448,7 +446,7 @@
   /* ═══════════════════════════════════════════════════════════════════════
    * ZORAI THEME
    * ═══════════════════════════════════════════════════════════════════════ */
-  
+
   --zorai-bg: var(--bg-void);
   --zorai-bg-panel: var(--bg-primary);
   --zorai-bg-elevated: var(--bg-elevated);

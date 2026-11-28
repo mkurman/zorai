@@ -215,6 +215,16 @@ fn bridge_event_from_daemon_message(message: &DaemonMessage) -> Option<serde_jso
             "data": serde_json::from_str::<serde_json::Value>(content)
                 .unwrap_or_else(|_| serde_json::Value::String(content.clone())),
         })),
+        DaemonMessage::AgentExternalSessions { result_json } => Some(serde_json::json!({
+            "type": "external-sessions",
+            "data": serde_json::from_str::<serde_json::Value>(result_json)
+                .unwrap_or(serde_json::Value::Null),
+        })),
+        DaemonMessage::AgentExternalSessionsImported { result_json } => Some(serde_json::json!({
+            "type": "external-sessions-imported",
+            "data": serde_json::from_str::<serde_json::Value>(result_json)
+                .unwrap_or(serde_json::Value::Null),
+        })),
         DaemonMessage::AgentRealtimeClientSecretResult { content } => Some(serde_json::json!({
             "type": "realtime-client-secret-result",
             "data": serde_json::from_str::<serde_json::Value>(content)

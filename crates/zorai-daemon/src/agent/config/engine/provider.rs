@@ -338,12 +338,18 @@ impl AgentEngine {
         let use_legacy_top_level_fallback = config.providers.is_empty();
 
         for def in all_provider_definitions() {
-            if def.id == zorai_shared::providers::PROVIDER_ID_CLAUDE_CODE_CLI {
+            if def.id == zorai_shared::providers::PROVIDER_ID_CLAUDE_CODE_CLI
+                || def.id == zorai_shared::providers::PROVIDER_ID_ANTIGRAVITY_CLI
+            {
                 let pc = config.providers.get(def.id);
                 states.push(ProviderAuthState {
                     provider_id: def.id.to_string(),
                     provider_name: def.name.to_string(),
-                    authenticated: claude_code_auth::claude_code_cli_authenticated(),
+                    authenticated: if def.id == zorai_shared::providers::PROVIDER_ID_ANTIGRAVITY_CLI {
+                        crate::agent::llm_client::antigravity_cli_available()
+                    } else {
+                        claude_code_auth::claude_code_cli_authenticated()
+                    },
                     auth_source: AuthSource::default(),
                     model: pc
                         .map(|pc| pc.model.clone())

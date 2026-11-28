@@ -15,6 +15,16 @@ export type ThreadContextBreakdown = {
   input_tokens: number;
   output_tokens: number;
   cached_input_tokens: number;
+  upstream_source?: string | null;
+  upstream_context_tokens?: number | null;
+  subscription_source?: string | null;
+  subscription_limits?: SubscriptionLimit[];
+};
+
+export type SubscriptionLimit = {
+  label: string;
+  used_percent: number;
+  resets_at_ms?: number | null;
 };
 
 export type ContextBreakdownRow = {
@@ -60,6 +70,7 @@ export function useThreadContextBreakdown(daemonThreadId: string | null | undefi
 }
 
 export function contextBreakdownUsedTokens(breakdown: ThreadContextBreakdown): number {
+  if (breakdown.upstream_source) return breakdown.upstream_context_tokens ?? 0;
   return breakdown.messages_tokens
     + breakdown.compaction_summary_tokens
     + breakdown.system_prompt_tokens
@@ -80,6 +91,12 @@ export function contextBreakdownRows(breakdown: ThreadContextBreakdown): Context
     share: tokens / window,
     filled,
   });
+  if (breakdown.upstream_source) {
+    return [
+      row("messages", `${breakdown.upstream_source} session`, used),
+      row("free", "Free space", Math.max(0, window - used), false),
+    ];
+  }
   const rows = [
     row("messages", "Messages", breakdown.messages_tokens),
     row("summary", "Compaction summary", breakdown.compaction_summary_tokens),
@@ -94,4 +111,13 @@ export function contextBreakdownRows(breakdown: ThreadContextBreakdown): Context
     rows.push(row("buffer", "Compaction buffer", Math.max(0, window - Math.max(threshold, used)), false));
   }
   return rows;
+}
+
+export function formatLimitReset(resetsAtMs: number | null | undefined, now: number): string | null {
+  if (!resetsAtMs) return null;
+  const minutes = Math.max(0, Math.round((resetsAtMs - now) / 60_000));
+  if (minutes < 1) return "resets now";
+  if (minutes < 60) return `resets in ${minutes}m`;
+  if (minutes < 24 * 60) return `resets in ${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+  return `resets ${new Date(resetsAtMs).toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" })}`;
 }

@@ -141,6 +141,9 @@ impl AgentEngine {
                     anyhow::bail!(message);
                 }
                 CompletionChunk::TransportFallback { .. } => {}
+                CompletionChunk::ExternalToolCall { .. }
+                | CompletionChunk::ExternalToolResult { .. }
+                | CompletionChunk::UpstreamStatus { .. } => {}
                 CompletionChunk::Retry { .. } => {}
                 CompletionChunk::ToolCalls { .. } => {
                     self.record_llm_outcome(&config.provider, true).await;
@@ -278,6 +281,9 @@ impl AgentEngine {
                     anyhow::bail!(message);
                 }
                 CompletionChunk::TransportFallback { .. } => {}
+                CompletionChunk::ExternalToolCall { .. }
+                | CompletionChunk::ExternalToolResult { .. }
+                | CompletionChunk::UpstreamStatus { .. } => {}
                 CompletionChunk::Retry { .. } => {}
                 CompletionChunk::ToolCalls { .. } => {
                     self.record_llm_outcome(&config.provider, true).await;

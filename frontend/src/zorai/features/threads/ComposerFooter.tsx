@@ -1,9 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ModelSelector } from "@/components/settings-panel/shared";
 import { SECURITY_LEVELS } from "@/components/setupWizardPlan";
 import { useAgentStore, type AgentMessage, type AgentProviderId, type AgentThread } from "@/lib/agentStore";
 import { ComposerContextCircle } from "./ComposerContextCircle";
+import { SecurityShieldIcon } from "./SecurityShieldIcon";
+import { ThreadWorkspacePin } from "./ThreadWorkspacePin";
 import { effortLabel, footerModelLabel } from "./composerFooterModel";
 import { resolveThreadOwnerRuntimeProfile } from "./threadOwnerRuntime";
 import {
@@ -20,6 +22,7 @@ import {
   type ThreadManagedSecurityLevel,
 } from "./threadRuntimeActions";
 import { useExclusivePopup } from "@/lib/exclusivePopup";
+import { useAgentDisplayName } from "@/lib/useAgentDisplayName";
 
 function EffortSlider({ thread, effort }: { thread: AgentThread; effort: string }) {
   const ticks = threadReasoningEfforts();
@@ -261,12 +264,13 @@ function ModelPopover({ thread, anchor, onClose }: { thread: AgentThread; anchor
   );
 }
 
-export function ComposerFooter({ thread, messages, showEffort, showContext, showSecurity }: {
+export function ComposerFooter({ thread, messages, showEffort, showContext, showSecurity, personaSlot }: {
   thread: AgentThread | null;
   messages: AgentMessage[];
   showEffort: boolean;
   showContext: boolean;
   showSecurity: boolean;
+  personaSlot?: ReactNode;
 }) {
   const agentSettings = useAgentStore((state) => state.agentSettings);
   const conciergeConfig = useAgentStore((state) => state.conciergeConfig);
@@ -277,6 +281,17 @@ export function ComposerFooter({ thread, messages, showEffort, showContext, show
   const [securityAnchor, setSecurityAnchor] = useState<DOMRect | null>(null);
   const modelButton = useRef<HTMLButtonElement | null>(null);
   const profile = thread ? resolveThreadOwnerRuntimeProfile(thread, subAgents, agentSettings, conciergeConfig, coderConfig) : null;
+  const agentDisplayName = useAgentDisplayName();
+  const responderStack = thread?.threadHandoffState?.responderStack ?? [];
+  const persona = thread ? agentDisplayName(responderStack[responderStack.length - 1]?.agentName ?? thread.agent_name) : "";
+  const threadDetails = profile ? [
+    ["Messages", String(messages.length)],
+    ["Responder", persona],
+    ["Provider", profile.provider || "default provider"],
+    ["Model", profile.model || "default model"],
+    ["Effort", profile.effort || "default effort"],
+    ["Context", `${profile.contextWindowTokens.toLocaleString()} tokens`],
+  ] : [];
 
   useLayoutEffect(() => {
     if (!modelAnchor) return;
@@ -287,12 +302,25 @@ export function ComposerFooter({ thread, messages, showEffort, showContext, show
 
   return (
     <div className="zorai-composer-footer">
-      {thread && profile ? (
+      <ThreadWorkspacePin />
+      {personaSlot ? <span className="zorai-composer-footer__persona-slot">{personaSlot}</span> : persona ? (
+        <span className="zorai-composer-footer__persona" tabIndex={0} aria-label={`${persona} — thread details`}>
+          <svg viewBox="0 0 16 16" width={14} height={14} aria-hidden="true">
+            <circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" strokeWidth="1.3" />
+            <circle cx="8" cy="5" r="0.95" fill="currentColor" />
+            <path d="M8 7.4v4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+          </svg>
+          <span className="zorai-composer-footer__details" role="tooltip">
+            {threadDetails.map(([label, value]) => <span key={label}><span>{label}</span><strong>{value}</strong></span>)}
+          </span>
+        </span>
+      ) : null}
+      {thread && profile && showEffort ? (
         <button
           ref={modelButton}
           type="button"
           className="zorai-composer-footer__model"
-          title={`${profile.provider} · ${profile.model} — click to change this thread's model`}
+          title={`${profile.provider} · ${profile.model}${showEffort ? ` · ${effortLabel(profile.effort || "none")}` : ""} — click to change this thread's model`}
           aria-haspopup="dialog"
           aria-expanded={Boolean(modelAnchor)}
           onPointerDown={(event) => event.stopPropagation()}
@@ -310,7 +338,7 @@ export function ComposerFooter({ thread, messages, showEffort, showContext, show
         <button
           type="button"
           className="zorai-composer-footer__security"
-          title="Managed security: how strictly Weles reviews shell commands before they run"
+          title={`Managed security: ${level}. How strictly Weles reviews shell commands before they run`}
           aria-haspopup="menu"
           aria-expanded={Boolean(securityAnchor)}
           onPointerDown={(event) => event.stopPropagation()}
@@ -320,7 +348,8 @@ export function ComposerFooter({ thread, messages, showEffort, showContext, show
             setSecurityAnchor((current) => (current ? null : rect));
           }}
         >
-          {`Security: ${level}`}
+          <SecurityShieldIcon level={level} size={16} />
+          {level}
         </button>
       ) : null}
       {showContext ? <ComposerContextCircle key={thread?.id ?? "none"} thread={thread} messages={messages} compact /> : null}

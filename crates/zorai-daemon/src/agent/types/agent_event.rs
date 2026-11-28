@@ -452,4 +452,19 @@ pub struct ContextBreakdown {
     pub input_tokens: u64,
     pub output_tokens: u64,
     pub cached_input_tokens: u64,
+    #[serde(default)]
+    pub upstream_source: Option<String>,
+    #[serde(default)]
+    pub upstream_context_tokens: Option<u64>,
+    #[serde(default)]
+    pub subscription_source: Option<String>,
+    #[serde(default)]
+    pub subscription_limits: Vec<SubscriptionLimit>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SubscriptionLimit {
+    pub label: String,
+    pub used_percent: u32,
+    pub resets_at_ms: Option<u64>,
 }

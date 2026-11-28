@@ -5,6 +5,7 @@ use crate::agent::llm_client::{
     parse_structured_upstream_failure, sanitize_upstream_failure_message,
 };
 
+mod external_tools;
 mod finalize;
 mod loop_core;
 mod prompt;
@@ -58,13 +59,18 @@ impl<'a> SendMessageRunner<'a> {
         } else {
             context_window_tokens
         };
-        let context_breakdown = crate::agent::compaction::context_breakdown(
+        let mut context_breakdown = crate::agent::compaction::context_breakdown(
             &self.system_prompt,
             &self.tools,
             self.deferred_tool_pool.len(),
             messages,
             context_window_tokens,
             compaction_threshold_tokens,
+        );
+        crate::agent::upstream_status::apply_upstream_status(
+            &mut context_breakdown,
+            &self.tid,
+            &self.config.provider,
         );
         let _ = self.engine.event_tx.send(AgentEvent::ContextWindowUpdate {
             thread_id: self.tid.clone(),

@@ -29,6 +29,7 @@ import { queuedComposerDraft } from "./composerQueue";
 import { OperatorQuestionDock } from "@/components/OperatorQuestionDock";
 import { AgentApprovalOverlay } from "@/components/AgentApprovalOverlay";
 import { VoiceConversationButton } from "@/zorai/features/voice/VoiceConversationButton";
+import { CodeThreadRuntimeSwitcher } from "@/zorai/features/code/CodeThreadRuntimeSwitcher";
 import { useDaemonPromptQueue } from "./useDaemonPromptQueue";
 import { getBridge } from "@/lib/bridge";
 import { pushToast } from "@/lib/toastStore";
@@ -807,9 +808,10 @@ export function ThreadComposer({
       <ComposerFooter
         thread={runtime.activeThread ?? null}
         messages={runtime.messages}
-        showEffort={!composerLayout.hidden.includes("effort")}
+        showEffort={!compact && !composerLayout.hidden.includes("effort")}
         showContext={!composerLayout.hidden.includes("context")}
         showSecurity={visibleTools.includes("security")}
+        personaSlot={compact ? <CodeThreadRuntimeSwitcher thread={runtime.activeThread ?? null} variant="footer" /> : undefined}
       />
     </div>
   );

@@ -94,7 +94,10 @@ impl<'a> SendMessageRunner<'a> {
                 return Some(mode);
             }
         }
-        nonempty(self.config.claude_permission_mode.as_deref())
+        nonempty(self.config.claude_permission_mode.as_deref()).or_else(|| {
+            claude_permission_mode_for_security(self.config.managed_execution.security_level)
+                .map(ToOwned::to_owned)
+        })
     }
 
     async fn execution_profile_supersedes_runner(&self) -> bool {
@@ -351,14 +354,26 @@ impl<'a> SendMessageRunner<'a> {
         let uses_local_subscription_cli =
             crate::agent::types::provider_uses_local_subscription_cli(&self.config.provider);
         let working_dir = if uses_local_subscription_cli {
-            self.engine
-                .resolve_thread_repo_root(&self.tid)
+            match self
+                .engine
+                .get_thread_workspace_context(&self.tid)
                 .await
-                .map(|(repo_root, _, _, _)| repo_root)
+                .map(|context| context.root)
+                .filter(|root| !root.trim().is_empty())
+            {
+                Some(root) => Some(root),
+                None => self
+                    .engine
+                    .resolve_thread_repo_root(&self.tid)
+                    .await
+                    .map(|(repo_root, _, _, _)| repo_root),
+            }
         } else {
             None
         };
-        let claude_permission_mode = if is_claude_code_cli {
+        let claude_permission_mode = if is_claude_code_cli
+            || self.config.provider == zorai_shared::providers::PROVIDER_ID_ANTIGRAVITY_CLI
+        {
             self.resolve_claude_permission_mode()
         } else {
             None
@@ -561,6 +576,23 @@ impl<'a> SendMessageRunner<'a> {
                                 .await;
                         }
                         CompletionChunk::TransportFallback { .. } => {}
+                        CompletionChunk::ExternalToolCall { id, name, arguments } => {
+                            self.clear_retry_status_on_progress();
+                            self.record_external_tool_call(id, name, arguments).await;
+                        }
+                        CompletionChunk::ExternalToolResult { id, content, is_error } => {
+                            self.record_external_tool_result(id, content, is_error).await;
+                        }
+                        CompletionChunk::UpstreamStatus { context_tokens, context_window, limits } => {
+                            crate::agent::upstream_status::record_upstream_status(
+                                &self.tid,
+                                &self.config.provider,
+                                context_tokens,
+                                context_window,
+                                limits,
+                            );
+                            self.emit_context_window_update_for_current_thread().await;
+                        }
                         chunk @ CompletionChunk::Done { .. } => {
                             self.clear_retry_status_on_progress();
                             self.engine
@@ -1213,9 +1245,43 @@ impl<'a> SendMessageRunner<'a> {
     }
 }
 
+fn claude_permission_mode_for_security(
+    level: zorai_protocol::SecurityLevel,
+) -> Option<&'static str> {
+    match level {
+        zorai_protocol::SecurityLevel::Yolo => Some("bypassPermissions"),
+        zorai_protocol::SecurityLevel::Lowest => Some("acceptEdits"),
+        zorai_protocol::SecurityLevel::Moderate | zorai_protocol::SecurityLevel::Highest => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{inter_request_delay, DEFAULT_LLM_STREAM_CHUNK_TIMEOUT_SECS};
+    use super::{
+        claude_permission_mode_for_security, inter_request_delay,
+        DEFAULT_LLM_STREAM_CHUNK_TIMEOUT_SECS,
+    };
+
+    #[test]
+    fn claude_code_follows_zorai_security_level_when_no_explicit_mode_is_set() {
+        use zorai_protocol::SecurityLevel;
+        assert_eq!(
+            claude_permission_mode_for_security(SecurityLevel::Yolo),
+            Some("bypassPermissions")
+        );
+        assert_eq!(
+            claude_permission_mode_for_security(SecurityLevel::Lowest),
+            Some("acceptEdits")
+        );
+        assert_eq!(
+            claude_permission_mode_for_security(SecurityLevel::Moderate),
+            None
+        );
+        assert_eq!(
+            claude_permission_mode_for_security(SecurityLevel::Highest),
+            None
+        );
+    }
     use std::time::Duration;
 
     #[test]

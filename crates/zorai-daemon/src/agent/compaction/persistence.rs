@@ -512,27 +512,30 @@ impl AgentEngine {
         self: &Arc<Self>,
         thread_id: &str,
     ) -> Result<Option<bool>> {
-        let (session_id, model) = {
+        let (session_id, model, antigravity) = {
             let threads = self.threads.read().await;
             let Some(thread) = threads.get(thread_id) else {
                 return Ok(None);
             };
-            if thread.upstream_provider.as_deref()
-                != Some(zorai_shared::providers::PROVIDER_ID_CLAUDE_CODE_CLI)
+            let provider = thread.upstream_provider.as_deref();
+            if provider != Some(zorai_shared::providers::PROVIDER_ID_CLAUDE_CODE_CLI)
+                && provider != Some(zorai_shared::providers::PROVIDER_ID_ANTIGRAVITY_CLI)
             {
                 return Ok(None);
             }
             (
                 thread.upstream_thread_id.clone(),
                 thread.upstream_model.clone(),
+                provider == Some(zorai_shared::providers::PROVIDER_ID_ANTIGRAVITY_CLI),
             )
         };
+        let label = if antigravity { "Antigravity" } else { "Claude" };
 
         let Some(session_id) = session_id.filter(|value| !value.trim().is_empty()) else {
             let _ = self.event_tx.send(AgentEvent::WorkflowNotice {
                 thread_id: thread_id.to_string(),
                 kind: MANUAL_COMPACTION_NOTICE_KIND.to_string(),
-                message: "No Claude session yet; send a message before compacting.".to_string(),
+                message: format!("No {label} session yet; send a message before compacting."),
                 details: None,
             });
             return Ok(Some(false));
@@ -546,23 +549,33 @@ impl AgentEngine {
         let _ = self.event_tx.send(AgentEvent::WorkflowNotice {
             thread_id: thread_id.to_string(),
             kind: MANUAL_COMPACTION_NOTICE_KIND.to_string(),
-            message: "Compacting Claude session...".to_string(),
+            message: format!("Compacting {label} session..."),
             details: None,
         });
 
-        let outcome = crate::agent::llm_client::compact_claude_code_cli_session(
-            &session_id,
-            model.as_deref(),
-            working_dir.as_deref(),
-        )
-        .await?;
+        let (input_tokens, output_tokens) = if antigravity {
+            let outcome = crate::agent::llm_client::compact_antigravity_session(
+                &session_id,
+                working_dir.as_deref(),
+            )
+            .await?;
+            (outcome.input_tokens, outcome.output_tokens)
+        } else {
+            let outcome = crate::agent::llm_client::compact_claude_code_cli_session(
+                &session_id,
+                model.as_deref(),
+                working_dir.as_deref(),
+            )
+            .await?;
+            (outcome.input_tokens, outcome.output_tokens)
+        };
 
+        crate::agent::upstream_status::forget_upstream_context(thread_id);
         let _ = self.event_tx.send(AgentEvent::WorkflowNotice {
             thread_id: thread_id.to_string(),
             kind: MANUAL_COMPACTION_NOTICE_KIND.to_string(),
             message: format!(
-                "Claude session compacted ({} in / {} out tokens).",
-                outcome.input_tokens, outcome.output_tokens
+                "{label} session compacted ({input_tokens} in / {output_tokens} out tokens)."
             ),
             details: None,
         });

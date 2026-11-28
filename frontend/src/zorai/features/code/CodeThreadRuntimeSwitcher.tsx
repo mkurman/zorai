@@ -8,7 +8,7 @@ import { ThreadRuntimeBar } from "../threads/ThreadRuntimeBar";
 import { BUILTIN_WORKSPACE_PERSONAS } from "../workspaces/workspaceActorPicker";
 import { usePresence } from "@/hooks/usePresence";
 
-type Props = { thread: AgentThread | null; variant?: "toolbar" | "composer" };
+type Props = { thread: AgentThread | null; variant?: "toolbar" | "footer" };
 
 const NO_MESSAGES: AgentMessage[] = [];
 
@@ -141,7 +141,7 @@ export function CodeThreadRuntimeSwitcher({ thread, variant = "toolbar" }: Props
     }
   };
 
-  const variantClass = variant === "composer" ? " zorai-code-runtime-switcher--composer" : "";
+  const variantClass = variant === "footer" ? " zorai-code-runtime-switcher--footer" : "";
   return (
     <div ref={rootRef} className={`zorai-code-runtime-switcher${variantClass}`} aria-label={`Thread runtime — ${profile.ownerId}`}>
       <button

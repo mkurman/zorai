@@ -56,7 +56,7 @@ export function ToolEventRow({ group }: { group: ToolEventGroup }) {
     : "acp-tool-review--flagged";
 
   const toolName = useMemo(() => humanizeToolName(group.toolName), [group.toolName]);
-  const intent = useMemo(() => toolIntentLabel(group.toolArguments), [group.toolArguments]);
+  const intent = useMemo(() => toolIntentLabel(group.toolArguments, group.toolName ?? ""), [group.toolArguments, group.toolName]);
 
   return (
     <div ref={rowRef} className={revealed ? "acp-tool-row acp-tool-row--revealed" : "acp-tool-row"}>

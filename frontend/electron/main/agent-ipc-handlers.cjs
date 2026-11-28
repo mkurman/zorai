@@ -767,6 +767,26 @@ function registerAgentIpcHandlers(ipcMain, runtime, options = {}) {
             return { error: err?.message || String(err) };
         }
     });
+    const externalSessionSource = (source) => (source === 'antigravity' ? 'antigravity' : 'claude-code');
+    ipcMain.handle('agent-list-external-sessions', async (_event, source) => {
+        try {
+            return await sendAgentQuery({ type: 'list-external-sessions', source: externalSessionSource(source) }, ['external-sessions', 'error'], 180000);
+        } catch (err) {
+            return { error: err?.message || String(err) };
+        }
+    });
+    ipcMain.handle('agent-import-external-sessions', async (_event, source, agentId, sessionIds) => {
+        try {
+            return await sendAgentQuery({
+                type: 'import-external-sessions',
+                source: externalSessionSource(source),
+                agent_id: typeof agentId === 'string' ? agentId : '',
+                session_ids: Array.isArray(sessionIds) ? sessionIds.filter((id) => typeof id === 'string') : [],
+            }, ['external-sessions-imported', 'error'], 300000);
+        } catch (err) {
+            return { error: err?.message || String(err) };
+        }
+    });
     ipcMain.handle('agent-realtime-client-secret', async (_event, options) => {
         try {
             const payload = options && typeof options === 'object' && !Array.isArray(options) ? options : {};

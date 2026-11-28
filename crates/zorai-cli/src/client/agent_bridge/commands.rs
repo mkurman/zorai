@@ -976,6 +976,24 @@ where
                 .send(ClientMessage::AgentRealtimeClientSecret { args_json })
                 .await?;
         }
+        AgentBridgeCommand::ListExternalSessions { source } => {
+            framed
+                .send(ClientMessage::AgentListExternalSessions { source })
+                .await?;
+        }
+        AgentBridgeCommand::ImportExternalSessions {
+            source,
+            agent_id,
+            session_ids,
+        } => {
+            framed
+                .send(ClientMessage::AgentImportExternalSessions {
+                    source,
+                    agent_id,
+                    session_ids,
+                })
+                .await?;
+        }
         AgentBridgeCommand::GenerateImage { args_json } => {
             framed
                 .send(ClientMessage::AgentGenerateImage { args_json })

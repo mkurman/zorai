@@ -87,6 +87,8 @@ const AGENT_QUERY_RESPONSE_TYPES = [
   'speech-to-text-result',
   'text-to-speech-result',
   'realtime-client-secret-result',
+  'external-sessions',
+  'external-sessions-imported',
   'image-generation-result',
   'video-generation-result',
   'music-generation-result',

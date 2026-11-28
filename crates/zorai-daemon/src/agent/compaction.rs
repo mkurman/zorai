@@ -14,6 +14,7 @@ mod candidate;
 mod checkpoint;
 mod core;
 mod llm_compaction;
+mod local_cli_recap;
 mod persistence;
 mod request;
 mod rule_based;

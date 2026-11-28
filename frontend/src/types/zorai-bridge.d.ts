@@ -1028,6 +1028,8 @@ declare global {
         agentRunGeneratedTool?: (toolName: string, argsJson: string) => Promise<unknown>;
         agentSpeechToText?: (base64Audio: string, mimeType?: string | null, options?: Record<string, unknown> | null) => Promise<unknown>;
         agentTextToSpeech?: (text: string, voice?: string | null, options?: Record<string, unknown> | null) => Promise<unknown>;
+        agentListExternalSessions?: (source: "claude-code" | "antigravity") => Promise<{ sessions?: Array<{ session_id: string; title: string; project: string; updated_at: number; message_count: number; status: "new" | "imported" | "updated"; resumable?: boolean }>; error?: string }>;
+        agentImportExternalSessions?: (source: "claude-code" | "antigravity", agentId: string, sessionIds: string[]) => Promise<{ imported?: number; updated?: number; unchanged?: number; failed?: number; error?: string }>;
         agentRealtimeClientSecret?: (options: { provider: string; model: string; voice?: string; instructions?: string }) => Promise<{ value?: string; expires_at?: number | null; error?: string }>;
         agentGenerateImage?: (prompt: string, options?: Record<string, unknown> | null) => Promise<unknown>;
         agentGenerateVideo?: (prompt: string, options?: Record<string, unknown> | null) => Promise<unknown>;

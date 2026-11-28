@@ -6,7 +6,7 @@ import { pushToast } from "@/lib/toastStore";
 import { requestManualCompaction, useThreadCompaction } from "./threadCompactionStatus";
 import { summarizeSessionUsage } from "@/components/agent-chat-panel/chat-view/helpers";
 import { resolveThreadOwnerRuntimeProfile } from "./threadOwnerRuntime";
-import { contextBreakdownRows, contextBreakdownUsedTokens, useThreadContextBreakdown } from "./threadContextBreakdown";
+import { contextBreakdownRows, contextBreakdownUsedTokens, formatLimitReset, useThreadContextBreakdown } from "./threadContextBreakdown";
 import { usePresence } from "@/hooks/usePresence";
 
 function formatTokens(n: number): string {
@@ -233,6 +233,30 @@ export function ContextUsageDetails({ usage, thread, onCompactStart }: { usage: 
                   </li>
                 ))}
               </ul>
+              {breakdown.upstream_source && breakdown.upstream_context_tokens == null ? (
+                <span className="zorai-composer-context-circle__hint">{breakdown.upstream_source} reports its context after its next reply.</span>
+              ) : null}
+              {breakdown.subscription_limits?.length ? (
+                <>
+                  <strong className="zorai-composer-context-circle__section">{breakdown.subscription_source ?? "Subscription"} usage</strong>
+                  <ul className="zorai-composer-context-circle__limits">
+                    {breakdown.subscription_limits.map((limit) => {
+                      const limitTone = limit.used_percent >= 90 ? "danger" : limit.used_percent >= 75 ? "warn" : "ok";
+                      const reset = formatLimitReset(limit.resets_at_ms, Date.now());
+                      return (
+                        <li key={limit.label}>
+                          <span>{limit.label}</span>
+                          <span className="zorai-context-window-meter zorai-composer-context-circle__bar" aria-hidden="true">
+                            <span style={{ width: `${Math.min(100, limit.used_percent)}%` }} className={`is-${limitTone}`} />
+                          </span>
+                          <span className={`zorai-composer-context-circle__pct is-${limitTone}`}>{limit.used_percent}%</span>
+                          {reset ? <small>{reset}</small> : null}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </>
+              ) : null}
               <strong className="zorai-composer-context-circle__section">This thread</strong>
             </>
           ) : (

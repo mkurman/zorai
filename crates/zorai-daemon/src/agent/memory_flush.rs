@@ -104,6 +104,9 @@ impl AgentEngine {
                 }
                 CompletionChunk::TransportFallback { .. }
                 | CompletionChunk::Retry { .. }
+                | CompletionChunk::ExternalToolCall { .. }
+                | CompletionChunk::ExternalToolResult { .. }
+                | CompletionChunk::UpstreamStatus { .. }
                 | CompletionChunk::Delta { .. } => {}
                 CompletionChunk::Error { message } => {
                     self.record_llm_outcome(&config.provider, false).await;

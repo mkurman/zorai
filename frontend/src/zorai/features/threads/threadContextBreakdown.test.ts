@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   contextBreakdownRows,
   contextBreakdownUsedTokens,
+  formatLimitReset,
   handleContextWindowUpdateEvent,
   getThreadContextBreakdown,
   type ThreadContextBreakdown,
@@ -28,6 +29,22 @@ function breakdown(overrides: Partial<ThreadContextBreakdown> = {}): ThreadConte
 }
 
 describe("context breakdown rows", () => {
+  it("measures a CLI-backed thread by the CLI session, not by Zorai's full transcript", () => {
+    const cli = breakdown({ messages_tokens: 4_100_000, context_window_tokens: 1_000_000, compaction_threshold_tokens: 1_000_000, upstream_source: "Claude Code", upstream_context_tokens: 180_000 });
+    expect(contextBreakdownUsedTokens(cli)).toBe(180_000);
+    expect(contextBreakdownRows(cli).map((row) => [row.label, row.tokens])).toEqual([["Claude Code session", 180_000], ["Free space", 820_000]]);
+    expect(contextBreakdownUsedTokens({ ...cli, upstream_context_tokens: null })).toBe(0);
+  });
+
+  it("describes subscription resets relative to now and by day once they are far away", () => {
+    const now = Date.parse("2026-11-27T12:00:00Z");
+    expect(formatLimitReset(null, now)).toBeNull();
+    expect(formatLimitReset(now + 30 * 60_000, now)).toBe("resets in 30m");
+    expect(formatLimitReset(now + 150 * 60_000, now)).toBe("resets in 2h 30m");
+    expect(formatLimitReset(now + 3 * 86_400_000, now)).toMatch(/^resets /);
+    expect(formatLimitReset(now - 1, now)).toBe("resets now");
+  });
+
   it("counts the system prompt and tools as used context, not only the messages", () => {
     expect(contextBreakdownUsedTokens(breakdown())).toBe(163_800);
   });

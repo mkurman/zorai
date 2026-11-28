@@ -352,4 +352,12 @@ pub enum ClientMessage {
     AgentCodeSymbols { root: String, path: String, #[serde(default)] content: Option<String> },
     AgentCodeIndex { action: String, root: String, #[serde(default)] query: String, #[serde(default)] limit: Option<usize>, #[serde(default)] options_json: Option<String> },
     AgentRealtimeClientSecret { args_json: String },
+    AgentListExternalSessions {
+        source: String,
+    },
+    AgentImportExternalSessions {
+        source: String,
+        agent_id: String,
+        session_ids: Vec<String>,
+    },
 }

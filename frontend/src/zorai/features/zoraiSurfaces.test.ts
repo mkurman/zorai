@@ -101,7 +101,6 @@ describe("Zorai feature surfaces", () => {
     expect(workbenchSource).toContain("No tests found in this workspace.");
     expect(workbenchSource).toContain("No agent changes yet.");
     expect(styleSource).toContain(".zorai-workspace-editor .minimap");
-    expect(styleSource).toContain(".zorai-security-shield");
     expect(styleSource).toContain(".zorai-effort-gauge");
     expect(workbenchSource).toContain("loadedRootRef.current !== root");
     expect(workbenchSource).toContain("}, [bridge]);");
@@ -121,8 +120,8 @@ describe("Zorai feature surfaces", () => {
     expect(shellSource).toContain("useShellLayoutStore.getState().markCodeContextAutoOpened()");
     expect(shellSource).toContain("setContextOpen(true)");
     expect(codeSource).toContain('export { CodeAgentPane } from "./CodeAgentPane"');
-    expect(readFeature("./threads/ThreadsView.tsx")).toContain('CodeThreadRuntimeSwitcher');
-    expect(readFeature("./threads/ThreadsView.tsx")).toContain('variant="composer"');
+    expect(readFeature("./threads/ThreadComposer.tsx")).toContain('<CodeThreadRuntimeSwitcher thread={runtime.activeThread ?? null} variant="footer" />');
+    expect(readFeature("./threads/ThreadsView.tsx")).not.toContain('CodeThreadRuntimeSwitcher');
     expect(agentPaneSource).not.toContain('CodeContextWindowMeter');
     expect(agentPaneSource).not.toContain('className="zorai-code-context-chips"');
     expect(agentPaneSource).not.toContain('className="zorai-code-agent-toolbar"');
@@ -329,10 +328,10 @@ describe("Zorai feature surfaces", () => {
     expect(shellSource).toContain("zorai-shell--rail-collapsed");
     expect(iconSource).toContain("export function ZoraiHamburgerIcon");
     expect(styleSource).toContain(".zorai-shell--rail-collapsed");
-    expect(styleSource).toContain("68px 48px minmax(0, 1fr) auto");
+    expect(styleSource).toContain("48px 42px minmax(0, 1fr) auto");
     expect(shellSource).toContain("zorai-rail-overlay-backdrop");
     expect(shellSource).toContain('"(max-width: 900px)"');
-    expect(styleSource).toContain("56px 48px minmax(0, 1fr)");
+    expect(styleSource).toContain("56px 42px minmax(0, 1fr)");
     expect(styleSource).toContain(".zorai-shell:not(.zorai-shell--rail-collapsed) .zorai-contextual-rail");
     expect(styleSource).not.toContain(".zorai-contextual-rail,\n  .zorai-context-panel");
   });
@@ -706,14 +705,9 @@ describe("Zorai feature surfaces", () => {
     expect(speechSource).toContain("loadingMessageId");
     expect(viewSource).toContain("onSpeak");
     expect(readFeature("./threads/NativeThreadMessageBubble.tsx")).toContain("Read aloud");
-    expect(source).toContain("ManagedSecurityShield");
     expect(source).toContain("ThreadEffortGauge");
     expect(readFeature("./threads/ThreadEffortGauge.tsx")).toContain("createPortal");
     expect(readFeature("./threads/ThreadEffortGauge.tsx")).toContain("document.body");
-    expect(readFeature("./threads/ManagedSecurityShield.tsx")).toContain("applyManagedSecurityLevel");
-    expect(readFeature("./threads/ManagedSecurityShield.tsx")).toContain("Managed security mode");
-    expect(readFeature("./threads/ManagedSecurityShield.tsx")).toContain("createPortal");
-    expect(readFeature("./threads/ManagedSecurityShield.tsx")).toContain("document.body");
     expect(readFeature("./threads/threadRuntimeActions.ts")).toContain("/managed_execution/security_level");
   });
 

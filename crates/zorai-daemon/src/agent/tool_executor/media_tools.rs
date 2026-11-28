@@ -1958,7 +1958,11 @@ async fn collect_completion_output(
                 provider_final_result = final_result;
                 break;
             }
-            CompletionChunk::TransportFallback { .. } | CompletionChunk::Retry { .. } => {}
+            CompletionChunk::TransportFallback { .. }
+            | CompletionChunk::Retry { .. }
+            | CompletionChunk::ExternalToolCall { .. }
+            | CompletionChunk::ExternalToolResult { .. }
+            | CompletionChunk::UpstreamStatus { .. } => {}
             CompletionChunk::Error { message } => return Err(anyhow::anyhow!(message)),
         }
     }

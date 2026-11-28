@@ -220,6 +220,7 @@ pub(crate) fn coerce_transport_for_provider(
         Some(
             crate::agent::types::NativeTransportKind::ClaudeCodeCli
                 | crate::agent::types::NativeTransportKind::CursorCli
+                | crate::agent::types::NativeTransportKind::AntigravityAcp
         )
     ) {
         ApiTransport::NativeAssistant
@@ -340,6 +341,22 @@ pub(crate) fn send_completion_request_with_options(
                             Some(crate::agent::types::NativeTransportKind::CursorCli)
                         ) {
                             run_cursor_cli(&provider, &config, &system_prompt, &messages, &tx).await
+                        } else if matches!(
+                            get_provider_definition(&provider)
+                                .and_then(|definition| definition.native_transport_kind),
+                            Some(crate::agent::types::NativeTransportKind::AntigravityAcp)
+                        ) {
+                            run_antigravity_acp(
+                                &provider,
+                                &config,
+                                &system_prompt,
+                                &messages,
+                                upstream_thread_id.as_deref(),
+                                options.working_dir.as_deref(),
+                                options.claude_permission_mode.as_deref(),
+                                &tx,
+                            )
+                            .await
                         } else {
                             run_native_assistant(
                                 &client,

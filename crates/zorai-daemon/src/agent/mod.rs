@@ -15,6 +15,11 @@ pub mod types;
 
 pub(crate) mod agent_identity;
 mod agent_loop;
+mod antigravity_session_import;
+mod antigravity_transcript;
+mod claude_session_import;
+mod claude_session_parse;
+mod upstream_status;
 mod agent_wakeup;
 mod aline_startup;
 mod anticipatory;
