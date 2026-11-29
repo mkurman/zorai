@@ -221,6 +221,8 @@ pub struct AgentConfig {
     /// Daemon-owned built-in subagent overrides kept separate from user subagents.
     #[serde(default)]
     pub builtin_sub_agents: BuiltinSubAgentOverrides,
+    #[serde(default = "default_subagent_disallowed_providers")]
+    pub subagent_disallowed_providers: Vec<String>,
     /// Concierge agent configuration.
     #[serde(default)]
     pub concierge: ConciergeConfig,

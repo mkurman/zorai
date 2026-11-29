@@ -799,6 +799,17 @@ impl<'a> SendMessageRunner<'a> {
             })
             .unwrap_or(config.provider.as_str())
             .to_string();
+        if current_task_for_setup.as_ref().is_some_and(|task| {
+            task.parent_task_id.is_some()
+                || task.parent_thread_id.is_some()
+                || task.goal_run_id.is_some()
+                || task.source == "subagent"
+        }) && config.subagent_spawn_disallowed(&active_provider_id)
+        {
+            anyhow::bail!(crate::agent::types::subagent_spawn_disallowed_error(
+                &active_provider_id
+            ));
+        }
         let mut provider_config = match if let Some((
             ref sub_provider,
             ref sub_model,

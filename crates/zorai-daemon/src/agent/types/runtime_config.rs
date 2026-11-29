@@ -251,6 +251,7 @@ impl Default for AgentConfig {
             agent_backend: AgentBackend::default(),
             sub_agents: Vec::new(),
             builtin_sub_agents: BuiltinSubAgentOverrides::default(),
+            subagent_disallowed_providers: default_subagent_disallowed_providers(),
             concierge: ConciergeConfig::default(),
             coder: CoderConfig::default(),
             code_completion: CodeCompletionConfig::default(),
@@ -735,6 +736,24 @@ pub(crate) fn default_sub_agent_disable_allowed() -> bool {
 
 pub(crate) fn default_sub_agent_delete_allowed() -> bool {
     true
+}
+
+pub(crate) fn default_subagent_disallowed_providers() -> Vec<String> {
+    vec![zorai_shared::providers::PROVIDER_ID_ANTIGRAVITY_CLI.to_string()]
+}
+
+impl AgentConfig {
+    pub fn subagent_spawn_disallowed(&self, provider_id: &str) -> bool {
+        self.subagent_disallowed_providers
+            .iter()
+            .any(|blocked| blocked.trim().eq_ignore_ascii_case(provider_id.trim()))
+    }
+}
+
+pub fn subagent_spawn_disallowed_error(provider_id: &str) -> String {
+    format!(
+        "provider '{provider_id}' is not allowed to run spawned sub-agents (Settings → Sub-Agents → Spawning). Pick a sub-agent or provider that allows spawning, or do the work in this thread."
+    )
 }
 
 impl Default for ToolsConfig {

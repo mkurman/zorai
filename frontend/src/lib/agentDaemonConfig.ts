@@ -178,6 +178,7 @@ export function buildDaemonAgentConfig(
     generation_settings: agentSettings.generation_settings ?? null,
     system_prompt: agentSettings.system_prompt,
     agent_aliases: agentSettings.agent_aliases,
+    subagent_disallowed_providers: agentSettings.subagent_disallowed_providers,
     model_modalities: agentSettings.model_modalities,
     managed_sandbox_enabled: agentSettings.managed_sandbox_enabled,
     managed_security_level: agentSettings.managed_security_level,

@@ -662,6 +662,19 @@ pub(crate) async fn execute_spawn_subagent(
             );
         }
     }
+    {
+        let config = agent.config.read().await;
+        let spawn_provider = matched_def
+            .as_ref()
+            .map(|def| def.provider.clone())
+            .or_else(|| provider_override.clone())
+            .unwrap_or_else(|| config.provider.clone());
+        if config.subagent_spawn_disallowed(&spawn_provider) {
+            anyhow::bail!(crate::agent::types::subagent_spawn_disallowed_error(
+                &spawn_provider
+            ));
+        }
+    }
     // Reject spawning a second active instance of the same sub-agent
     // definition under one parent scope: duplicate persona names collide in
     // persona-keyed internal DM thread routing and split work context.
@@ -1233,6 +1246,7 @@ pub(crate) async fn execute_list_agents(agent: &AgentEngine) -> Result<String> {
         );
         row["spawnable"] = serde_json::Value::Bool(
             sub_agent.is_spawnable()
+                && !config.subagent_spawn_disallowed(&sub_agent.provider)
                 && !crate::agent::agent_identity::is_lead_only_persona(&sub_agent.id)
                 && !crate::agent::agent_identity::is_lead_only_persona(&sub_agent.name),
         );

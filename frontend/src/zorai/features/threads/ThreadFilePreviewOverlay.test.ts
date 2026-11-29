@@ -53,6 +53,13 @@ describe("loadFilePreviewSection", () => {
     expect(section?.text).not.toContain("Binary");
   });
 
+  it("opens PDFs in the built-in viewer instead of calling them binary files", async () => {
+    const section = await loadFilePreviewSection("/home/me/Downloads/tabelka temperatury.pdf");
+
+    expect(section).toMatchObject({ kind: "pdf", text: "zorai-media://local/home/me/Downloads/tabelka%20temperatury.pdf" });
+    expect(mocks.fetchFilePreview).not.toHaveBeenCalled();
+  });
+
   it("keeps the binary-file notice for real binary files", async () => {
     mocks.fetchFilePreview.mockResolvedValue({ path: "/work/blob.bin", content: "", truncated: false, isText: false });
     mocks.workspaceListDirectory.mockRejectedValue(new Error("not a directory"));

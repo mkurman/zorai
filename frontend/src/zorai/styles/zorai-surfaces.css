@@ -3935,7 +3935,7 @@ select.zorai-input:disabled option {
 }
 
 .zorai-provider-table .zorai-subagent-table__row {
-  grid-template-columns: 10px minmax(140px, 1.2fr) minmax(140px, 1.6fr) 104px 236px;
+  grid-template-columns: 10px minmax(140px, 1.2fr) minmax(140px, 1.6fr) 104px 72px 236px;
 }
 
 .zorai-provider-table .zorai-subagent-table__row:not(.zorai-subagent-table__row--head) {
@@ -3977,7 +3977,7 @@ select.zorai-input:disabled option {
 
 @media (max-width: 720px) {
   .zorai-provider-table .zorai-subagent-table__row {
-    grid-template-columns: 10px minmax(0, 1fr) 236px;
+    grid-template-columns: 10px minmax(0, 1fr) 48px 236px;
   }
 
   .zorai-provider-table .zorai-subagent-table__row> :nth-child(3),
@@ -3985,7 +3985,7 @@ select.zorai-input:disabled option {
     display: none;
   }
 
-  .zorai-provider-table .zorai-subagent-table__row> :nth-child(5) {
+  .zorai-provider-table .zorai-subagent-table__row> :nth-child(6) {
     display: flex;
   }
 }
