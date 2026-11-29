@@ -22,6 +22,7 @@ mod part6;
 mod part7;
 mod part8;
 mod part9;
+mod subagent_provider_policy;
 
 pub(super) fn current_dir_test_lock() -> &'static std::sync::Mutex<()> {
     crate::test_support::env_test_mutex()

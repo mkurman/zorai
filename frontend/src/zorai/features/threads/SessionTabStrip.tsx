@@ -269,8 +269,12 @@ export function ThreadSessionTabs({ includeSession, onLastSessionClosed, onNewSe
       : pickedIds.length >= 2
         ? splitLayoutsFor(pickedIds.length).map((option) => ({ key: option.layout, label: option.label, onSelect: () => showSplit(pickedIds, clickedId, option.layout) }))
         : [{ key: "hint", label: "Ctrl+click tabs to pick threads to show together", disabled: true }];
-    items.unshift({ key: "close-tab", label: "Close tab", onSelect: () => closeTab(clickedId) });
-    items[1] = { ...items[1], separatorBefore: true };
+    const closable = tabs.filter((tab) => !tab.pinned);
+    items.unshift(
+      { key: "close-tab", label: "Close tab", onSelect: () => closeTab(clickedId) },
+      { key: "close-all", label: closable.length < tabs.length ? "Close all unpinned tabs" : "Close all tabs", disabled: closable.length === 0, onSelect: closeAllTabs },
+    );
+    items[2] = { ...items[2], separatorBefore: true };
     if (selectedIds.size > 0) items.push({ key: "clear-selection", label: "Clear selection", separatorBefore: true, onSelect: () => setSelectedIds(new Set()) });
     if (splitRoot) items.push({ key: "close-split", label: "Close split view", separatorBefore: selectedIds.size === 0, onSelect: () => useThreadSplitStore.getState().clear() });
     return items;
@@ -302,6 +306,21 @@ export function ThreadSessionTabs({ includeSession, onLastSessionClosed, onNewSe
       if (onLastSessionClosed) onLastSessionClosed();
       else runtime.setActiveThread(null);
     }
+  };
+  const closeAllTabs = () => {
+    const closing = tabs.filter((tab) => !tab.pinned);
+    const closingIds = new Set(closing.map((tab) => tab.id));
+    const split = useThreadSplitStore.getState();
+    closing.forEach((tab) => {
+      const localId = localThreadId(tab.id);
+      if (localId && splitPaneIds(split.root).includes(localId)) useThreadSplitStore.getState().removePane(localId);
+      closeOpenSession(tab.id);
+    });
+    if (!closing.some((tab) => tab.active)) return;
+    const remaining = visibleIds.find((id) => !closingIds.has(id));
+    if (remaining) void openThreadTarget(runtime, remaining, { reuseLoaded: true });
+    else if (onLastSessionClosed) onLastSessionClosed();
+    else runtime.setActiveThread(null);
   };
   const splitActive = (zone: ThreadSplitDropZone) => {
     const candidate = splitCandidateFor(runtime);

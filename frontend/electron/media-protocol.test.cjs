@@ -14,6 +14,7 @@ test('media URLs decode back to the file on disk, including spaces, ~ and #', ()
 test('only media files are served, so the scheme cannot be used to read arbitrary files', () => {
     assert.equal(isServableMediaPath('/tmp/a.mp4'), true);
     assert.equal(isServableMediaPath('/tmp/a.MP3'), true);
+    assert.equal(isServableMediaPath('/tmp/report.pdf'), true);
     assert.equal(isServableMediaPath('/home/me/.ssh/id_ed25519'), false);
     assert.equal(isServableMediaPath('/etc/passwd'), false);
 });

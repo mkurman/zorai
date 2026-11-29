@@ -14,6 +14,7 @@ import { PromptEditor } from "@/zorai/features/settings/PromptEditor";
 import { AgentMemoryFilesEditor } from "@/zorai/features/settings/AgentMemoryFilesEditor";
 import { ViewModeToggle } from "../data-viewers/ViewModeToggle";
 import { filterSubAgents, type SubAgentStatusFilter } from "./subAgentFilter";
+import { SubAgentSpawnPolicy } from "./SubAgentSpawnPolicy";
 
 const STATUS_FILTERS = [
     { id: "all", label: "All" },
@@ -324,6 +325,8 @@ export function SubAgentsTab({ fixedAgentId }: { fixedAgentId?: string } = {}) {
                     )}
                 </>
             )}
+
+            {showForm || fixedAgentId ? null : <SubAgentSpawnPolicy providers={selectableProviders} />}
 
             {showForm ? (
                 <div className="zorai-subagents__form">

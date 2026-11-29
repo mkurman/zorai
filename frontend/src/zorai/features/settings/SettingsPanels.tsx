@@ -11,6 +11,7 @@ import { previewApproval, type PreviewApprovalKind } from "./developerTools";
 import { OpenRouterProviderRoutingControls } from "@/components/settings-panel/OpenRouterProviderRoutingControls";
 import { GenerationSettingsControls, generationSettingFields } from "@/components/settings-panel/GenerationSettingsControls";
 import { SubAgentsTab } from "@/components/settings-panel/SubAgentsTab";
+import { SubAgentSpawnSwitch } from "@/components/settings-panel/SubAgentSpawnPolicy";
 import { ViewModeToggle } from "@/components/data-viewers/ViewModeToggle";
 import { ModelSelector } from "@/components/settings-panel/shared";
 import {
@@ -103,7 +104,7 @@ export const conciergeReasoningEffortOptions: Array<{ value: AgentSettings["reas
   { value: "xhigh", label: "xhigh" },
   { value: "max", label: "max" },
 ];
-const APP_VERSION = "1.1.27";
+const APP_VERSION = "1.1.28";
 const APP_AUTHOR = "Mariusz Kurman";
 const APP_GITHUB = "mkurman/zorai";
 const APP_HOMEPAGE = "zorai.app";
@@ -453,6 +454,7 @@ function AuthPanel() {
               <span role="columnheader">Provider</span>
               <span role="columnheader">Model</span>
               <span role="columnheader">Auth</span>
+              <span role="columnheader" title="Allowed to run spawned sub-agents">Subagents</span>
               <span role="columnheader" />
             </div>
             {visibleAuthStates.map((state) => {
@@ -473,6 +475,7 @@ function AuthPanel() {
                   <span role="cell" className="zorai-subagent-table__name"><strong>{state.provider_name}</strong></span>
                   <span role="cell" className="zorai-subagent-table__model" title={state.model || undefined}>{state.model || "—"}</span>
                   <span role="cell" className="zorai-provider-table__auth"><span className="zorai-subagent-card__pill" title={state.auth_source}>{providerAuthSourceLabel(state.auth_source)}</span></span>
+                  <span role="cell"><SubAgentSpawnSwitch providerId={state.provider_id} providerName={state.provider_name || state.provider_id} /></span>
                   <span role="cell" className="zorai-subagent-table__actions zorai-provider-table__actions">
                     {providerValidation && providerValidation.state !== "testing" ? (
                       <span className={`zorai-auth-row__result zorai-auth-row__result--${providerValidation.state}`} title={providerValidation.message}>{providerValidation.state === "success" ? "Test passed" : providerValidation.message}</span>

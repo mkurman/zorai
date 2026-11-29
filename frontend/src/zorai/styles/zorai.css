@@ -1488,7 +1488,7 @@
   padding: 0 2px 0 12px;
   cursor: pointer;
   font: inherit;
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
 }
 
 .zorai-session-tab--active .zorai-session-tab__main {
@@ -5728,6 +5728,11 @@ body:has(.zorai-browser-panel.is-fullscreen) .zorai-thread-browser-host__tab {
 .zorai-empty-main__composer .zorai-thread-composer {
   padding: 0;
   background: transparent;
+}
+
+.zorai-empty-main__composer .zorai-composer-box {
+  border-top-left-radius: 12px;
+  border-top-right-radius: 12px;
 }
 
 .zorai-empty-kicker {
@@ -20461,4 +20466,20 @@ button.zorai-lsp-status:hover {
   height: 1px;
   margin: 4px 6px;
   background: var(--zorai-border);
+}
+.zorai-subagents__spawn-policy {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.zorai-subagents__spawn-policy .zorai-switch {
+  width: 42px;
+  justify-self: end;
+}
+
+.zorai-subagents__spawn-policy h3 {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 650;
 }

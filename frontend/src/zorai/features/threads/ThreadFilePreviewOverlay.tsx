@@ -28,7 +28,7 @@ const MonacoReadOnlyView = lazy(() => import("@/components/WorkspaceCodeEditor")
 
 type PreviewSection = {
   title: string;
-  kind: "git-diff" | "file-preview" | "image" | "video" | "audio" | "data" | "directory";
+  kind: "git-diff" | "file-preview" | "image" | "video" | "audio" | "pdf" | "data" | "directory";
   text: string;
   path?: string;
   truncated?: boolean;
@@ -38,6 +38,7 @@ type PreviewSection = {
 const IMAGE_PREVIEW_PATTERN = /\.(png|jpe?g|gif|webp|bmp|svg|ico)$/i;
 const VIDEO_PREVIEW_PATTERN = /\.(mp4|webm|mov|m4v)$/i;
 const AUDIO_PREVIEW_PATTERN = /\.(mp3|wav|ogg|oga|opus|m4a|aac|flac|weba)$/i;
+const PDF_PREVIEW_PATTERN = /\.pdf$/i;
 const MARKDOWN_PREVIEW_PATTERN = /\.(md|markdown|mdx)$/i;
 const MERMAID_PREVIEW_PATTERN = /\.(mmd|mermaid)$/i;
 const HTML_PREVIEW_PATTERN = /\.html?$/i;
@@ -79,6 +80,9 @@ export async function loadFilePreviewSection(path: string): Promise<PreviewSecti
   }
   if (VIDEO_PREVIEW_PATTERN.test(path)) {
     return { title: "Video preview", kind: "video", text: mediaUrlForPath(path), path };
+  }
+  if (PDF_PREVIEW_PATTERN.test(path)) {
+    return { title: "PDF preview", kind: "pdf", text: mediaUrlForPath(path), path };
   }
   if (isEngineOnlyDataPath(path) && dataEngineAvailable()) {
     return { title: "Data preview", kind: "data", text: "", path };
@@ -356,6 +360,9 @@ function PreviewText({ text, kind, path }: { text: string; kind: PreviewSection[
   }
   if (kind === "video") {
     return <video className="zorai-file-preview-overlay__image" src={text} controls preload="metadata" />;
+  }
+  if (kind === "pdf") {
+    return <iframe className="zorai-file-preview-overlay__html" title={path?.split(/[\\/]/).pop() || "PDF preview"} src={text} />;
   }
   if (kind === "audio") {
     return <audio className="zorai-file-preview-overlay__audio" src={text} controls preload="metadata" />;
