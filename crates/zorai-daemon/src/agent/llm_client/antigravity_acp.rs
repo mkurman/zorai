@@ -1,6 +1,6 @@
 use super::antigravity_acp_protocol::{
-    acp_launch, acp_permission_response, acp_prompt_blocks, acp_update_items, AcpItem,
-    AcpPermissionPolicy,
+    acp_launch, acp_permission_response, acp_prompt_blocks, acp_prompt_with_recap,
+    acp_update_items, AcpItem, AcpPermissionPolicy,
 };
 use super::*;
 use std::process::Stdio;
@@ -134,8 +134,27 @@ impl AcpConnection<'_> {
             &serde_json::json!({ "jsonrpc": "2.0", "id": id, "method": method, "params": params }),
         )
         .await?;
+        let mut running_tools = std::collections::HashSet::new();
         loop {
-            let Some(line) = self.lines.next_line().await? else {
+            let next_line = if running_tools.is_empty() {
+                self.lines.next_line().await?
+            } else {
+                match tokio::time::timeout(LOCAL_CLI_TOOL_KEEPALIVE, self.lines.next_line()).await {
+                    Ok(line) => line?,
+                    Err(_) => {
+                        let _ = self
+                            .tx
+                            .send(Ok(CompletionChunk::UpstreamStatus {
+                                context_tokens: None,
+                                context_window: None,
+                                limits: Vec::new(),
+                            }))
+                            .await;
+                        continue;
+                    }
+                }
+            };
+            let Some(line) = next_line else {
                 anyhow::bail!("Antigravity CLI exited before answering {method}");
             };
             let Ok(message) = serde_json::from_str::<serde_json::Value>(line.trim()) else {
@@ -186,20 +205,26 @@ impl AcpConnection<'_> {
                                 id,
                                 name,
                                 arguments,
-                            } => CompletionChunk::ExternalToolCall {
-                                id,
-                                name,
-                                arguments,
-                            },
+                            } => {
+                                running_tools.insert(id.clone());
+                                CompletionChunk::ExternalToolCall {
+                                    id,
+                                    name,
+                                    arguments,
+                                }
+                            }
                             AcpItem::ToolResult {
                                 id,
                                 content,
                                 is_error,
-                            } => CompletionChunk::ExternalToolResult {
-                                id,
-                                content,
-                                is_error,
-                            },
+                            } => {
+                                running_tools.remove(&id);
+                                CompletionChunk::ExternalToolResult {
+                                    id,
+                                    content,
+                                    is_error,
+                                }
+                            }
                         };
                         let _ = self.tx.send(Ok(chunk)).await;
                     }
@@ -313,10 +338,12 @@ pub(crate) async fn run_antigravity_acp(
         connection.initialize().await?;
         let mut resumed = None;
         if let Some(session_id) = upstream_thread_id.map(str::trim).filter(|value| !value.is_empty()) {
-            if connection.request("session/load", serde_json::json!({ "sessionId": session_id, "cwd": cwd_text, "mcpServers": [] }), false, &mut ignored).await.is_ok() {
-                resumed = Some(session_id.to_string());
+            match connection.request("session/load", serde_json::json!({ "sessionId": session_id, "cwd": cwd_text, "mcpServers": [] }), false, &mut ignored).await {
+                Ok(_) => resumed = Some(session_id.to_string()),
+                Err(error) => tracing::warn!(session_id, %error, "Antigravity could not restore the session; starting a new one with a recap of this thread"),
             }
         }
+        let prompt = if resumed.is_some() { prompt } else { acp_prompt_with_recap(messages, prompt) };
         let session_id = match resumed {
             Some(session_id) => session_id,
             None => connection

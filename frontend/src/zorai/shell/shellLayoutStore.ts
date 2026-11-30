@@ -19,6 +19,8 @@ type ShellLayoutStore = {
   setContextOpen: (open: OpenUpdate) => void;
   markCodeContextAutoOpened: () => void;
   crossCodeBoundary: (enteringCode: boolean) => void;
+  railOpenByView: Record<string, boolean>;
+  switchRailView: (from: string, to: string) => void;
   railWidths: Record<string, number>;
   contextWidths: Record<string, number>;
   setRailWidth: (view: string, width: number) => void;
@@ -39,6 +41,7 @@ export function persistedShellLayout(state: ShellLayoutStore) {
     codeContextAutoOpened: state.codeContextAutoOpened,
     codeContextOpen: state.codeContextOpen,
     otherContextOpen: state.otherContextOpen,
+    railOpenByView: state.railOpenByView,
     railWidths: state.railWidths,
     contextWidths: state.contextWidths,
   };
@@ -59,6 +62,11 @@ export const useShellLayoutStore = create<ShellLayoutStore>()(
       crossCodeBoundary: (enteringCode) => set((state) => enteringCode
         ? { otherContextOpen: state.contextOpen, contextOpen: state.codeContextOpen ?? state.contextOpen }
         : { codeContextOpen: state.contextOpen, contextOpen: state.otherContextOpen ?? false }),
+      railOpenByView: {},
+      switchRailView: (from, to) => set((state) => {
+        const railOpenByView = { ...state.railOpenByView, [from]: state.railOpen };
+        return { railOpenByView, railOpen: railOpenByView[to] ?? true };
+      }),
       railWidths: {},
       contextWidths: {},
       setRailWidth: (view, width) => set((state) => ({

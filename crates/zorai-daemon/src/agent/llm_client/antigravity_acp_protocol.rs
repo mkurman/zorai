@@ -273,6 +273,23 @@ pub(crate) fn acp_prompt_blocks(
     blocks
 }
 
+pub(crate) fn acp_prompt_with_recap(
+    messages: &[ApiMessage],
+    prompt: Vec<serde_json::Value>,
+) -> Vec<serde_json::Value> {
+    let Some(recap) = messages
+        .iter()
+        .rev()
+        .filter(|message| message.role == "user")
+        .nth(1)
+    else {
+        return prompt;
+    };
+    let mut blocks = acp_prompt_blocks(recap, false);
+    blocks.extend(prompt);
+    blocks
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -416,5 +433,27 @@ mod tests {
             blocks[2],
             serde_json::json!({ "type": "image", "mimeType": "image/png", "data": "AAA=" })
         );
+    }
+
+    #[test]
+    fn a_session_antigravity_cannot_restore_still_gets_the_thread_recap_so_context_is_not_lost() {
+        let message = |text: &str| ApiMessage {
+            role: "user".to_string(),
+            content: ApiContent::Text(text.to_string()),
+            reasoning: None,
+            tool_call_id: None,
+            name: None,
+            tool_calls: None,
+        };
+        let latest = message("next step?");
+        let prompt = acp_prompt_blocks(&latest, false);
+        let fresh = acp_prompt_with_recap(
+            &[message("<conversation_recap>earlier</conversation_recap>"), latest.clone()],
+            prompt.clone(),
+        );
+        assert_eq!(fresh.len(), 2);
+        assert!(fresh[0]["text"].as_str().unwrap().contains("earlier"));
+        assert_eq!(fresh[1]["text"], "next step?");
+        assert_eq!(acp_prompt_with_recap(&[latest], prompt.clone()), prompt);
     }
 }

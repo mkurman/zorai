@@ -520,7 +520,28 @@ async fn run_claude_code_cli_once(
     let mut result_text: Option<String> = None;
     let mut result_error: Option<String> = None;
 
-    while let Some(line) = reader.next_line().await? {
+    let mut running_tools = std::collections::HashSet::new();
+    loop {
+        let next_line = if running_tools.is_empty() {
+            reader.next_line().await?
+        } else {
+            match tokio::time::timeout(LOCAL_CLI_TOOL_KEEPALIVE, reader.next_line()).await {
+                Ok(line) => line?,
+                Err(_) => {
+                    let _ = tx
+                        .send(Ok(CompletionChunk::UpstreamStatus {
+                            context_tokens: None,
+                            context_window: None,
+                            limits: Vec::new(),
+                        }))
+                        .await;
+                    continue;
+                }
+            }
+        };
+        let Some(line) = next_line else {
+            break;
+        };
         let trimmed = line.trim();
         if trimmed.is_empty() {
             continue;
@@ -562,20 +583,26 @@ async fn run_claude_code_cli_once(
                             id,
                             name,
                             arguments,
-                        } => CompletionChunk::ExternalToolCall {
-                            id,
-                            name,
-                            arguments,
-                        },
+                        } => {
+                            running_tools.insert(id.clone());
+                            CompletionChunk::ExternalToolCall {
+                                id,
+                                name,
+                                arguments,
+                            }
+                        }
                         ClaudeStreamItem::ToolResult {
                             id,
                             content,
                             is_error,
-                        } => CompletionChunk::ExternalToolResult {
-                            id,
-                            content,
-                            is_error,
-                        },
+                        } => {
+                            running_tools.remove(&id);
+                            CompletionChunk::ExternalToolResult {
+                                id,
+                                content,
+                                is_error,
+                            }
+                        }
                     };
                     let _ = tx.send(Ok(chunk)).await;
                 }

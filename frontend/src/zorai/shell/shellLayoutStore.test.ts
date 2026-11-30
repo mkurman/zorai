@@ -68,3 +68,18 @@ describe("layout remembered across restarts", () => {
     expect(saved).toMatchObject({ railOpen: false, contextOpen: true });
   });
 });
+
+describe("sidebar open state per main view", () => {
+  beforeEach(() => useShellLayoutStore.setState({ railOpen: true, railOpenByView: {} }));
+
+  it("collapsing the Code explorer leaves the Threads list open and each view gets its own choice back", () => {
+    const store = useShellLayoutStore.getState();
+    store.switchRailView("threads", "code");
+    store.setRailOpen(false);
+    store.switchRailView("code", "threads");
+    expect(useShellLayoutStore.getState().railOpen).toBe(true);
+    store.switchRailView("threads", "code");
+    expect(useShellLayoutStore.getState().railOpen).toBe(false);
+    expect(persistedShellLayout(useShellLayoutStore.getState()).railOpenByView).toEqual({ threads: true, code: false });
+  });
+});

@@ -666,7 +666,7 @@ pub const PROVIDER_DEFINITIONS: &[ProviderDefinition] = &[
     },
     ProviderDefinition {
         id: PROVIDER_ID_ANTIGRAVITY_CLI,
-        name: "Antigravity (Local CLI)",
+        name: "Antigravity (Local ACP)",
         default_base_url: "",
         default_model: "gemini-4-neon-high",
         api_type: ApiType::OpenAI,

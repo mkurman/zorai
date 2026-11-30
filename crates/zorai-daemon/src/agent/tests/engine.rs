@@ -93,7 +93,7 @@ async fn provider_alternative_excludes_placeholder_provider_row() {
     let (engine, _temp_dir) = make_test_engine(config).await;
 
     let suggestion = engine
-        .suggest_alternative_provider(PROVIDER_ID_OPENAI)
+        .suggest_alternative_provider(PROVIDER_ID_OPENAI, "")
         .await;
 
     assert!(
@@ -717,7 +717,7 @@ async fn provider_alternative_excludes_failed_provider_itself() {
     let (engine, _temp_dir) = make_test_engine(config).await;
 
     let suggestion = engine
-        .suggest_alternative_provider(PROVIDER_ID_OPENAI)
+        .suggest_alternative_provider(PROVIDER_ID_OPENAI, "")
         .await;
 
     assert!(
@@ -926,7 +926,7 @@ async fn provider_alternative_excludes_open_breaker_provider() {
     }
 
     let suggestion = engine
-        .suggest_alternative_provider(PROVIDER_ID_OPENAI)
+        .suggest_alternative_provider(PROVIDER_ID_OPENAI, "")
         .await;
 
     assert!(
@@ -951,7 +951,7 @@ async fn provider_alternative_includes_configured_healthy_provider() {
     let (engine, _temp_dir) = make_test_engine(config).await;
 
     let suggestion = engine
-        .suggest_alternative_provider(PROVIDER_ID_OPENAI)
+        .suggest_alternative_provider(PROVIDER_ID_OPENAI, "")
         .await;
 
     let suggestion = suggestion.expect("healthy provider should be suggested");
@@ -959,6 +959,31 @@ async fn provider_alternative_includes_configured_healthy_provider() {
         suggestion.contains(PROVIDER_ID_CUSTOM),
         "expected healthy configured provider to be suggested, got: {suggestion}"
     );
+}
+
+#[tokio::test]
+async fn outage_message_names_the_model_the_thread_was_using_not_the_global_one() {
+    let mut config = AgentConfig::default();
+    config.provider = PROVIDER_ID_OPENAI.to_string();
+    config.model = "global-model".to_string();
+    config.providers.insert(
+        PROVIDER_ID_CUSTOM.to_string(),
+        provider_config(
+            "https://example.invalid/v1",
+            "model-a",
+            "valid-key",
+            AuthSource::ApiKey,
+        ),
+    );
+    let (engine, _temp_dir) = make_test_engine(config).await;
+
+    let suggestion = engine
+        .suggest_alternative_provider(PROVIDER_ID_OPENAI, "thread-model")
+        .await
+        .expect("healthy provider should be suggested");
+
+    assert!(suggestion.contains("model 'thread-model'"), "{suggestion}");
+    assert!(!suggestion.contains("global-model"), "{suggestion}");
 }
 
 #[tokio::test]
@@ -989,7 +1014,9 @@ async fn provider_alternative_excludes_openai_subscription_without_auth() {
     );
     let (engine, _temp_dir) = make_test_engine(config).await;
 
-    let suggestion = engine.suggest_alternative_provider(PROVIDER_ID_GROQ).await;
+    let suggestion = engine
+        .suggest_alternative_provider(PROVIDER_ID_GROQ, "")
+        .await;
     assert!(
         suggestion.is_none(),
         "OpenAI subscription auth must be present before suggesting it as an alternative"
@@ -1027,7 +1054,7 @@ async fn provider_alternative_uses_candidate_default_model_for_empty_named_model
             .expect("candidate provider should resolve with its default model")
     };
     let suggestion = engine
-        .suggest_alternative_provider(PROVIDER_ID_OPENAI)
+        .suggest_alternative_provider(PROVIDER_ID_OPENAI, "")
         .await;
     assert_eq!(resolved.model, "llama-3.3-70b-versatile");
     assert!(

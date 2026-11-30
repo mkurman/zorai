@@ -1,4 +1,6 @@
 use super::*;
+
+pub(crate) const LOCAL_CLI_TOOL_KEEPALIVE: std::time::Duration = std::time::Duration::from_secs(60);
 pub(crate) struct PendingToolCall {
     pub(crate) id: String,
     pub(crate) name: String,

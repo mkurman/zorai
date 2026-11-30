@@ -64,6 +64,19 @@ pub(crate) fn local_cli_request_messages(
 ) -> Vec<ApiMessage> {
     let mut api = messages_to_api_format(&[user_message]);
     if resuming {
+        if let Some(recap) = local_cli_recap(messages) {
+            api.insert(
+                0,
+                ApiMessage {
+                    role: "user".to_string(),
+                    content: ApiContent::Text(recap),
+                    reasoning: None,
+                    tool_call_id: None,
+                    name: None,
+                    tool_calls: None,
+                },
+            );
+        }
         return api;
     }
     let Some(recap) = local_cli_recap(messages) else {
@@ -138,6 +151,11 @@ mod tests {
                 true
             )),
             "second"
+        );
+        let resumed = local_cli_request_messages(&thread, thread[2].clone(), true);
+        assert_eq!(resumed.len(), 2);
+        assert!(
+            matches!(&resumed[0].content, ApiContent::Text(recap) if recap.contains("User: first"))
         );
         let single = vec![message(MessageRole::User, "hello")];
         assert_eq!(

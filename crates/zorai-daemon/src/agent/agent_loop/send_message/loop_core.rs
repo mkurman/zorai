@@ -128,7 +128,7 @@ impl<'a> SendMessageRunner<'a> {
     async fn fail_for_open_circuit(&self) -> anyhow::Error {
         let outage_context = self
             .engine
-            .suggest_alternative_provider(&self.config.provider)
+            .suggest_alternative_provider(&self.config.provider, &self.provider_config.model)
             .await
             .unwrap_or_else(|| {
                 "No healthy fallback providers are currently available.".to_string()
