@@ -254,6 +254,7 @@ export function ZoraiShell() {
     const previous = contextBoundaryViewRef.current;
     contextBoundaryViewRef.current = activeView;
     if ((previous === "code") !== (activeView === "code")) useShellLayoutStore.getState().crossCodeBoundary(activeView === "code");
+    if (previous !== activeView) useShellLayoutStore.getState().switchRailView(previous, activeView);
     if (activeView === "code" && previous !== "code") codeTiming("shell:code-view-selected");
   }, [activeView]);
 

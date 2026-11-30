@@ -701,8 +701,9 @@ impl AgentEngine {
     pub(super) async fn suggest_alternative_provider(
         &self,
         failed_provider: &str,
+        failed_model: &str,
     ) -> Option<String> {
-        let outage = collect_provider_outage_metadata(
+        let mut outage = collect_provider_outage_metadata(
             &self.config,
             &self.circuit_breakers,
             failed_provider,
@@ -710,6 +711,9 @@ impl AgentEngine {
             "circuit breaker open",
         )
         .await;
+        if !failed_model.trim().is_empty() {
+            outage.failed_model = Some(failed_model.to_string());
+        }
         format_provider_outage_message(&outage)
     }
 

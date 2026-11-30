@@ -419,15 +419,27 @@ export function advanceStreamingMarkdownBlocks(previous: StreamingMarkdownBlocks
   return { blocks, consumed: blockStart, text: content.slice(0, blockStart) };
 }
 
+const STREAMING_TAIL_IDLE_MS = 600;
+
 const StreamingMarkdown = memo(function StreamingMarkdown({ content }: { content: string }) {
   const stateRef = useRef<StreamingMarkdownBlocks>({ blocks: [], consumed: 0, text: "" });
   stateRef.current = advanceStreamingMarkdownBlocks(stateRef.current, content);
   const { blocks, consumed } = stateRef.current;
   const tail = content.slice(consumed);
+  const [idleContent, setIdleContent] = useState<string | null>(null);
+  useEffect(() => {
+    if (!tail) return;
+    const timer = window.setTimeout(() => setIdleContent(content), STREAMING_TAIL_IDLE_MS);
+    return () => window.clearTimeout(timer);
+  }, [content, tail]);
   return (
     <div className="acp-md-stream">
       {blocks.map((block, index) => <MarkdownContent key={index} content={block} />)}
-      {tail ? <div className="acp-md acp-md--streaming">{tail}</div> : null}
+      {tail
+        ? idleContent === content
+          ? <MarkdownContent content={tail} />
+          : <div className="acp-md acp-md--streaming">{tail}</div>
+        : null}
     </div>
   );
 });
