@@ -509,6 +509,8 @@ pub(super) enum AgentBridgeCommand {
     },
     #[serde(rename = "plugin-list")]
     PluginList,
+    #[serde(rename = "plugin-list-commands")]
+    PluginListCommands,
     #[serde(rename = "plugin-get")]
     PluginGetDetail {
         name: String,

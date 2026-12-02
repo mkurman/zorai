@@ -585,6 +585,14 @@ function registerIpcHandlers() {
                     return { plugins: [] };
                 }
             },
+            listCommands: async () => {
+                try {
+                    const result = await sendAgentQuery({ type: 'plugin-list-commands' }, 'plugin-commands-result');
+                    return Array.isArray(result?.commands) ? result.commands : [];
+                } catch {
+                    return [];
+                }
+            },
             listInstalled: listInstalledPlugins,
             startOAuth: async (_event, name) => {
                 try {

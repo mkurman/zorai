@@ -148,6 +148,10 @@ impl AgentEngine {
             trigger,
             strategy_used,
         );
+        let visible_content = match fallback_notice.as_deref() {
+            Some(notice) => format!("{visible_content}\nFallback: {notice}"),
+            None => visible_content,
+        };
 
         Ok((
             AgentMessage {
@@ -720,6 +724,12 @@ impl AgentEngine {
         }
         if !custom.api_key.trim().is_empty() {
             runtime_config.api_key = custom.api_key.clone();
+        } else if let Some(saved) = config
+            .providers
+            .get(runtime_config.provider.as_str())
+            .filter(|saved| !saved.api_key.trim().is_empty())
+        {
+            runtime_config.api_key = saved.api_key.clone();
         }
         if !custom.assistant_id.trim().is_empty() {
             runtime_config.assistant_id = custom.assistant_id.clone();

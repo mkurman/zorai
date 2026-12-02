@@ -665,6 +665,11 @@ impl PluginManager {
             None
         };
 
+        let endpoint_clone = template::without_headers_for_unset_optional_settings(
+            &endpoint_clone,
+            manifest_clone.settings.as_ref(),
+            &settings,
+        );
         let context = template::build_context(params, settings, auth_context);
 
         let rendered = template::render_request(

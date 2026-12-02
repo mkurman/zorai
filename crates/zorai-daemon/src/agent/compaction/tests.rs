@@ -3611,6 +3611,13 @@ async fn coding_compaction_falls_back_to_checkpoint_summary_when_structured_asse
         .as_deref()
         .expect("fallback artifact should carry payload");
     assert!(payload.starts_with("# 🤖 Agent Context: State Checkpoint"));
+    assert!(
+        artifact
+            .content
+            .contains("\nFallback: Structured coding compaction failed"),
+        "the saved compaction block must say why it fell back: {}",
+        artifact.content
+    );
 
     let notices = collect_workflow_notice_messages(&mut events, thread_id);
     assert!(
@@ -4351,4 +4358,31 @@ fn context_breakdown_attributes_prompt_sections_and_counts_only_the_active_windo
         ),
         (200_000, 160_000)
     );
+}
+
+#[tokio::test]
+async fn custom_compaction_without_its_own_key_uses_the_saved_key_of_its_provider() {
+    let root = tempdir().expect("tempdir");
+    let manager = SessionManager::new_test(root.path()).await;
+    let mut config = AgentConfig::default();
+    config.api_key = "global-key".to_string();
+    config.compaction.strategy = CompactionStrategy::CustomModel;
+    config.compaction.custom_model.provider = "openrouter".to_string();
+    config.compaction.custom_model.model = "deepseek/deepseek-v4-flash".to_string();
+    config.compaction.custom_model.base_url = "https://openrouter.ai/api/v1".to_string();
+    let mut saved = sample_provider_config();
+    saved.api_key = "openrouter-saved-key".to_string();
+    config.providers.insert("openrouter".to_string(), saved);
+    let engine = AgentEngine::new_test(manager, config.clone(), root.path()).await;
+
+    let (_, resolved) = engine
+        .resolve_custom_model_compaction_provider(&config)
+        .expect("resolve");
+    assert_eq!(resolved.api_key, "openrouter-saved-key");
+
+    config.compaction.custom_model.api_key = "compaction-key".to_string();
+    let (_, resolved) = engine
+        .resolve_custom_model_compaction_provider(&config)
+        .expect("resolve");
+    assert_eq!(resolved.api_key, "compaction-key");
 }

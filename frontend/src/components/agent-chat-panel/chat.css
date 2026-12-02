@@ -701,6 +701,8 @@
 .acp-tool-row__caret {
   color: var(--text-muted);
   font-size: var(--text-sm-plus);
+  position: relative;
+  top: -1px;
 }
 
 .acp-tool-row__icon {
@@ -1565,4 +1567,46 @@
 
 .acp-md-stream > .acp-md + .acp-md {
   padding-top: 14px;
+}
+
+.acp-md .acp-code-block {
+  position: relative;
+}
+
+.acp-md .acp-code-block > pre {
+  padding-right: 36px;
+}
+
+.acp-code-block__colored {
+  color: var(--text-primary);
+}
+
+.acp-code-block__copy {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  opacity: 0.6;
+  z-index: 1;
+}
+
+.acp-code-block:hover .acp-code-block__copy,
+.acp-code-block__copy:focus-visible {
+  opacity: 1;
+}
+
+.acp-code-block__copy:hover {
+  color: var(--text-primary);
+  border-color: var(--border);
+  background: color-mix(in srgb, var(--text-primary) 6%, transparent);
 }

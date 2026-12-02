@@ -120,3 +120,13 @@ pub(crate) fn partition_deferred_tools(tools: &mut Vec<ToolDefinition>) -> Vec<T
     *tools = kept;
     pool
 }
+
+pub(crate) fn activate_from_deferred_pool(
+    tools: &mut Vec<ToolDefinition>,
+    pool: &mut Vec<ToolDefinition>,
+    name: &str,
+) {
+    if let Some(index) = pool.iter().position(|tool| tool.function.name == name) {
+        tools.push(pool.remove(index));
+    }
+}

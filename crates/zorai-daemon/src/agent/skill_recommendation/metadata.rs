@@ -61,7 +61,7 @@ fn is_builtin_skill_path(relative_path: &str) -> bool {
         && !normalized.contains("/plugins/")
 }
 
-fn split_frontmatter(content: &str) -> (Option<Value>, String) {
+pub(crate) fn split_frontmatter(content: &str) -> (Option<Value>, String) {
     let mut lines = content.lines();
     if !matches!(lines.next().map(str::trim), Some("---")) {
         return (None, content.to_string());

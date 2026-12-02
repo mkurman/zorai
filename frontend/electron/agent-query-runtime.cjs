@@ -53,6 +53,7 @@ const AGENT_QUERY_RESPONSE_TYPES = [
   'statistics-response',
   'prompt-inspection',
   'plugin-list-result',
+  'plugin-commands-result',
   'plugin-get-result',
   'plugin-settings',
   'plugin-action-result',

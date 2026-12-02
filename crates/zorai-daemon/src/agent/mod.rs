@@ -43,6 +43,7 @@ pub(crate) mod code_complete;
 pub(crate) mod composer_mode;
 pub(crate) mod project_rules;
 mod compaction;
+mod custom_commands;
 mod config;
 mod consensus;
 mod consolidation;

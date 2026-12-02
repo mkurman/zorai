@@ -37,6 +37,10 @@ import { activeThreadBudgetExceededNotice } from "./threadBudgetNotice";
 import { ComposerFooter } from "./ComposerFooter";
 import { ComposerPlusMenu, type ComposerPlusItem } from "./ComposerPlusMenu";
 import { AttachmentTiles, composerAttachmentToTile } from "./attachmentTiles";
+import { useComposerSlashCommands } from "./useComposerSlashCommands";
+import { goalPromptFrom } from "./composerSlashCommands";
+import { startGoalRun } from "@/lib/goalRuns";
+import { useNotificationStore } from "@/lib/notificationStore";
 import { useComposerMentions } from "./useComposerMentions";
 import { CodeAgentModePicker } from "@/zorai/features/code/CodeAgentModePicker";
 import { ProjectRulesPill } from "./ProjectRulesPill";
@@ -169,6 +173,13 @@ export function ThreadComposer({
     onError: setTargetError,
     terminalSessionKey: browserSessionKey,
   });
+  const slashCommands = useComposerSlashCommands({
+    input,
+    setInput,
+    inputRef,
+    daemonThreadId: runtime.activeThread?.daemonThreadId ?? null,
+    addAttachment: (attachment) => setAttachments((current) => [...current, attachment]),
+  });
   const terminalAvailable = Boolean(browserSessionKey) && typeof getBridge()?.startTerminalSession === "function";
   const showOnlyPanel = (panel: "sketch" | "browser" | "terminal") => {
     if (panel !== "sketch") sketch.hideSketch();
@@ -272,7 +283,41 @@ export function ThreadComposer({
     setAttachments((current) => [...current, ...loaded.filter((item): item is ComposerAttachment => Boolean(item))]);
   };
 
+  const startThreadGoal = async (goal: string) => {
+    const supervisionThreadId = onSendNewThread ? null : runtime.activeThread?.daemonThreadId ?? null;
+    if (!goal) {
+      setTargetError("Describe the goal after /goal.");
+      return;
+    }
+    if (!supervisionThreadId) {
+      setTargetError("/goal needs a thread that has already started. Send a message first, then run /goal.");
+      return;
+    }
+    setTargetError(null);
+    setTargetPending(true);
+    const run = await startGoalRun({ goal, title: goal.slice(0, 72), priority: "normal", threadId: supervisionThreadId });
+    setTargetPending(false);
+    if (!run) {
+      setTargetError("Could not start the goal. Check that the daemon is running.");
+      return;
+    }
+    history.remember(input);
+    setInput("");
+    useNotificationStore.getState().addNotification({
+      title: "Goal started",
+      body: run.title,
+      subtitle: "Supervised by this thread's owner.",
+      icon: "sparkles",
+      source: "system",
+    });
+  };
+
   const sendCurrentInput = async () => {
+    const goalPrompt = goalPromptFrom(input);
+    if (goalPrompt !== null) {
+      if (!targetPending) await startThreadGoal(goalPrompt);
+      return;
+    }
     if (budgetNotice || isStreamingResponse || targetPending) return;
     const payload = buildAttachmentSendPayload(input, attachments);
     if (!payload.text && !payload.contentBlocksJson) return;
@@ -388,6 +433,7 @@ export function ThreadComposer({
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (mentions.handleKeyDown(event)) return;
+    if (slashCommands.handleKeyDown(event)) return;
     if (history.handleKeyDown(event)) return;
     if (event.key === "Tab" && !event.shiftKey && nextReplyOffer) {
       event.preventDefault();
@@ -643,6 +689,7 @@ export function ThreadComposer({
       {terminalAvailable && browserSessionKey && terminalOpen ? <ComposerTerminalPanel sessionKey={browserSessionKey} cwd={workspaceContext?.root || undefined} workspaceId={runtime.activeThread?.workspaceId} /> : null}
       <div className="zorai-composer-box">
         {mentions.menu}
+        {slashCommands.menu}
         <textarea
           ref={inputRef}
           value={input}
@@ -650,10 +697,11 @@ export function ThreadComposer({
             history.commit();
             setInput(event.target.value);
             mentions.onInputChange(event.target.value, event.target.selectionStart ?? event.target.value.length);
+            slashCommands.onInputChange(event.target.value, event.target.selectionStart ?? event.target.value.length);
             if (targetError) setTargetError(null);
             applyComposerTextareaSize(event.currentTarget);
           }}
-          onBlur={mentions.close}
+          onBlur={() => { mentions.close(); slashCommands.close(); }}
           onClick={() => history.commit()}
           onKeyDown={handleKeyDown}
           readOnly={isRecording}

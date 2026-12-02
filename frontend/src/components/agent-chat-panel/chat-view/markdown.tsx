@@ -21,6 +21,7 @@ import { looksLikeFileReference } from "@/zorai/features/code/codeFileTypes";
 import { fileLinkCandidatesFromTools } from "./fileLinkCandidates";
 import { MathSegmentsContext } from "./mathText";
 import { HtmlEmbed } from "@/components/data-viewers/HtmlEmbed";
+import { CodeBlock } from "./CodeBlock";
 import { expandAgentEmbedTags, isStandaloneHtmlDocument } from "@/components/data-viewers/htmlEmbedDocument";
 
 export const KATEX_DELIMITERS = [
@@ -223,6 +224,7 @@ const markdownComponents: Components = {
     if (code && language && fencedBlockKind(language)) {
       return <FencedDataBlock language={language} source={hastText(code).replace(/\n$/, "")} />;
     }
+    if (code) return <CodeBlock language={language} source={hastText(code).replace(/\n$/, "")} />;
     return <pre>{children}</pre>;
   },
   code: ({ className, children }) => {

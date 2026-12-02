@@ -685,6 +685,15 @@ where
             });
             emit_agent_event(&msg.to_string())?;
         }
+        Some(Ok(DaemonMessage::PluginCommandsResult { commands })) => {
+            let msg = serde_json::json!({
+                "type": "plugin-commands-result",
+                "commands": commands.iter().map(|c| serde_json::json!({
+                    "command": c.command, "plugin_name": c.plugin_name, "description": c.description,
+                })).collect::<Vec<_>>(),
+            });
+            emit_agent_event(&msg.to_string())?;
+        }
         Some(Ok(DaemonMessage::PluginListResult { plugins })) => {
             let msg = serde_json::json!({
                 "type": "plugin-list-result",

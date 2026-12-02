@@ -651,6 +651,7 @@ impl<'a> SendMessageRunner<'a> {
                 }
             }
         }
+        let mut plugin_command_turn = false;
         if !reuse_existing_user_message {
             if record_operator {
                 engine
@@ -694,7 +695,18 @@ impl<'a> SendMessageRunner<'a> {
                     thread.messages.push(msg);
                 }
             }
-            if let Some(hint) = engine.try_augment_plugin_command(stored_user_content).await {
+            let command_hint = match crate::agent::custom_commands::expand_invocation(
+                &engine.data_dir,
+                stored_user_content,
+            ) {
+                Some(expanded) => Some(expanded),
+                None => {
+                    let hint = engine.try_augment_plugin_command(stored_user_content).await;
+                    plugin_command_turn = hint.is_some();
+                    hint
+                }
+            };
+            if let Some(hint) = command_hint {
                 let mut threads = engine.threads.write().await;
                 if let Some(thread) = threads.get_mut(&tid) {
                     let mut msg = AgentMessage::user(&hint, now_millis());
@@ -1614,7 +1626,15 @@ impl<'a> SendMessageRunner<'a> {
                 .and_then(|responder| responder.tool_filter.as_ref())
                 .is_some();
         let deferred_tool_pool = if config.tools.deferred_tool_loading && !tools_were_filtered {
-            super::tool_executor::partition_deferred_tools(&mut tools)
+            let mut pool = super::tool_executor::partition_deferred_tools(&mut tools);
+            if plugin_command_turn {
+                super::tool_executor::activate_from_deferred_pool(
+                    &mut tools,
+                    &mut pool,
+                    zorai_protocol::tool_names::PLUGIN_API_CALL,
+                );
+            }
+            pool
         } else {
             Vec::new()
         };

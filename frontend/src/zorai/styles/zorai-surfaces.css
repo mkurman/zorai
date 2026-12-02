@@ -4559,3 +4559,29 @@ select.zorai-input:disabled option {
   justify-content: flex-end;
   gap: 8px;
 }
+.zorai-settings-surface .zorai-setting-row>.zorai-compaction-key {
+  flex: 0 0 min(280px, 45%);
+  width: min(280px, 45%);
+}
+
+.zorai-compaction-key__field {
+  display: flex;
+  gap: 6px;
+}
+
+.zorai-compaction-key__field .zorai-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.zorai-compaction-key .zorai-auth-row__result {
+  max-width: none;
+}
+
+.zorai-compaction-key .zorai-auth-row__result--success {
+  color: var(--success);
+}
+
+.zorai-compaction-key .zorai-auth-row__result--error {
+  color: var(--danger);
+}
