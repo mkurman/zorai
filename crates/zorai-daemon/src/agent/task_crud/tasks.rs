@@ -1795,10 +1795,18 @@ impl AgentEngine {
                 .await,
             );
         }
-        self.project_runs(&tasks)
+        let mut run = self
+            .project_runs(&tasks)
             .await
             .into_iter()
-            .find(|run| run.id == run_id)
+            .find(|run| run.id == run_id)?;
+        if let Some(task) = tasks.iter().find(|task| task.id == run_id) {
+            run.description = task.description.clone();
+            run.result = task.result.clone();
+            run.error = task.error.clone();
+            run.last_error = task.last_error.clone();
+        }
+        Some(run)
     }
 
     async fn project_runs(&self, tasks: &[AgentTask]) -> Vec<AgentRun> {

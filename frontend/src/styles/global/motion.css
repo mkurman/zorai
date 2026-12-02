@@ -40,6 +40,7 @@
 
 .zorai-motion-caret.is-open {
   rotate: 90deg;
+  top: 0;
 }
 
 .zorai-motion-exit {

@@ -1118,6 +1118,8 @@ declare global {
         windowIsMaximized?: () => Promise<boolean>;
         windowMenuLabels?: () => Promise<string[]>;
         skillsListDocuments?: (skillsRoot: string) => Promise<Array<{ path: string; name: string }>>;
+        commandsListDocuments?: (commandsRoot: string) => Promise<Array<{ name: string; description: string; argumentHint: string }>>;
+        pluginListCommands?: () => Promise<Array<{ command: string; plugin_name: string; description: string }>>;
         skillsSync?: (force: boolean) => Promise<{ ok: boolean; output: string }>;
         appUpdateCheck?: () => Promise<{ currentVersion: string; latestVersion: string | null; updateAvailable: boolean; error?: string }>;
         appUpdateInstall?: () => Promise<{ ok: boolean; output: string }>;

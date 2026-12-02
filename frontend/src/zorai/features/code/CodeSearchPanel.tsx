@@ -180,7 +180,7 @@ export function CodeSearchPanel({ root, focusToken, seedQuery = "", openFiles = 
             <textarea
               ref={inputRef}
               value={query}
-              rows={1}
+              rows={2}
               placeholder="Search (Shift+Enter for a new line)"
               aria-label="Search"
               spellCheck={false}

@@ -1075,6 +1075,9 @@ where
         AgentBridgeCommand::PluginList => {
             framed.send(ClientMessage::PluginList {}).await?;
         }
+        AgentBridgeCommand::PluginListCommands => {
+            framed.send(ClientMessage::PluginListCommands {}).await?;
+        }
         AgentBridgeCommand::PluginGetDetail { name } => {
             framed.send(ClientMessage::PluginGet { name }).await?;
         }

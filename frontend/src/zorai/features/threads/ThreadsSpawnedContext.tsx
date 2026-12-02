@@ -1,7 +1,13 @@
-import { useId, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useId, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
+import { Presence } from "@/components/Presence";
 import { formatRunStatus, runStatusColor, type AgentRun } from "@/lib/agentRuns";
+import { getBridge } from "@/lib/bridge";
 import type { SpawnedAgentTree, SpawnedAgentTreeNode } from "@/lib/spawnedAgentTree";
+import { CodeContextMenu } from "@/zorai/features/code/CodeToolbarMenu";
+import { spawnedRunMenuItems } from "./spawnedRunMenu";
+
+type RunContextMenuHandler = (run: AgentRun, event: MouseEvent) => void;
 
 export function SpawnedContext({
   tree,
@@ -25,6 +31,23 @@ export function SpawnedContext({
   compact?: boolean;
 }) {
   const backLabel = backThreadTitle ? `Back to ${backThreadTitle}` : "Back";
+  const [runMenu, setRunMenu] = useState<{ run: AgentRun; x: number; y: number } | null>(null);
+  const closeRunMenu = useCallback(() => setRunMenu(null), []);
+  const openRunMenu: RunContextMenuHandler = (run, event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setRunMenu({ run, x: event.clientX, y: event.clientY });
+  };
+  const runMenuItems = (run: AgentRun) => {
+    const bridge = getBridge();
+    return spawnedRunMenuItems(run, {
+      canOpen: canOpenSpawnedThread(run),
+      open: () => void openSpawnedThread(run),
+      stop: bridge?.agentCancelTask ? (taskId) => void bridge.agentCancelTask?.(taskId) : null,
+      copy: (text) => void navigator.clipboard?.writeText(text).catch(() => undefined),
+      copyFull: (field, preview) => void copyFullRunText(run.id, field, preview),
+    });
+  };
 
   return (
     <section className={compact ? "zorai-spawned-context zorai-spawned-context--compact" : "zorai-spawned-context"}>
@@ -47,6 +70,7 @@ export function SpawnedContext({
             canOpenSpawnedThread={canOpenSpawnedThread}
             openSpawnedThread={openSpawnedThread}
             compact={compact}
+            onRunContextMenu={openRunMenu}
           />
         ) : null}
         {tree?.roots.map((root) => (
@@ -58,11 +82,19 @@ export function SpawnedContext({
             canOpenSpawnedThread={canOpenSpawnedThread}
             openSpawnedThread={openSpawnedThread}
             compact={compact}
+            onRunContextMenu={openRunMenu}
           />
         ))}
       </div>
+      <Presence value={runMenu}>{(menu) => <CodeContextMenu x={menu.x} y={menu.y} label={`Actions for ${spawnedRunHeading(menu.run.title).label}`} items={runMenuItems(menu.run)} onClose={closeRunMenu} />}</Presence>
     </section>
   );
+}
+
+async function copyFullRunText(runId: string, field: "result" | "error", preview: string) {
+  const detail = await Promise.resolve(getBridge()?.agentGetRun?.(runId)).catch(() => null) as Partial<AgentRun> | null | undefined;
+  const full = field === "result" ? detail?.result : detail?.error ?? detail?.last_error;
+  await navigator.clipboard?.writeText(full?.trim() ? full : preview).catch(() => undefined);
 }
 
 function spawnedRuntimeLabel(run: AgentRun): string | null {
@@ -127,6 +159,7 @@ function SpawnedContextNode({
   canOpenSpawnedThread,
   openSpawnedThread,
   compact,
+  onRunContextMenu,
 }: {
   node: SpawnedAgentTreeNode<AgentRun>;
   depth: number;
@@ -134,6 +167,7 @@ function SpawnedContextNode({
   canOpenSpawnedThread: (run: AgentRun) => boolean;
   openSpawnedThread: (run: AgentRun) => Promise<boolean>;
   compact: boolean;
+  onRunContextMenu: RunContextMenuHandler;
 }) {
   const run = node.item;
   const canOpen = canOpenSpawnedThread(run);
@@ -150,6 +184,7 @@ function SpawnedContextNode({
       canOpenSpawnedThread={canOpenSpawnedThread}
       openSpawnedThread={openSpawnedThread}
       compact={compact}
+      onRunContextMenu={onRunContextMenu}
     />
   ));
 
@@ -163,6 +198,7 @@ function SpawnedContextNode({
           disabled={!canOpen}
           title={[run.title, runtimeLabel, formatRunStatus(run)].filter(Boolean).join("\n")}
           onClick={canOpen ? () => void openSpawnedThread(run) : undefined}
+          onContextMenu={(event) => onRunContextMenu(run, event)}
         >
           <span className="zorai-spawned-row__dot" style={{ background: runStatusColor(run.status) }} aria-hidden="true" />
           <span className="zorai-spawned-row__title">{heading.label}</span>
@@ -176,7 +212,7 @@ function SpawnedContextNode({
 
   return (
     <div className="zorai-spawned-node" style={{ marginLeft: depth > 0 ? 10 : 0 }}>
-      <article className={selected ? "zorai-spawned-card zorai-spawned-card--active" : "zorai-spawned-card"}>
+      <article className={selected ? "zorai-spawned-card zorai-spawned-card--active" : "zorai-spawned-card"} onContextMenu={(event) => onRunContextMenu(run, event)}>
         <div>
           <div className="zorai-spawned-card__heading">
             <strong>{heading.label}</strong>

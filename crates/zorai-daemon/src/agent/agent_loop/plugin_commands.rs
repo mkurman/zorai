@@ -26,18 +26,25 @@ impl AgentEngine {
         }
 
         let endpoint = entry.api_endpoint.as_deref().unwrap_or("default");
+        let params_part = if args.is_empty() {
+            "`{}` (the user gave no arguments)".to_string()
+        } else {
+            format!("the user's arguments: {}", args)
+        };
         Some(format!(
             "[Plugin command: {}]\n\
              The user invoked plugin command `{}`. \
-             Plugin: '{}'. Description: {}. \
-             Call the plugin API endpoint '{}' for plugin '{}'{} to fulfill this request.",
+             Plugin: '{}'. Description: {}.\n\
+             Fulfill it now by calling the `plugin_api_call` tool with `plugin_name` = \"{}\", \
+             `endpoint_name` = \"{}\" and `params` = an object built from {}. \
+             Do not search for another tool. Then show the result to the user.",
             entry.command_key,
             entry.command_key,
             entry.plugin_name,
             entry.description,
-            endpoint,
             entry.plugin_name,
-            args_part,
+            endpoint,
+            params_part,
         ))
     }
 }

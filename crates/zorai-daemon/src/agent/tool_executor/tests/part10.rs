@@ -575,3 +575,30 @@ async fn automatic_workspace_reviewer_can_complete_review_with_tool() {
         .expect("reviewed task exists");
     assert_eq!(reviewed.status, zorai_protocol::WorkspaceTaskStatus::Done);
 }
+
+#[tokio::test]
+async fn a_plugin_command_turn_can_call_plugin_api_call_without_first_searching_for_it() {
+    use super::super::{activate_from_deferred_pool, partition_deferred_tools};
+    use zorai_protocol::tool_names as tn;
+
+    let config = AgentConfig::default();
+    let temp_dir = tempfile::tempdir().expect("tempdir");
+    let mut tools = crate::agent::agent_identity::run_with_agent_scope(
+        crate::agent::agent_identity::MAIN_AGENT_ID.to_string(),
+        async { get_available_tools(&config, temp_dir.path(), true) },
+    )
+    .await;
+    let mut pool = partition_deferred_tools(&mut tools);
+    assert!(pool
+        .iter()
+        .any(|tool| tool.function.name == tn::PLUGIN_API_CALL));
+
+    activate_from_deferred_pool(&mut tools, &mut pool, tn::PLUGIN_API_CALL);
+
+    assert!(tools
+        .iter()
+        .any(|tool| tool.function.name == tn::PLUGIN_API_CALL));
+    assert!(!pool
+        .iter()
+        .any(|tool| tool.function.name == tn::PLUGIN_API_CALL));
+}

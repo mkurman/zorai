@@ -84,6 +84,7 @@ import {
   getProviderValidationButtonLabel,
   markProviderValidationTesting,
   providerValidationStatusFromResult,
+  type ProviderValidationStatus,
   type ProviderValidationStatusMap,
 } from "./providerValidationStatus";
 
@@ -104,7 +105,7 @@ export const conciergeReasoningEffortOptions: Array<{ value: AgentSettings["reas
   { value: "xhigh", label: "xhigh" },
   { value: "max", label: "max" },
 ];
-const APP_VERSION = "1.1.29";
+const APP_VERSION = "1.1.30";
 const APP_AUTHOR = "Mariusz Kurman";
 const APP_GITHUB = "mkurman/zorai";
 const APP_HOMEPAGE = "zorai.app";
@@ -1410,6 +1411,17 @@ function CompactionPanel() {
   const updateCompaction = (patch: Partial<AgentSettings["compaction"]>) => updateAgentSetting("compaction", { ...compaction, ...patch });
   const updateCompactionCustom = (patch: Partial<AgentSettings["compaction"]["custom_model"]>) => updateCompaction({ custom_model: { ...compaction.custom_model, ...patch } });
   const providerHasDaemonAuth = (providerId: AgentProviderId) => providerAuthStates.some((state) => state.provider_id === providerId && state.authenticated);
+  const validateProvider = useAgentStore((state) => state.validateProvider);
+  const [keyTest, setKeyTest] = useState<ProviderValidationStatus | null>(null);
+  const testCompactionKey = async () => {
+    setKeyTest({ state: "testing", message: "Testing..." });
+    try {
+      const custom = compaction.custom_model;
+      setKeyTest(providerValidationStatusFromResult(await validateProvider(custom.provider, custom.base_url, custom.api_key, custom.auth_source)));
+    } catch (error) {
+      setKeyTest({ state: "error", message: formatProviderValidationError(error) });
+    }
+  };
   const applyCompactionCustomProvider = (providerId: AgentProviderId) => {
     const providerConfig = getProviderConfig(agentSettings, providerId);
     updateCompactionCustom({
@@ -1466,7 +1478,15 @@ function CompactionPanel() {
                 allowProviderAuthFetch={providerHasDaemonAuth(customCompactionProvider)}
               />
             </SettingRow>
-            <SecretRow label="Custom API Key" value={compaction.custom_model.api_key} onChange={(value) => updateCompactionCustom({ api_key: value })} />
+            <SettingRow label="Custom API Key" description="Leave empty to use the key saved for this provider.">
+              <div className="zorai-compaction-key">
+                <div className="zorai-compaction-key__field">
+                  <input className="zorai-input" type="password" value={compaction.custom_model.api_key} onChange={(event) => { updateCompactionCustom({ api_key: event.target.value }); setKeyTest(null); }} />
+                  <button type="button" className="zorai-ghost-button" disabled={keyTest?.state === "testing" || !customCompactionProvider} onClick={() => void testCompactionKey()}>{keyTest?.state === "testing" ? "Testing..." : "Test"}</button>
+                </div>
+                {keyTest && keyTest.state !== "testing" ? <span className={`zorai-auth-row__result zorai-auth-row__result--${keyTest.state}`} title={keyTest.message}>{keyTest.state === "success" ? "Test passed" : keyTest.message}</span> : null}
+              </div>
+            </SettingRow>
             <SettingRow label="Assistant ID" description="Optional native assistant identifier."><input className="zorai-input" value={compaction.custom_model.assistant_id} onChange={(event) => updateCompactionCustom({ assistant_id: event.target.value })} /></SettingRow>
             <SettingRow label="Custom Transport" description="Transport for custom-model compaction.">
               <select className="zorai-input" value={customCompactionTransport} onChange={(event) => updateCompactionCustom({ api_transport: normalizeApiTransport(customCompactionProvider, event.target.value) })}>

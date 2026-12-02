@@ -1,11 +1,15 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { Presence } from "@/components/Presence";
 import type { AgentTodoItem } from "@/lib/agentStore";
+import { getBridge } from "@/lib/bridge";
 import type { WorkContextEntry } from "@/lib/agentWorkContext";
 import { shortenHomePath } from "@/lib/workspaceStore";
 import { CodeFileIcon, CodeFolderChevron } from "@/zorai/features/code/CodeFileIcon";
+import { CodeContextMenu } from "@/zorai/features/code/CodeToolbarMenu";
 import { workContextFileName, workContextRelativePath } from "./compactSessionModel";
 import { buildFileTree, type FileTreeNode } from "./fileTreeModel";
 import { useFileViewPrefsStore } from "./fileViewPrefsStore";
+import { workFileMenuItems } from "./workFileMenu";
 
 export type WorkFileRowExtras = { className?: string; stats?: ReactNode; actions?: ReactNode };
 
@@ -18,6 +22,8 @@ export function WorkFileList({ entries, workspaceRoot, onOpen, rowExtras }: {
   const fileViewMode = useFileViewPrefsStore((state) => state.mode);
   const setFileViewMode = useFileViewPrefsStore((state) => state.setMode);
   const [collapsedFolders, setCollapsedFolders] = useState<Set<string>>(() => new Set());
+  const [fileMenu, setFileMenu] = useState<{ entry: WorkContextEntry; x: number; y: number } | null>(null);
+  const closeFileMenu = useCallback(() => setFileMenu(null), []);
   const fileTree = useMemo(
     () => buildFileTree(
       entries,
@@ -31,10 +37,21 @@ export function WorkFileList({ entries, workspaceRoot, onOpen, rowExtras }: {
     [entries, workspaceRoot],
   );
 
-  const entryFolder = (entry: WorkContextEntry) => {
+  const entryRelativePath = (entry: WorkContextEntry) => {
     const root = entry.repoRoot ?? workspaceRoot;
-    const relative = root ? workContextRelativePath(entry.path, root) : entry.path;
-    return relative.split(/[\\/]/).slice(0, -1).join("/");
+    return root ? workContextRelativePath(entry.path, root) : entry.path;
+  };
+
+  const entryFolder = (entry: WorkContextEntry) => entryRelativePath(entry).split(/[\\/]/).slice(0, -1).join("/");
+
+  const fileMenuItems = (entry: WorkContextEntry) => {
+    const bridge = getBridge();
+    return workFileMenuItems(entry.path, entryRelativePath(entry), {
+      open: () => onOpen(entry),
+      reveal: (path) => void bridge?.revealFsPath?.(path),
+      openExternal: (path) => void bridge?.openFsPath?.(path),
+      copy: (text) => void navigator.clipboard?.writeText(text).catch(() => undefined),
+    });
   };
 
   const fileRow = (entry: WorkContextEntry, showFolder: boolean, depth: number) => {
@@ -42,7 +59,7 @@ export function WorkFileList({ entries, workspaceRoot, onOpen, rowExtras }: {
     const folder = showFolder ? entryFolder(entry) : "";
     return (
       <li key={`${entry.path}:${entry.updatedAt}`} className={["zorai-compact-session__file", extras.className ?? ""].filter(Boolean).join(" ")} style={depth ? { paddingLeft: 6 + depth * 14 } : undefined}>
-        <button type="button" className="zorai-compact-session__name" title={entry.path} onClick={() => onOpen(entry)}>
+        <button type="button" className="zorai-compact-session__name" title={entry.path} onClick={() => onOpen(entry)} onContextMenu={(event) => { event.preventDefault(); event.stopPropagation(); setFileMenu({ entry, x: event.clientX, y: event.clientY }); }}>
           <CodeFileIcon path={entry.path} />
           <span className="zorai-compact-session__filename">{workContextFileName(entry.path)}</span>
           {folder ? <span className="zorai-compact-session__folder">{folder}</span> : null}
@@ -91,6 +108,7 @@ export function WorkFileList({ entries, workspaceRoot, onOpen, rowExtras }: {
       <ul className="zorai-compact-session__list">
         {fileViewMode === "tree" ? renderFileTree(fileTree, 0) : entries.map((entry) => fileRow(entry, true, 0))}
       </ul>
+      <Presence value={fileMenu}>{(menu) => <CodeContextMenu x={menu.x} y={menu.y} label={`Actions for ${workContextFileName(menu.entry.path)}`} items={fileMenuItems(menu.entry)} onClose={closeFileMenu} />}</Presence>
     </>
   );
 }

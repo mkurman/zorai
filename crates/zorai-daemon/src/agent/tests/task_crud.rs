@@ -1071,6 +1071,50 @@ async fn get_run_reads_persisted_task_after_live_queue_clear() {
 }
 
 #[tokio::test]
+async fn get_run_returns_the_full_result_so_copying_it_is_not_cut_to_the_list_preview() {
+    let root = tempdir().expect("temp dir");
+    let manager = SessionManager::new_test(root.path()).await;
+    let engine = AgentEngine::new_test(manager, AgentConfig::default(), root.path()).await;
+
+    let task = engine
+        .enqueue_task(
+            "Long result".to_string(),
+            "a subagent that writes a long report".to_string(),
+            "normal",
+            None,
+            None,
+            Vec::new(),
+            None,
+            "subagent",
+            None,
+            None,
+            Some("thread-long-result".to_string()),
+            Some("daemon".to_string()),
+        )
+        .await;
+    let report = "evidence ".repeat(200);
+    {
+        let mut tasks = engine.tasks.lock().await;
+        let stored = tasks.iter_mut().find(|entry| entry.id == task.id).expect("queued task");
+        stored.result = Some(report.clone());
+        stored.last_error = Some(report.clone());
+    }
+    engine.persist_tasks().await;
+
+    let listed = engine
+        .list_runs()
+        .await
+        .into_iter()
+        .find(|run| run.id == task.id)
+        .expect("listed run");
+    assert!(listed.result.as_deref().is_some_and(|text| text.len() < report.len()));
+
+    let run = engine.get_run(&task.id).await.expect("run detail");
+    assert_eq!(run.result.as_deref(), Some(report.as_str()));
+    assert_eq!(run.last_error.as_deref(), Some(report.as_str()));
+}
+
+#[tokio::test]
 async fn run_listing_skips_persisted_task_logs_but_keeps_the_tasks() {
     let root = tempdir().expect("temp dir");
     let manager = SessionManager::new_test(root.path()).await;

@@ -12,7 +12,7 @@
 use handlebars::{Context, Handlebars, Helper, HelperResult, Output, RenderContext, RenderError};
 
 use super::api_proxy::{PluginApiError, RenderedRequest};
-use super::manifest::{ApiSection, EndpointDef};
+use super::manifest::{ApiSection, EndpointDef, SettingField};
 
 /// Create a Handlebars registry with strict mode and all custom helpers registered.
 pub fn create_registry() -> Handlebars<'static> {
@@ -85,6 +85,39 @@ pub async fn render_request(
             detail: "template rendering timed out (1s limit)".to_string(),
         }),
     }
+}
+
+pub fn without_headers_for_unset_optional_settings(
+    endpoint: &EndpointDef,
+    declared: Option<&std::collections::HashMap<String, SettingField>>,
+    settings: &[(String, String, bool)],
+) -> EndpointDef {
+    let mut endpoint = endpoint.clone();
+    let (Some(declared), Some(headers)) = (declared, endpoint.headers.as_mut()) else {
+        return endpoint;
+    };
+    let unset: Vec<&str> = declared
+        .iter()
+        .filter(|(_, field)| !field.required)
+        .map(|(name, _)| name.as_str())
+        .filter(|name| {
+            !settings
+                .iter()
+                .any(|(key, value, _)| key == name && !value.trim().is_empty())
+        })
+        .collect();
+    headers.retain(|_, template| !unset.iter().any(|name| mentions_setting(template, name)));
+    endpoint
+}
+
+fn mentions_setting(template: &str, name: &str) -> bool {
+    let needle = format!("settings.{name}");
+    template.match_indices(&needle).any(|(index, _)| {
+        template[index + needle.len()..]
+            .chars()
+            .next()
+            .map_or(true, |next| !(next.is_alphanumeric() || next == '_'))
+    })
 }
 
 /// Synchronous inner function for render_request (runs inside spawn_blocking).
@@ -548,6 +581,61 @@ mod tests {
         // (with numeric fields, nested objects, etc.) without going through the structured
         // body schema. Critical for HF endpoint update / AutoTrain config patches.
         assert_eq!(req.body.as_deref(), Some(patch_json));
+    }
+
+    #[tokio::test]
+    async fn an_unset_optional_token_drops_its_auth_header_so_public_endpoints_still_work() {
+        let reg = create_registry();
+        let api = ApiSection {
+            base_url: Some("https://huggingface.co".to_string()),
+            endpoints: HashMap::new(),
+            rate_limit: None,
+        };
+        let endpoint = EndpointDef {
+            method: "GET".to_string(),
+            path: "/api/models/{{params.id}}".to_string(),
+            run: None,
+            params: None,
+            headers: Some(HashMap::from([
+                (
+                    "Authorization".to_string(),
+                    "Bearer {{settings.token}}".to_string(),
+                ),
+                ("X-Org".to_string(), "{{settings.token_org}}".to_string()),
+                ("Accept".to_string(), "application/json".to_string()),
+            ])),
+            body: None,
+            response_template: None,
+        };
+        let field = |required: bool| SettingField {
+            field_type: "string".to_string(),
+            label: "Token".to_string(),
+            required,
+            secret: true,
+            default: None,
+            options: None,
+            description: None,
+        };
+        let declared = HashMap::from([
+            ("token".to_string(), field(false)),
+            ("token_org".to_string(), field(true)),
+        ]);
+        let settings = vec![("token_org".to_string(), "acme".to_string(), false)];
+
+        let trimmed =
+            without_headers_for_unset_optional_settings(&endpoint, Some(&declared), &settings);
+        let ctx = build_context(serde_json::json!({"id": "org/model"}), settings, None);
+        let req = render_request(&reg, &api, &trimmed, &ctx).await.unwrap();
+
+        assert!(!req.headers.iter().any(|(k, _)| k == "Authorization"));
+        assert!(req.headers.iter().any(|(k, v)| k == "X-Org" && v == "acme"));
+        assert!(req.headers.iter().any(|(k, _)| k == "Accept"));
+
+        let with_token = vec![("token".to_string(), "hf_x".to_string(), true)];
+        let kept =
+            without_headers_for_unset_optional_settings(&endpoint, Some(&declared), &with_token);
+        assert!(kept.headers.as_ref().unwrap().contains_key("Authorization"));
+        assert!(kept.headers.as_ref().unwrap().contains_key("X-Org"));
     }
 
     #[tokio::test]

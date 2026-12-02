@@ -1,5 +1,6 @@
 const { execFile } = require('child_process');
 const { listSkillDocuments } = require('./skill-documents.cjs');
+const { listCommandDocuments } = require('./command-documents.cjs');
 const { loadSnippets } = require('./snippet-loader.cjs');
 const { getZoraiDataDir } = require('./app-data.cjs');
 const path = require('path');
@@ -79,6 +80,7 @@ function registerCoreIpcHandlers(ipcMain, options) {
     ipcMain.handle('plugin-list-installed', () => pluginHandlers.listInstalled());
     ipcMain.handle('plugin-load-installed', () => loadInstalledPlugins());
     ipcMain.handle('plugin-daemon-list', pluginHandlers.listDaemon);
+    ipcMain.handle('plugin-list-commands', pluginHandlers.listCommands);
     ipcMain.handle('plugin-daemon-get', pluginHandlers.getDaemon);
     ipcMain.handle('plugin-daemon-enable', pluginHandlers.enableDaemon);
     ipcMain.handle('plugin-daemon-disable', pluginHandlers.disableDaemon);
@@ -286,6 +288,7 @@ function registerCoreIpcHandlers(ipcMain, options) {
         });
     }));
     ipcMain.handle('skills-list-documents', (_event, skillsRoot) => listSkillDocuments(skillsRoot));
+    ipcMain.handle('commands-list-documents', (_event, commandsRoot) => listCommandDocuments(commandsRoot));
     ipcMain.handle('window-isMaximized', () => windowState()?.isMaximized() ?? false);
     ipcMain.handle('context-menu-action', (event, action, payload) => runContextMenuAction(event.sender, action, payload));
     ipcMain.handle('screenshots-default-directory', () => defaultScreenshotDirectory());
