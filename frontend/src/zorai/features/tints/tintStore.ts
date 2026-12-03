@@ -77,6 +77,11 @@ export async function syncTintsWithDaemon(): Promise<void> {
   if (latest && !latest.error) useTintStore.getState().applyDaemonColors(latest);
 }
 
+export function sameTints(a: Record<string, TintName>, b: Record<string, TintName>): boolean {
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every((key) => a[key] === b[key]);
+}
+
 function withTint(map: Record<string, TintName>, key: string, tint: TintName | null): Record<string, TintName> {
   const next = { ...map };
   if (tint) next[key] = tint;
@@ -85,7 +90,7 @@ function withTint(map: Record<string, TintName>, key: string, tint: TintName | n
 }
 
 export const useTintStore = create<TintState>()(persist(
-  (set) => ({
+  (set, get) => ({
     threads: {},
     roots: {},
     daemonSynced: false,
@@ -97,7 +102,12 @@ export const useTintStore = create<TintState>()(persist(
       set((state) => ({ roots: withTint(state.roots, root, tint) }));
       saveTint("root", root, tint);
     },
-    applyDaemonColors: (colors) => set({ ...tintsFromDaemon(colors), daemonSynced: true }),
+    applyDaemonColors: (colors) => {
+      const state = get();
+      const next = tintsFromDaemon(colors);
+      if (state.daemonSynced && sameTints(state.threads, next.threads) && sameTints(state.roots, next.roots)) return;
+      set({ ...next, daemonSynced: true });
+    },
   }),
   {
     name: "zorai-tints",

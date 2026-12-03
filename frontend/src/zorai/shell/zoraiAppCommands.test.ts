@@ -86,3 +86,12 @@ describe("Zorai window-frame app commands", () => {
     }
   });
 });
+
+describe("tray commands", () => {
+  it("starts a thread for the agent picked in the tray and opens only real views", () => {
+    expect(resolveZoraiAppCommand("new-thread:mokosh")).toEqual({ kind: "new-thread", agentId: "mokosh" });
+    expect(resolveZoraiAppCommand("new-thread:")).toEqual({ kind: "new-thread" });
+    expect(resolveZoraiAppCommand("open-view:activity")).toEqual({ kind: "navigate", detail: { view: "activity" } });
+    expect(resolveZoraiAppCommand("open-view:not-a-view")).toEqual({ kind: "unhandled" });
+  });
+});

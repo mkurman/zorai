@@ -82,8 +82,9 @@ export function DelegatedSessionBar({
         <strong title={view.assignment.description}>{view.assignment.description}</strong>
       </div>
       <div className="zorai-delegated-bar__nav">
-        <button type="button" className="zorai-ghost-button" onClick={() => onOpenParent(view.parentThreadId)}>
-          Parent
+        <button type="button" className="zorai-ghost-button zorai-delegated-bar__parent" title="Open parent thread" aria-label="Open parent thread" onClick={() => onOpenParent(view.parentThreadId)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5" /><path d="M4 9h11a5 5 0 015 5v6" /></svg>
+          <span className="zorai-delegated-bar__parent-label">Parent</span>
         </button>
         <button type="button" className="zorai-icon-button" aria-label="Previous delegated agent" disabled={!previous} onClick={previous ? () => onOpenSibling(previous) : undefined}>
           ‹

@@ -295,6 +295,43 @@ where
                 })
                 .await?;
         }
+        AgentBridgeCommand::RewriteText {
+            request_id,
+            text,
+            instruction,
+            provider,
+            model,
+            reasoning_effort,
+        } => {
+            let non_empty = |value: Option<String>| {
+                value
+                    .map(|value| value.trim().to_string())
+                    .filter(|value| !value.is_empty())
+            };
+            framed
+                .send(ClientMessage::AgentRewriteText {
+                    request_id,
+                    text,
+                    instruction,
+                    provider: non_empty(provider),
+                    model: non_empty(model),
+                    reasoning_effort: non_empty(reasoning_effort),
+                })
+                .await?;
+        }
+        AgentBridgeCommand::RefreshAntigravityThread {
+            request_id,
+            thread_id,
+            mode,
+        } => {
+            framed
+                .send(ClientMessage::AgentRefreshAntigravityThread {
+                    request_id,
+                    thread_id,
+                    mode,
+                })
+                .await?;
+        }
         AgentBridgeCommand::ListUiColors => {
             framed.send(ClientMessage::AgentListUiColors).await?;
         }

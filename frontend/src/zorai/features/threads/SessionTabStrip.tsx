@@ -5,6 +5,8 @@ import { useAgentChatPanelRuntime } from "@/components/agent-chat-panel/runtime/
 import { useAgentStore, type AgentThread } from "@/lib/agentStore";
 import { openThreadTarget, splitCandidateFor } from "./openThreadTarget";
 import { tabStripMenuItems } from "./threadContextMenus";
+import { antigravityRefreshMenuItems, antigravityThreadId } from "./antigravityRefresh";
+import { refreshAntigravityNow } from "./useAntigravityRefresh";
 import { neighborSessionId, sessionCloseFollowUp, useOpenSessionTabs } from "./openSessionTabs";
 import { threadIsUnread } from "./sessionCooperation";
 import { threadReadKey, useThreadReadStateStore } from "./threadReadStateStore";
@@ -270,11 +272,14 @@ export function ThreadSessionTabs({ includeSession, onLastSessionClosed, onNewSe
         ? splitLayoutsFor(pickedIds.length).map((option) => ({ key: option.layout, label: option.label, onSelect: () => showSplit(pickedIds, clickedId, option.layout) }))
         : [{ key: "hint", label: "Ctrl+click tabs to pick threads to show together", disabled: true }];
     const closable = tabs.filter((tab) => !tab.pinned);
+    const refreshId = antigravityThreadId(threads.find((item) => item.id === clickedId || item.daemonThreadId === clickedId));
+    const refreshItems = antigravityRefreshMenuItems(refreshId ? () => refreshAntigravityNow(refreshId) : null);
     items.unshift(
       { key: "close-tab", label: "Close tab", onSelect: () => closeTab(clickedId) },
       { key: "close-all", label: closable.length < tabs.length ? "Close all unpinned tabs" : "Close all tabs", disabled: closable.length === 0, onSelect: closeAllTabs },
+      ...refreshItems,
     );
-    items[2] = { ...items[2], separatorBefore: true };
+    items[2 + refreshItems.length] = { ...items[2 + refreshItems.length], separatorBefore: true };
     if (selectedIds.size > 0) items.push({ key: "clear-selection", label: "Clear selection", separatorBefore: true, onSelect: () => setSelectedIds(new Set()) });
     if (splitRoot) items.push({ key: "close-split", label: "Close split view", separatorBefore: selectedIds.size === 0, onSelect: () => useThreadSplitStore.getState().clear() });
     return items;

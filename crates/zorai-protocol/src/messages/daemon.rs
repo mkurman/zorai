@@ -228,4 +228,6 @@ pub enum DaemonMessage {
     AgentRealtimeClientSecretResult { content: String },
     AgentExternalSessions { result_json: String },
     AgentExternalSessionsImported { result_json: String },
+    AgentTextRewritten { request_id: String, text: String, #[serde(default)] error: Option<String> },
+    AgentAntigravityThreadRefreshed { request_id: String, thread_id: String, status: String, new_count: u32, applied: bool, #[serde(default)] error: Option<String>, #[serde(default)] target_thread_id: Option<String> },
 }

@@ -1,7 +1,7 @@
 {
   "name": "zorai",
   "private": true,
-  "version": "1.1.30",
+  "version": "1.1.31",
   "description": "Daemon-first agentic runtime with AI-native workflows",
   "homepage": "https://zorai.app",
   "author": {
@@ -82,9 +82,13 @@
     "directories": {
       "output": "release"
     },
+    "asarUnpack": [
+      "electron/main/writing-assistant/paste-helper.py"
+    ],
     "files": [
       "dist/**/*",
       "electron/**/*",
+      "browser-extension/**/*",
       "assets/icon.png",
       "assets/icon.ico"
     ],

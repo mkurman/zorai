@@ -9,9 +9,11 @@ export function ThreadComposerQueue({
   onEdit,
   onSendNow,
   onCancel,
+  sendingIds,
 }: {
   items: QueuedComposerMessage[];
   editingId: string | null;
+  sendingIds?: ReadonlySet<string>;
   onEdit: (item: QueuedComposerMessage) => void;
   onSendNow: (id: string) => void;
   onCancel: (id: string) => void;
@@ -41,6 +43,7 @@ export function ThreadComposerQueue({
             className="zorai-composer-queue__send-now"
             aria-label="Send next queued message now"
             title="Interrupt the current response and send the next queued message now"
+            disabled={sendingIds?.has(items[0].id)}
             onClick={() => onSendNow(items[0].id)}
           >
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" /></svg>
@@ -77,6 +80,7 @@ export function ThreadComposerQueue({
                       type="button"
                       className="zorai-composer-queue__action zorai-composer-queue__action--primary"
                       title="Interrupt the current response and send this message now"
+                      disabled={sendingIds?.has(queued.id)}
                       onClick={() => onSendNow(queued.id)}
                     >
                       Send now

@@ -118,6 +118,7 @@ pub(crate) fn context_breakdown(
             .iter()
             .map(|message| message.cache_usage_tokens().0)
             .sum(),
+        prompt_tokens: messages.iter().map(|message| message.prompt_tokens()).sum(),
         upstream_source: None,
         upstream_context_tokens: None,
         subscription_source: None,

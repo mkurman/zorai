@@ -360,4 +360,6 @@ pub enum ClientMessage {
         agent_id: String,
         session_ids: Vec<String>,
     },
+    AgentRewriteText { request_id: String, text: String, instruction: String, #[serde(default)] provider: Option<String>, #[serde(default)] model: Option<String>, #[serde(default)] reasoning_effort: Option<String> },
+    AgentRefreshAntigravityThread { request_id: String, thread_id: String, mode: String },
 }

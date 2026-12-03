@@ -92,6 +92,7 @@ pub(crate) async fn dispatch_part4(
             | ClientMessage::AgentGenerateCommitMessage { .. }
             | ClientMessage::AgentGenerateCodeFix { .. }
             | ClientMessage::AgentCodeComplete { .. }
+            | ClientMessage::AgentRewriteText { .. }
             | ClientMessage::AgentListProjectRules { .. }
             | ClientMessage::AgentCodeSymbols { .. }
             | ClientMessage::AgentCodeIndex { .. }
@@ -1918,6 +1919,38 @@ pub(crate) async fn dispatch_part4(
                 },
                 Err(error) => DaemonMessage::AgentCommitMessageGenerated {
                     message: String::new(),
+                    error: Some(error.to_string()),
+                },
+            };
+            framed.send(reply).await?;
+        }
+
+        ClientMessage::AgentRewriteText {
+            request_id,
+            text,
+            instruction,
+            provider,
+            model,
+            reasoning_effort,
+        } => {
+            let reply = match agent
+                .rewrite_text(
+                    &text,
+                    &instruction,
+                    provider.as_deref(),
+                    model.as_deref(),
+                    reasoning_effort.as_deref(),
+                )
+                .await
+            {
+                Ok(text) => DaemonMessage::AgentTextRewritten {
+                    request_id,
+                    text,
+                    error: None,
+                },
+                Err(error) => DaemonMessage::AgentTextRewritten {
+                    request_id,
+                    text: String::new(),
                     error: Some(error.to_string()),
                 },
             };

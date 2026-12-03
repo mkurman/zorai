@@ -177,6 +177,12 @@ const ICON_PATHS: Record<ZoraiSettingsIconId, ReactNode> = {
       <path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10" />
     </>
   ),
+  pen: (
+    <>
+      <path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z" />
+      <path d="m13.5 6.5 4 4" />
+    </>
+  ),
   bug: (
     <>
       <rect x="7" y="8" width="10" height="12" rx="5" />

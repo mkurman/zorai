@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, Notification, clipboard, dialog, ipcMain, nativeImage, net: electronNet, protocol, screen, shell, session, utilityProcess } = require('electron');
+const { app, BrowserWindow, Menu, Notification, Tray, clipboard, dialog, globalShortcut, ipcMain, nativeImage, net: electronNet, protocol, screen, shell, session, utilityProcess } = require('electron');
 const { registerMediaProtocol, registerMediaSchemePrivileges } = require('./main/media-protocol.cjs');
 const { spawn, spawnSync } = require('child_process');
 const path = require('path');
@@ -72,6 +72,7 @@ const { createUpdateRuntime } = require('./main/update-runtime.cjs');
 const { createThemeStore, registerThemeIpcHandlers, seeThroughWindowOptions } = require('./main/themes.cjs');
 const { approveLocalRun, localEndpointTimeoutSecs, localRunStatus, pluginSchemePrivileges, readPluginManifestByName, readPluginUiManifests, registerPluginProtocol, revokeLocalRun } = require('./main/plugin-ui.cjs');
 const { registerPluginCliIpcHandlers } = require('./main/plugin-cli.cjs');
+const { createWritingAssistant } = require('./main/writing-assistant/index.cjs');
 
 const DAEMON_NAME = 'zorai-daemon';
 const CLI_NAME = 'zorai';
@@ -82,6 +83,7 @@ const MAX_TERMINAL_HISTORY_BYTES = 1024 * 1024;
 const MAX_REATTACH_HISTORY_BYTES = 64 * 1024;
 const VISION_SCREENSHOT_TTL_MS = 10 * 60 * 1000;
 let mainWindow = null;
+let writingAssistant = null;
 const workspaceWatchSubscribers = new Map();
 const workspaceSearchStreams = new Map();
 const workspaceWorker = createWorkspaceWorkerClient({
@@ -149,6 +151,7 @@ const windowRuntime = createWindowRuntime({
     screen,
     setMainWindow: (nextWindow) => {
         mainWindow = nextWindow;
+        if (nextWindow) writingAssistant?.attachWindow(nextWindow);
     },
     shell,
     stopAllTerminalBridges: terminalBridgeRuntime.stopAllTerminalBridges,
@@ -751,6 +754,43 @@ function registerIpcHandlers() {
         },
     });
     sendAgentCommandFn = sendAgentCommand;
+    writingAssistant = createWritingAssistant({
+        app,
+        BrowserWindow,
+        Tray,
+        Menu,
+        nativeImage,
+        ipcMain,
+        clipboard,
+        globalShortcut,
+        shell,
+        dialog,
+        electronDir: __dirname,
+        dataDir: getZoraiDataDir(),
+        sendAgentQuery,
+        getMainWindow: () => mainWindow,
+        showMainWindow: showOrCreateMainWindow,
+        sendAppCommand: sendAppCommandWhenReady,
+        log: logToFile,
+    });
+}
+
+function showOrCreateMainWindow() {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+        if (mainWindow.isMinimized()) mainWindow.restore();
+        mainWindow.show();
+        mainWindow.focus();
+        return mainWindow;
+    }
+    windowRuntime.createWindow();
+    return mainWindow;
+}
+
+function sendAppCommandWhenReady(command) {
+    const target = mainWindow;
+    if (!target || target.isDestroyed()) return;
+    if (target.webContents.isLoading()) target.webContents.once('did-finish-load', () => target.webContents.send('app-command', command));
+    else target.webContents.send('app-command', command);
 }
 
 configureChromiumRuntimePaths({ app, logToFile });
@@ -794,6 +834,7 @@ app.whenReady().then(async () => {
     }
     await spawnDaemon();
     windowRuntime.createWindow();
+    void writingAssistant?.start();
 
     app.on('activate', async () => {
         await spawnDaemon();
@@ -803,6 +844,7 @@ app.whenReady().then(async () => {
 
 app.on('before-quit', () => {
     logToFile('info', 'electron before-quit');
+    writingAssistant?.stop();
     computerControlOverlay.hide();
     terminalBridgeRuntime.stopAllTerminalBridges(true, true);
     workspaceWatchSubscribers.clear();
@@ -832,6 +874,7 @@ app.on('will-quit', () => {
 });
 
 app.on('window-all-closed', () => {
+    if (writingAssistant?.keepsAppAlive()) return;
     if (process.platform !== 'darwin') {
         terminalBridgeRuntime.stopAllTerminalBridges(true, true);
         app.quit();

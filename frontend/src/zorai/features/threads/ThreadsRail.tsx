@@ -51,6 +51,8 @@ import {
 } from "./sessionCooperation";
 import { ZORAI_FOCUS_SEARCH_EVENT, ZORAI_RENAME_THREAD_EVENT, ZORAI_THREAD_LIST_REFRESH_EVENT, consumePendingFocusSearch, consumePendingThreadRename } from "../../shell/zoraiNavigationEvents";
 import { usePresence } from "@/hooks/usePresence";
+import { antigravityRefreshMenuItems, antigravityThreadId } from "./antigravityRefresh";
+import { refreshAntigravityNow } from "./useAntigravityRefresh";
 
 const THREAD_FILTER_FETCH_DEBOUNCE_MS = 1000;
 
@@ -811,6 +813,7 @@ function ThreadSessionRow({
               if (key) useThreadReadStateStore.getState().markUnread(key);
             },
             onStartRename,
+            onRefreshAntigravity: refreshableThreadAction(thread),
             onDelete,
           })}
         />
@@ -820,7 +823,12 @@ function ThreadSessionRow({
   );
 }
 
-export function threadRowMenuItems({ active, unread, daemonThreadId, tintItem, onOpen, onOpenSplit, onMarkUnread, onStartRename, onDelete }: {
+function refreshableThreadAction(thread: AgentThread): (() => void) | null {
+  const threadId = antigravityThreadId(thread);
+  return threadId ? () => refreshAntigravityNow(threadId) : null;
+}
+
+export function threadRowMenuItems({ active, unread, daemonThreadId, tintItem, onOpen, onOpenSplit, onMarkUnread, onStartRename, onRefreshAntigravity = null, onDelete }: {
   active: boolean;
   unread: boolean;
   daemonThreadId: string | null;
@@ -829,6 +837,7 @@ export function threadRowMenuItems({ active, unread, daemonThreadId, tintItem, o
   onOpenSplit: (zone: ThreadSplitDropZone) => void;
   onMarkUnread: () => void;
   onStartRename: () => void;
+  onRefreshAntigravity?: (() => void) | null;
   onDelete: () => void;
 }): CodeToolbarMenuItem[] {
   return [
@@ -845,6 +854,7 @@ export function threadRowMenuItems({ active, unread, daemonThreadId, tintItem, o
     { key: "mark-unread", label: "Mark as Unread", separatorBefore: true, disabled: active || unread, onSelect: onMarkUnread },
     { key: "rename", label: "Rename", onSelect: onStartRename },
     tintItem,
+    ...antigravityRefreshMenuItems(onRefreshAntigravity),
     { key: "copy-id", label: "Copy Thread ID", separatorBefore: true, disabled: !daemonThreadId, onSelect: () => { if (daemonThreadId) void navigator.clipboard?.writeText(daemonThreadId); } },
     { key: "delete", label: "Delete…", danger: true, separatorBefore: true, onSelect: onDelete },
   ];

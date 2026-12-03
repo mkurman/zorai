@@ -31,6 +31,7 @@ export const zoraiSettingsTabs = [
   { id: "mlflow", group: "runtime", icon: "activity", title: "MLflow", description: "Conversation tracing export to an MLflow tracking server." },
   { id: "storage", group: "system", icon: "disk", title: "Storage", description: "Snapshot retention and workspace git monitoring." },
   { id: "plugins", group: "system", icon: "plug", title: "Plugins", description: "Installed plugin runtime and enabled extensions." },
+  { id: "writing", group: "capabilities", icon: "pen", title: "Writing Assistant", description: "Spelling, grammar and AI rewrites in Zorai, Chrome and other apps." },
   { id: "interface", group: "system", icon: "palette", title: "Interface", description: "UI appearance, typography, and terminal shell preferences." },
   { id: "shortcuts", group: "system", icon: "keyboard", title: "Keyboard Shortcuts", description: "Change or remove the keys for app commands, navigation, and thread actions." },
   { id: "migration", group: "system", icon: "import", title: "Import", description: "Bring configuration over from Hermes or OpenClaw." },

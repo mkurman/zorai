@@ -1,4 +1,5 @@
 import type { ThreadHandoffState } from "@/lib/agentStore/types";
+import { BUILTIN_WORKSPACE_PERSONAS } from "../workspaces/workspaceActorPicker";
 
 export type ThreadAgentOption = {
   id: string;
@@ -20,6 +21,15 @@ export function canReturnHandoff(
   handoffState: Pick<ThreadHandoffState, "responderStack"> | null | undefined,
 ): boolean {
   return (handoffState?.responderStack.length ?? 0) > 1;
+}
+
+export function builtinThreadAgentOptions(displayName: (name: string) => string): ThreadAgentOption[] {
+  return [
+    { id: "swarog", name: displayName("Svarog") },
+    { id: "rarog", name: displayName("Rarog") },
+    { id: "leszy", name: "Leszy" },
+    ...BUILTIN_WORKSPACE_PERSONAS.map((persona) => ({ id: persona.id, name: persona.label })),
+  ];
 }
 
 export function buildThreadAgentOptions(

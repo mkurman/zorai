@@ -4,7 +4,7 @@ use super::claude_session_parse::{
 };
 use super::*;
 
-fn import_message(
+pub(super) fn import_message(
     entry: &ImportEntry,
     tool_names: &std::collections::HashMap<String, (String, String)>,
 ) -> AgentMessage {

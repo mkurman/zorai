@@ -243,11 +243,7 @@ async fn spawn_python_execute_background(
         interpreter: vec![python_bin.to_string()],
         script_name: "script.py",
         script: code,
-        display_command: code
-            .lines()
-            .find(|line| !line.trim().is_empty())
-            .unwrap_or("python")
-            .trim(),
+        display_command: code.trim(),
         cwd: cwd.as_deref(),
         thread_id: Some(thread_id),
         notify_on_completion,

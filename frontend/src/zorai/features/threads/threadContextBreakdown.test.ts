@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  cacheHitRate,
   contextBreakdownRows,
   contextBreakdownUsedTokens,
+  formatCacheHitRate,
   formatLimitReset,
   handleContextWindowUpdateEvent,
   getThreadContextBreakdown,
@@ -84,5 +86,18 @@ describe("context window update events", () => {
     handleContextWindowUpdateEvent({ thread_id: "thread_a" });
     expect(getThreadContextBreakdown("thread_a")).toBeNull();
     expect(getThreadContextBreakdown("thread_b")?.tools_count).toBe(1);
+  });
+});
+
+describe("cacheHitRate", () => {
+  it("divides cached tokens by the full prompt the daemon normalised per provider", () => {
+    expect(cacheHitRate({ input_tokens: 1_000, cached_input_tokens: 8_000, prompt_tokens: 10_000 })).toBeCloseTo(0.8);
+    expect(formatCacheHitRate(0.9471)).toBe("94.7%");
+  });
+
+  it("falls back to input when an older daemon sends no prompt total, and stays silent when it cannot be right", () => {
+    expect(cacheHitRate({ input_tokens: 1_883_200, cached_input_tokens: 1_783_600 })).toBeCloseTo(0.947, 3);
+    expect(cacheHitRate({ input_tokens: 500, cached_input_tokens: 4_000 })).toBeNull();
+    expect(cacheHitRate({ input_tokens: 500, cached_input_tokens: 0 })).toBeNull();
   });
 });

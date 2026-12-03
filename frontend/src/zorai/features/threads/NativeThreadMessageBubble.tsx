@@ -129,6 +129,7 @@ export const NativeThreadMessageBubble = memo(function NativeThreadMessageBubble
   const isAssistant = message.role === "assistant";
   const author = agentDisplayName(message.authorAgentName) ?? (fromUser ? "You" : message.role === "assistant" ? (threadAgentName ?? "Zorai") : message.role);
   const tokenText = message.totalTokens > 0 ? `${message.totalTokens.toLocaleString()} tokens` : null;
+  const overflowClass = sharedActions ? " zorai-message-action--overflow" : "";
   const { displayText, tiles } = splitMessageAttachments(message.content, message.contentBlocks);
   const reasoning = visibleGeminiReasoning(message.reasoning);
   const hasVisibleContent = assistantMessageHasVisibleContent(displayText);
@@ -186,6 +187,14 @@ export const NativeThreadMessageBubble = memo(function NativeThreadMessageBubble
       ) : null}
       <div className="zorai-message__actions">
         <span className="zorai-message__action-meta"><strong>{author}</strong> · {formatTime(message.createdAt)}{tokenText ? ` / ${tokenText}` : ""}</span>
+        <span className="zorai-message__info" tabIndex={0} aria-label={`${author}, ${formatTime(message.createdAt)}${tokenText ? `, ${tokenText}` : ""}`}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5.5" /><path d="M12 7.6v.4" /></svg>
+          <span className="zorai-message__info-card" role="tooltip">
+            <strong>{author}</strong>
+            <span>{formatTime(message.createdAt)}</span>
+            {tokenText ? <span>{tokenText}</span> : null}
+          </span>
+        </span>
         {hasVisibleContent ? (
           <button
             type="button"
@@ -222,7 +231,7 @@ export const NativeThreadMessageBubble = memo(function NativeThreadMessageBubble
         {(sharedActions || onFork) && !message.isStreaming ? (
           <button
             type="button"
-            className="zorai-ghost-button zorai-message-action"
+            className={"zorai-ghost-button zorai-message-action" + overflowClass}
             title="Fork thread from this message"
             aria-label="Fork thread from this message"
             onClick={() => {
@@ -269,7 +278,7 @@ export const NativeThreadMessageBubble = memo(function NativeThreadMessageBubble
         {isAssistant && (sharedActions || onRegenerate) && !message.isStreaming ? (
           <button
             type="button"
-            className="zorai-ghost-button zorai-message-action"
+            className={"zorai-ghost-button zorai-message-action" + overflowClass}
             title="Regenerate response"
             aria-label="Regenerate response"
             onClick={() => {
@@ -284,7 +293,7 @@ export const NativeThreadMessageBubble = memo(function NativeThreadMessageBubble
         {ttsEnabled && hasVisibleContent ? (
           <button
             type="button"
-            className={["zorai-ghost-button zorai-message-action", speaking ? "zorai-button--active" : ""].filter(Boolean).join(" ")}
+            className={["zorai-ghost-button zorai-message-action" + overflowClass, speaking ? "zorai-button--active" : ""].filter(Boolean).join(" ")}
             disabled={speechLoading}
             title={speechLoading ? "Synthesizing speech…" : speechQueued ? "Queued for playback" : speaking ? "Stop speech (Ctrl+L)" : "Read aloud (Ctrl+L plays latest)"}
             aria-label={speechLoading ? "Synthesizing speech" : speechQueued ? "Queued for playback" : speaking ? "Stop speech" : "Read aloud"}
@@ -298,7 +307,7 @@ export const NativeThreadMessageBubble = memo(function NativeThreadMessageBubble
           </button>
         ) : null}
         {message.pinnedForCompaction ? (
-          <button type="button" className="zorai-ghost-button zorai-message-action zorai-button--active" title="Unpin from compaction" aria-label="Unpin from compaction" onClick={() => {
+          <button type="button" className={"zorai-ghost-button zorai-message-action zorai-button--active" + overflowClass} title="Unpin from compaction" aria-label="Unpin from compaction" onClick={() => {
             const actions = actionsRef?.current;
             if (actions) void actions.unpin(message.threadId, message.id);
             else void onUnpin?.();
@@ -306,7 +315,7 @@ export const NativeThreadMessageBubble = memo(function NativeThreadMessageBubble
             <MessageActionIcon kind="pin" filled />
           </button>
         ) : (
-          <button type="button" className="zorai-ghost-button zorai-message-action" title="Pin for compaction" aria-label="Pin for compaction" onClick={() => {
+          <button type="button" className={"zorai-ghost-button zorai-message-action" + overflowClass} title="Pin for compaction" aria-label="Pin for compaction" onClick={() => {
             const actions = actionsRef?.current;
             if (actions) void actions.pin(message.threadId, message.id);
             else void onPin?.();
@@ -317,7 +326,7 @@ export const NativeThreadMessageBubble = memo(function NativeThreadMessageBubble
         {(sharedActions || onDelete) ? (
           <button
             type="button"
-            className="zorai-ghost-button zorai-message-action"
+            className={"zorai-ghost-button zorai-message-action" + overflowClass}
             title="Delete message"
             aria-label="Delete message"
             onClick={() => {
@@ -327,6 +336,22 @@ export const NativeThreadMessageBubble = memo(function NativeThreadMessageBubble
             }}
           >
             <MessageActionIcon kind="delete" />
+          </button>
+        ) : null}
+        {sharedActions ? (
+          <button
+            type="button"
+            className="zorai-ghost-button zorai-message-action zorai-message-action--more"
+            title="More actions"
+            aria-label="More actions"
+            aria-haspopup="menu"
+            onClick={(event) => {
+              const rect = event.currentTarget.getBoundingClientRect();
+              const rendered = event.currentTarget.closest("article")?.querySelector<HTMLElement>(".zorai-message__content")?.innerText ?? "";
+              setMenu({ x: rect.left, y: rect.bottom + 4, plainText: rendered.trim() || displayText || message.content, selection: "" });
+            }}
+          >
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
           </button>
         ) : null}
       </div>

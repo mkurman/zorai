@@ -273,7 +273,7 @@ declare global {
         revision: number;
     };
 
-    type ZoraiContextMenuAction = "cut" | "copy" | "paste" | "selectAll" | "openLink" | "copyLink" | "screenshot";
+    type ZoraiContextMenuAction = "cut" | "copy" | "paste" | "selectAll" | "openLink" | "copyLink" | "screenshot" | "replaceMisspelling" | "addToDictionary";
 
     type ZoraiUiColors = { thread?: Record<string, string>; root?: Record<string, string>; error?: string };
 
@@ -295,6 +295,87 @@ declare global {
         canCut: boolean;
         canCopy: boolean;
         canPaste: boolean;
+        misspelledWord?: string;
+        dictionarySuggestions?: string[];
+    };
+
+    type ZoraiWritingAssistantSettings = {
+        enabled: boolean;
+        paused: boolean;
+        languageToolUrl: string;
+        serverJar: string;
+        port: number;
+        aiRewrites: boolean;
+        inZorai: boolean;
+        siteMode: "allowlist" | "blocklist";
+        sites: string[];
+        dictionary: string[];
+        shortcut: string;
+        rewrite: ZoraiWritingAssistantRewrite;
+        appearance: ZoraiWritingAssistantAppearance;
+        dataset: { enabled: boolean };
+    };
+
+    type ZoraiWritingAssistantDatasetStats = {
+        events: number;
+        bytes: number;
+        files: number;
+        directory: string;
+    };
+
+    type ZoraiWritingAssistantRewrite = {
+        provider: string;
+        model: string;
+        effort: "" | "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
+    };
+
+    type ZoraiWritingAssistantAppearance = {
+        spellingColor: string;
+        grammarColor: string;
+        underline: "wavy" | "solid" | "dotted" | "dashed";
+        thickness: 1 | 2 | 3;
+    };
+
+    type ZoraiWritingAssistantShortcutStatus = {
+        mode: "gnome" | "electron" | "none";
+        binding: string;
+        error: string | null;
+    };
+
+    type ZoraiWritingAssistantSnapshot = {
+        settings: ZoraiWritingAssistantSettings;
+        token: string;
+        scriptPath: string;
+        status: {
+            enabled: boolean;
+            paused: boolean;
+            languageTool: { url: string; reachable: boolean };
+            ai: boolean;
+            appearance: ZoraiWritingAssistantAppearance;
+            serverPort: number | null;
+            serverError: string | null;
+            shortcut: ZoraiWritingAssistantShortcutStatus;
+            languageToolInstall: ZoraiLanguageToolInstallState;
+            dataset?: ZoraiWritingAssistantDatasetStats | null;
+        };
+    };
+
+    type ZoraiLanguageToolInstallState = {
+        phase: "idle" | "checking-java" | "needs-java" | "downloading" | "extracting" | "starting" | "done" | "error" | "cancelled";
+        received: number;
+        total: number;
+        message: string;
+    };
+
+    type ZoraiWritingAssistantMatch = {
+        offset: number;
+        length: number;
+        message: string;
+        shortMessage: string;
+        replacements: string[];
+        ruleId: string;
+        category: string;
+        issueType: string;
     };
 
     type ZoraiGitAction =
@@ -1030,6 +1111,7 @@ declare global {
         agentTextToSpeech?: (text: string, voice?: string | null, options?: Record<string, unknown> | null) => Promise<unknown>;
         agentListExternalSessions?: (source: "claude-code" | "antigravity") => Promise<{ sessions?: Array<{ session_id: string; title: string; project: string; updated_at: number; message_count: number; status: "new" | "imported" | "updated"; resumable?: boolean }>; error?: string }>;
         agentImportExternalSessions?: (source: "claude-code" | "antigravity", agentId: string, sessionIds: string[]) => Promise<{ imported?: number; updated?: number; unchanged?: number; failed?: number; error?: string }>;
+        agentRefreshAntigravityThread?: (threadId: string, mode: "check" | "apply" | "import_copy" | "replace") => Promise<{ request_id?: string; thread_id?: string; status: "up_to_date" | "stale" | "diverged" | "busy" | "unavailable" | "imported" | "replaced"; new_count: number; applied: boolean; error?: string | null; target_thread_id?: string | null }>;
         agentRealtimeClientSecret?: (options: { provider: string; model: string; voice?: string; instructions?: string }) => Promise<{ value?: string; expires_at?: number | null; error?: string }>;
         agentGenerateImage?: (prompt: string, options?: Record<string, unknown> | null) => Promise<unknown>;
         agentGenerateVideo?: (prompt: string, options?: Record<string, unknown> | null) => Promise<unknown>;
@@ -1102,6 +1184,7 @@ declare global {
         checkLspHealth?: () => Promise<unknown>;
         checkMcpHealth?: (servers: unknown) => Promise<unknown>;
         onAppCommand?: (cb: (command: string) => void) => (() => void) | void;
+        setTrayMenu?: (menu: { agents: Array<{ id: string; name: string }>; views: Array<{ id: string; label: string }> }) => void;
         verifyIntegrity?: () => Promise<unknown>;
         resolveManagedApproval?: (paneId: string, approvalId: string, decision: string) => Promise<unknown>;
         onAgentEvent?: (cb: (event: any) => void) => (() => void) | void;
@@ -1148,6 +1231,22 @@ declare global {
         windowMenuInvoke?: (label: string, indexPath: number | number[]) => Promise<boolean>;
         onWindowState?: (cb: (state: any) => void) => (() => void) | void;
         contextMenuAction?: (action: ZoraiContextMenuAction, payload?: string) => Promise<boolean>;
+        writingAssistantGet?: () => Promise<ZoraiWritingAssistantSnapshot>;
+        writingAssistantUpdate?: (patch: Partial<ZoraiWritingAssistantSettings>) => Promise<ZoraiWritingAssistantSnapshot>;
+        writingAssistantRegenerateToken?: () => Promise<ZoraiWritingAssistantSnapshot>;
+        writingAssistantCheck?: (text: string) => Promise<{ paused: boolean; allowed: boolean; matches: ZoraiWritingAssistantMatch[]; error?: string; notice?: string }>;
+        writingAssistantRewrite?: (text: string, instruction: string) => Promise<{ text: string; error: string | null; rewrite_id?: string }>;
+        writingAssistantAddWord?: (word: string) => Promise<{ ok: boolean }>;
+        writingAssistantRecord?: (event: Record<string, unknown>) => Promise<{ recorded: boolean; error?: string }>;
+        writingAssistantDatasetStats?: () => Promise<ZoraiWritingAssistantDatasetStats>;
+        writingAssistantDatasetOpen?: () => Promise<{ ok: boolean; error: string | null }>;
+        writingAssistantDatasetExport?: () => Promise<{ path: string; files: number; bytes: number } | null>;
+        writingAssistantDatasetDelete?: () => Promise<ZoraiWritingAssistantDatasetStats>;
+        writingAssistantCheckSelection?: () => Promise<boolean>;
+        writingAssistantInstallGnomeShortcut?: () => Promise<{ binding: string | null; error: string | null }>;
+        writingAssistantInstallLanguageTool?: () => Promise<ZoraiWritingAssistantSnapshot>;
+        writingAssistantCancelLanguageToolInstall?: () => Promise<ZoraiWritingAssistantSnapshot>;
+        onWritingAssistantChanged?: (cb: (snapshot: ZoraiWritingAssistantSnapshot) => void) => () => void;
         yieldZoomKeys?: (value: boolean) => void;
         onContextMenuRequest?: (cb: (request: ZoraiContextMenuRequest) => void) => () => void;
         getPlatform?: () => Promise<string>;

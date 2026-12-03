@@ -1,5 +1,6 @@
 import type { CodeToolbarMenuItem } from "@/zorai/features/code/CodeToolbarMenu";
 import type { ThreadPanelId } from "./threadSidePanel";
+import { antigravityRefreshMenuItems } from "./antigravityRefresh";
 
 export function quoteForComposer(current: string, text: string): string {
   const trimmed = text.trim();
@@ -44,7 +45,7 @@ export function messageMenuItems({ isAssistant, streaming, pinned, canSpeak, has
   return items;
 }
 
-export function threadHeaderMenuItems({ daemonThreadId, hasMessages, inSplit, canSplit, onRename, onFork, onExport, onPanel, onToggleContext, onSplit, onClosePane, onDelete }: {
+export function threadHeaderMenuItems({ daemonThreadId, hasMessages, inSplit, canSplit, onRename, onFork, onExport, onRefreshAntigravity = null, onPanel, onToggleContext, onSplit, onClosePane, onDelete }: {
   daemonThreadId: string | null;
   hasMessages: boolean;
   inSplit: boolean;
@@ -52,6 +53,7 @@ export function threadHeaderMenuItems({ daemonThreadId, hasMessages, inSplit, ca
   onRename: () => void;
   onFork: () => void;
   onExport: () => void;
+  onRefreshAntigravity?: (() => void) | null;
   onPanel: (panel: ThreadPanelId) => void;
   onToggleContext: () => void;
   onSplit: (direction: "right" | "down") => void;
@@ -63,6 +65,7 @@ export function threadHeaderMenuItems({ daemonThreadId, hasMessages, inSplit, ca
     { key: "rename", label: "Rename", onSelect: onRename },
     { key: "fork", label: "Fork Thread", disabled: !saved || !hasMessages, onSelect: onFork },
     { key: "export", label: "Export Thread", disabled: !saved || !hasMessages, onSelect: onExport },
+    ...antigravityRefreshMenuItems(onRefreshAntigravity),
     { key: "copy-id", label: "Copy Thread ID", disabled: !saved, onSelect: () => { if (daemonThreadId) void navigator.clipboard?.writeText(daemonThreadId); } },
     {
       key: "panels",

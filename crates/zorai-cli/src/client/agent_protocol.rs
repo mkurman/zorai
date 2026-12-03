@@ -177,6 +177,22 @@ pub(super) enum AgentBridgeCommand {
         #[serde(default)]
         recent_edits: Vec<String>,
     },
+    RewriteText {
+        request_id: String,
+        text: String,
+        instruction: String,
+        #[serde(default)]
+        provider: Option<String>,
+        #[serde(default)]
+        model: Option<String>,
+        #[serde(default)]
+        reasoning_effort: Option<String>,
+    },
+    RefreshAntigravityThread {
+        request_id: String,
+        thread_id: String,
+        mode: String,
+    },
     AddTask {
         title: String,
         description: String,

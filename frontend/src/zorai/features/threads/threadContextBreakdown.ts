@@ -15,6 +15,7 @@ export type ThreadContextBreakdown = {
   input_tokens: number;
   output_tokens: number;
   cached_input_tokens: number;
+  prompt_tokens?: number;
   upstream_source?: string | null;
   upstream_context_tokens?: number | null;
   subscription_source?: string | null;
@@ -78,6 +79,19 @@ export function contextBreakdownUsedTokens(breakdown: ThreadContextBreakdown): n
     + breakdown.skills_tokens
     + breakdown.session_state_tokens
     + breakdown.tools_tokens;
+}
+
+export function cacheHitRate(breakdown: Pick<ThreadContextBreakdown, "input_tokens" | "cached_input_tokens" | "prompt_tokens">): number | null {
+  const cached = Math.max(0, breakdown.cached_input_tokens || 0);
+  const prompt = breakdown.prompt_tokens || 0;
+  if (prompt > 0) return Math.min(1, cached / prompt);
+  const input = breakdown.input_tokens || 0;
+  if (cached > 0 && input >= cached) return cached / input;
+  return null;
+}
+
+export function formatCacheHitRate(rate: number): string {
+  return `${(rate * 100).toFixed(1)}%`;
 }
 
 export function contextBreakdownRows(breakdown: ThreadContextBreakdown): ContextBreakdownRow[] {

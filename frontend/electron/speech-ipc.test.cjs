@@ -312,3 +312,17 @@ test("Claude Code session import routes list and import through the daemon and s
   assert.ok(runtime.AGENT_QUERY_RESPONSE_TYPES.includes("external-sessions"));
   assert.ok(runtime.AGENT_QUERY_RESPONSE_TYPES.includes("external-sessions-imported"));
 });
+
+test("Antigravity thread refresh is matched per request and never serialized behind another thread's refresh", async () => {
+  const { handlers, queries } = createHandlerHarness();
+  await handlers.get("agent-refresh-antigravity-thread")(null, "thread-a", "replace");
+  await handlers.get("agent-refresh-antigravity-thread")(null, "thread-b", "delete-everything");
+  const [first, second] = queries.filter((args) => args[0].type === "refresh-antigravity-thread");
+  assert.equal(first[0].thread_id, "thread-a");
+  assert.equal(first[0].mode, "replace");
+  assert.equal(second[0].mode, "check", "an unknown mode falls back to a read-only check instead of changing the thread");
+  assert.notEqual(first[3].concurrencyKey, second[3].concurrencyKey);
+  assert.equal(first[3].matchEvent({ data: { request_id: first[0].request_id } }), true);
+  assert.equal(first[3].matchEvent({ data: { request_id: second[0].request_id } }), false);
+  assert.ok(first[2] > 240000, "the daemon may spend up to 240s replaying the session");
+});

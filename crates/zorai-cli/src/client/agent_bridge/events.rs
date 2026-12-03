@@ -127,6 +127,26 @@ fn bridge_event_from_daemon_message(message: &DaemonMessage) -> Option<serde_jso
             "type": "code-completion",
             "data": { "request_id": request_id, "completion": completion, "error": error },
         })),
+        DaemonMessage::AgentTextRewritten {
+            request_id,
+            text,
+            error,
+        } => Some(serde_json::json!({
+            "type": "text-rewritten",
+            "data": { "request_id": request_id, "text": text, "error": error },
+        })),
+        DaemonMessage::AgentAntigravityThreadRefreshed {
+            request_id,
+            thread_id,
+            status,
+            new_count,
+            applied,
+            error,
+            target_thread_id,
+        } => Some(serde_json::json!({
+            "type": "antigravity-thread-refreshed",
+            "data": { "request_id": request_id, "thread_id": thread_id, "status": status, "new_count": new_count, "applied": applied, "error": error, "target_thread_id": target_thread_id },
+        })),
         DaemonMessage::AgentProjectRules { rules_json } => Some(serde_json::json!({
             "type": "project-rules",
             "data": serde_json::from_str::<serde_json::Value>(rules_json).unwrap_or_default(),

@@ -35,6 +35,13 @@ describe("thread list right-click menu", () => {
     expect(items.find((item) => item.key === "mark-unread")?.disabled).toBe(true);
   });
 
+  it("offers Refresh from Antigravity only on rows for threads Antigravity runs", () => {
+    expect(menu().map((item) => item.key)).not.toContain("refresh-antigravity");
+    const onRefreshAntigravity = vi.fn();
+    menu({ onRefreshAntigravity }).find((item) => item.key === "refresh-antigravity")?.onSelect?.();
+    expect(onRefreshAntigravity).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps delete last and marked as dangerous so it is not hit by accident", () => {
     const items = menu();
     expect(items[items.length - 1]).toMatchObject({ key: "delete", danger: true, separatorBefore: true });

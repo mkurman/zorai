@@ -1097,9 +1097,18 @@ select.zorai-input:disabled option {
 }
 
 .zorai-goal-indicator--working {
+  position: relative;
   border-color: color-mix(in srgb, var(--zorai-accent) 80%, transparent);
   background: color-mix(in srgb, var(--zorai-accent) 80%, transparent);
-  box-shadow: 0 0 0 0 color-mix(in srgb, var(--zorai-accent) 35%, transparent);
+}
+
+.zorai-goal-indicator--working::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--zorai-accent) 35%, transparent);
+  pointer-events: none;
   animation: zorai-goal-working-pulse 1.6s ease-out infinite;
 }
 
@@ -1246,18 +1255,26 @@ select.zorai-input:disabled option {
 }
 
 @keyframes zorai-goal-working-pulse {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
   70% {
-    box-shadow: 0 0 0 6px transparent;
+    opacity: 0;
+    transform: scale(2.4);
   }
 
   100% {
-    box-shadow: 0 0 0 0 transparent;
+    opacity: 0;
+    transform: scale(1);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .zorai-goal-indicator--working {
+  .zorai-goal-indicator--working::after {
     animation: none;
+    opacity: 0;
   }
 
   .zorai-goal-progress__bar {
@@ -4051,7 +4068,17 @@ select.zorai-input:disabled option {
   animation: zorai-voice-think 1.6s ease-in-out infinite;
 }
 
-.zorai-voice__orb.is-speaking {
+.zorai-voice__orb {
+  position: relative;
+}
+
+.zorai-voice__orb.is-speaking::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 90px color-mix(in srgb, var(--zorai-accent) 65%, transparent), 0 0 200px color-mix(in srgb, var(--zorai-accent) 30%, transparent);
+  pointer-events: none;
   animation: zorai-voice-speak 1.1s ease-in-out infinite;
 }
 
@@ -4064,11 +4091,11 @@ select.zorai-input:disabled option {
 
   0%,
   100% {
-    filter: brightness(0.85) hue-rotate(0deg);
+    opacity: 0.8;
   }
 
   50% {
-    filter: brightness(1.15) hue-rotate(-18deg);
+    opacity: 1;
   }
 }
 
@@ -4076,11 +4103,11 @@ select.zorai-input:disabled option {
 
   0%,
   100% {
-    box-shadow: 0 0 60px color-mix(in srgb, var(--zorai-accent) 45%, transparent), 0 0 140px color-mix(in srgb, var(--zorai-accent) 20%, transparent);
+    opacity: 0;
   }
 
   50% {
-    box-shadow: 0 0 90px color-mix(in srgb, var(--zorai-accent) 65%, transparent), 0 0 200px color-mix(in srgb, var(--zorai-accent) 30%, transparent);
+    opacity: 1;
   }
 }
 
@@ -4175,7 +4202,7 @@ select.zorai-input:disabled option {
 @media (prefers-reduced-motion: reduce) {
 
   .zorai-voice__orb.is-thinking,
-  .zorai-voice__orb.is-speaking {
+  .zorai-voice__orb.is-speaking::after {
     animation: none;
   }
 }
@@ -4266,7 +4293,8 @@ select.zorai-input:disabled option {
   box-shadow: 0 0 14px color-mix(in srgb, var(--zorai-accent) 45%, transparent);
 }
 
-.zorai-voice-mini .zorai-voice__orb.is-speaking {
+.zorai-voice-mini .zorai-voice__orb.is-speaking::after {
+  box-shadow: 0 0 26px color-mix(in srgb, var(--zorai-accent) 70%, transparent);
   animation: zorai-voice-mini-speak 1.1s ease-in-out infinite;
 }
 
@@ -4274,11 +4302,11 @@ select.zorai-input:disabled option {
 
   0%,
   100% {
-    box-shadow: 0 0 14px color-mix(in srgb, var(--zorai-accent) 45%, transparent);
+    opacity: 0;
   }
 
   50% {
-    box-shadow: 0 0 26px color-mix(in srgb, var(--zorai-accent) 70%, transparent);
+    opacity: 1;
   }
 }
 
@@ -4327,7 +4355,7 @@ select.zorai-input:disabled option {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .zorai-voice-mini .zorai-voice__orb.is-speaking {
+  .zorai-voice-mini .zorai-voice__orb.is-speaking::after {
     animation: none;
   }
 }

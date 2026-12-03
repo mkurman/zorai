@@ -1180,6 +1180,15 @@ fn minimax_providers_expose_current_models_and_fetch_support() {
             "https://api.minimax.io/anthropic"
         );
         assert!(provider.models.iter().any(|model| model.id == "MiniMax-M3"));
+        for (id, context_window) in [("MiniMax-M4", 1_000_000), ("MiniMax-M3.1-Flash", 1_000_000)] {
+            let model = provider
+                .models
+                .iter()
+                .find(|model| model.id == id)
+                .expect("current MiniMax model is offered");
+            assert_eq!(model.context_window, context_window);
+            assert!(model.modalities.contains(&Modality::Image));
+        }
         assert!(provider
             .models
             .iter()

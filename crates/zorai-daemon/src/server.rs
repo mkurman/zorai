@@ -207,6 +207,7 @@ fn client_message_requires_startup_readiness(msg: &ClientMessage) -> bool {
             | ClientMessage::AgentGenerateCommitMessage { .. }
             | ClientMessage::AgentGenerateCodeFix { .. }
             | ClientMessage::AgentCodeComplete { .. }
+            | ClientMessage::AgentRewriteText { .. }
             | ClientMessage::AgentHandoffThread { .. }
             | ClientMessage::AgentGetHealthStatus
     )
@@ -255,6 +256,8 @@ fn client_message_variant_name(msg: &ClientMessage) -> &'static str {
         AgentGenerateCommitMessage { .. } => "AgentGenerateCommitMessage",
         AgentGenerateCodeFix { .. } => "AgentGenerateCodeFix",
         AgentCodeComplete { .. } => "AgentCodeComplete",
+        AgentRewriteText { .. } => "AgentRewriteText",
+        AgentRefreshAntigravityThread { .. } => "AgentRefreshAntigravityThread",
         AgentListProjectRules { .. } => "AgentListProjectRules",
         AgentHandoffThread { .. } => "AgentHandoffThread",
         AgentHeartbeatGetItems => "AgentHeartbeatGetItems",

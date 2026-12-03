@@ -1,7 +1,9 @@
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { mediaUrlForPath } = require('./media-protocol.cjs');
+const { registerPromptQueueIpcHandlers } = require('./prompt-queue-ipc.cjs');
 const os = require('node:os');
 
 const IMAGE_FILE_MAX_BYTES = 25 * 1024 * 1024;
@@ -514,75 +516,7 @@ function registerAgentIpcHandlers(ipcMain, runtime, options = {}) {
     ipcMain.handle('agent-list-mlflow-tracing-headers', async () => sendAgentQuery({ type: 'list-mlflow-tracing-headers' }, 'mlflow-tracing-headers'));
     ipcMain.handle('agent-set-mlflow-tracing-header', async (_event, name, value) => sendAgentQuery({ type: 'set-mlflow-tracing-header', name, value }, 'mlflow-tracing-headers'));
     ipcMain.handle('agent-delete-mlflow-tracing-header', async (_event, name) => sendAgentQuery({ type: 'delete-mlflow-tracing-header', name }, 'mlflow-tracing-headers'));
-    ipcMain.handle('agent-enqueue-prompt', async (_event, payload) => {
-        try {
-            return await sendAgentQuery({
-                type: 'enqueue-prompt',
-                thread_id: payload?.threadId ?? payload?.thread_id,
-                content: payload?.content ?? '',
-                content_blocks_json: typeof payload?.contentBlocksJson === 'string' ? payload.contentBlocksJson : payload?.content_blocks_json ?? null,
-                prompt_id: payload?.promptId ?? payload?.prompt_id ?? null,
-            }, 'prompt-queue', 15000);
-        } catch (err) {
-            return { thread_id: payload?.threadId ?? payload?.thread_id ?? null, prompts: [], error: err?.message || String(err) };
-        }
-    });
-    ipcMain.handle('agent-list-prompt-queue', async (_event, threadId) => {
-        try {
-            return await sendAgentQuery({
-                type: 'list-prompt-queue',
-                thread_id: typeof threadId === 'string' && threadId.trim() ? threadId.trim() : null,
-            }, 'prompt-queue', 15000);
-        } catch (err) {
-            return { thread_id: threadId ?? null, prompts: [], error: err?.message || String(err) };
-        }
-    });
-    ipcMain.handle('agent-update-queued-prompt', async (_event, payload) => {
-        try {
-            return await sendAgentQuery({
-                type: 'update-queued-prompt',
-                thread_id: payload?.threadId ?? payload?.thread_id,
-                prompt_id: payload?.promptId ?? payload?.prompt_id,
-                content: payload?.content ?? '',
-                content_blocks_json: typeof payload?.contentBlocksJson === 'string' ? payload.contentBlocksJson : payload?.content_blocks_json ?? null,
-            }, 'prompt-queue', 15000);
-        } catch (err) {
-            return { thread_id: payload?.threadId ?? payload?.thread_id ?? null, prompts: [], error: err?.message || String(err) };
-        }
-    });
-    ipcMain.handle('agent-cancel-queued-prompt', async (_event, payload) => {
-        try {
-            return await sendAgentQuery({
-                type: 'cancel-queued-prompt',
-                thread_id: payload?.threadId ?? payload?.thread_id,
-                prompt_id: payload?.promptId ?? payload?.prompt_id,
-            }, 'prompt-queue', 15000);
-        } catch (err) {
-            return { thread_id: payload?.threadId ?? payload?.thread_id ?? null, prompts: [], error: err?.message || String(err) };
-        }
-    });
-    ipcMain.handle('agent-send-queued-prompt-now', async (_event, payload) => {
-        try {
-            return await sendAgentQuery({
-                type: 'send-queued-prompt-now',
-                thread_id: payload?.threadId ?? payload?.thread_id,
-                prompt_id: payload?.promptId ?? payload?.prompt_id,
-            }, 'prompt-queue', 15000);
-        } catch (err) {
-            return { thread_id: payload?.threadId ?? payload?.thread_id ?? null, prompts: [], error: err?.message || String(err) };
-        }
-    });
-    ipcMain.handle('agent-set-prompt-queue-hold', async (_event, payload) => {
-        try {
-            return await sendAgentQuery({
-                type: 'set-prompt-queue-hold',
-                thread_id: payload?.threadId ?? payload?.thread_id,
-                held: payload?.held === true,
-            }, 'prompt-queue', 15000);
-        } catch (err) {
-            return { thread_id: payload?.threadId ?? payload?.thread_id ?? null, prompts: [], error: err?.message || String(err) };
-        }
-    });
+    registerPromptQueueIpcHandlers(ipcMain, sendAgentQuery, logToFile);
     ipcMain.handle('agent-external-runtime-migration-status', async () => sendAgentQuery({ type: 'external-runtime-migration-status' }, 'external-runtime-migration', 15000));
     ipcMain.handle('agent-external-runtime-migration-preview', async (_event, runtime, configPath) => sendAgentQuery({
         type: 'external-runtime-migration-preview',
@@ -785,6 +719,21 @@ function registerAgentIpcHandlers(ipcMain, runtime, options = {}) {
             }, ['external-sessions-imported', 'error'], 300000);
         } catch (err) {
             return { error: err?.message || String(err) };
+        }
+    });
+    const antigravityRefreshModes = new Set(['check', 'apply', 'import_copy', 'replace']);
+    ipcMain.handle('agent-refresh-antigravity-thread', async (_event, threadId, mode) => {
+        const thread_id = typeof threadId === 'string' ? threadId : '';
+        const request_id = crypto.randomUUID();
+        try {
+            return await sendAgentQuery(
+                { type: 'refresh-antigravity-thread', request_id, thread_id, mode: antigravityRefreshModes.has(mode) ? mode : 'check' },
+                'antigravity-thread-refreshed',
+                250000,
+                { concurrencyKey: `refresh-antigravity-thread/${thread_id}`, matchEvent: (event) => event?.data?.request_id === request_id },
+            );
+        } catch (err) {
+            return { status: 'unavailable', new_count: 0, applied: false, error: err?.message || String(err) };
         }
     });
     ipcMain.handle('agent-realtime-client-secret', async (_event, options) => {

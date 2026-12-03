@@ -431,6 +431,36 @@ export function ThreadComposer({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [inactiveSplitPane, voiceCaptureAvailable]);
 
+  const cancelRecording = () => {
+    if (!isRecording && !isTranscribing) return;
+    discardCaptureRef.current = true;
+    stopLiveTranscription();
+    const recorder = mediaRecorderRef.current;
+    if (recorder && recorder.state !== "inactive") recorder.stop();
+    stopMediaTracks(mediaStreamRef.current);
+    mediaRecorderRef.current = null;
+    mediaStreamRef.current = null;
+    recordedChunksRef.current = [];
+    setIsRecording(false);
+    setIsTranscribing(false);
+    setInput(liveBaseRef.current);
+    runtime.inputRef.current?.focus();
+  };
+  const cancelRecordingRef = useRef(cancelRecording);
+  cancelRecordingRef.current = cancelRecording;
+  const captureActive = isRecording || isTranscribing;
+  useEffect(() => {
+    if (inactiveSplitPane || !captureActive) return;
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      cancelRecordingRef.current();
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [captureActive, inactiveSplitPane]);
+
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (mentions.handleKeyDown(event)) return;
     if (slashCommands.handleKeyDown(event)) return;
@@ -590,6 +620,7 @@ export function ThreadComposer({
   ];
   const plusActive = sketch.sketchOpen || Boolean(browserSession?.panelOpen) || terminalOpen;
   const voiceButton = voiceCaptureAvailable && visibleTools.includes("voice") ? (
+    <span className="zorai-composer-voice">
     <button
       type="button"
       className={["zorai-composer-icon-button", isRecording ? "zorai-composer-icon-button--recording" : ""].filter(Boolean).join(" ")}
@@ -601,6 +632,12 @@ export function ThreadComposer({
       <ComposerIcon kind="mic" />
       {isRecording ? <span className="zorai-composer-rec-dot" aria-hidden="true" /> : null}
     </button>
+    {captureActive ? (
+      <button type="button" className="zorai-composer-voice-cancel" title={isRecording ? "Cancel recording (Esc)" : "Cancel transcription (Esc)"} aria-label={isRecording ? "Cancel recording" : "Cancel transcription"} onClick={cancelRecording}>
+        <svg viewBox="0 0 12 12" width="8" height="8" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+      </button>
+    ) : null}
+    </span>
   ) : null;
 
   const attachmentTiles = attachments.length > 0 ? (
@@ -673,6 +710,7 @@ export function ThreadComposer({
       <ThreadComposerQueue
         items={queue.queuedMessages}
         editingId={queue.editingId}
+        sendingIds={queue.sendingIds}
         onEdit={startEditQueued}
         onSendNow={(id) => void queue.sendNow(id)}
         onCancel={(id) => void queue.cancelQueued(id)}
