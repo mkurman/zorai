@@ -898,25 +898,23 @@
   );
 }
 .acp-tool-list__title--working {
-  background: linear-gradient(
-    90deg,
-    var(--text-muted) 0%,
-    var(--text-primary) 50%,
-    var(--text-muted) 100%
-  );
-  background-size: 200% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: acp-tool-list-shimmer 1.6s linear infinite;
+  color: var(--text-primary);
+  animation: acp-tool-list-pulse 1.6s ease-in-out infinite;
 }
 
-@keyframes acp-tool-list-shimmer {
-  0% {
-    background-position: 200% 0;
-  }
+@keyframes acp-tool-list-pulse {
+  0%,
   100% {
-    background-position: -200% 0;
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .acp-tool-list__title--working {
+    animation: none;
   }
 }
 

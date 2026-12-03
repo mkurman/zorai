@@ -6,7 +6,7 @@ import { pushToast } from "@/lib/toastStore";
 import { requestManualCompaction, useThreadCompaction } from "./threadCompactionStatus";
 import { summarizeSessionUsage } from "@/components/agent-chat-panel/chat-view/helpers";
 import { resolveThreadOwnerRuntimeProfile } from "./threadOwnerRuntime";
-import { contextBreakdownRows, contextBreakdownUsedTokens, formatLimitReset, useThreadContextBreakdown } from "./threadContextBreakdown";
+import { cacheHitRate, contextBreakdownRows, contextBreakdownUsedTokens, formatCacheHitRate, formatLimitReset, useThreadContextBreakdown } from "./threadContextBreakdown";
 import { usePresence } from "@/hooks/usePresence";
 
 function formatTokens(n: number): string {
@@ -270,6 +270,7 @@ export function ContextUsageDetails({ usage, thread, onCompactStart }: { usage: 
                 <div><dt>Input</dt><dd>{formatTokens(breakdown.input_tokens)} tok</dd></div>
                 <div><dt>Output</dt><dd>{formatTokens(breakdown.output_tokens)} tok</dd></div>
                 <div><dt>Cached</dt><dd>{formatTokens(breakdown.cached_input_tokens)} tok</dd></div>
+                {cacheHitRate(breakdown) !== null ? <div title="Share of prompt tokens served from the provider's cache"><dt>Cache hit</dt><dd>{formatCacheHitRate(cacheHitRate(breakdown) ?? 0)}</dd></div> : null}
               </>
             ) : (
               <>

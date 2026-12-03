@@ -453,6 +453,8 @@ pub struct ContextBreakdown {
     pub output_tokens: u64,
     pub cached_input_tokens: u64,
     #[serde(default)]
+    pub prompt_tokens: u64,
+    #[serde(default)]
     pub upstream_source: Option<String>,
     #[serde(default)]
     pub upstream_context_tokens: Option<u64>,

@@ -539,6 +539,22 @@ impl AgentMessage {
             .map(CompletionProviderFinalResult::cache_usage_tokens)
             .unwrap_or((0, 0))
     }
+
+    pub fn prompt_tokens(&self) -> u64 {
+        let (read, creation) = self.cache_usage_tokens();
+        let cache_reported_separately = match self.api_transport {
+            Some(transport) => transport == ApiTransport::AnthropicMessages,
+            None => self
+                .upstream_message
+                .as_ref()
+                .is_some_and(|message| message.cache_usage_tokens() != (0, 0)),
+        };
+        if cache_reported_separately {
+            self.input_tokens + read + creation
+        } else {
+            self.input_tokens.max(read)
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
@@ -679,5 +695,44 @@ mod reasoning_usage_tests {
 
         let plain_reply = MessageReasoningUsage::measure(Some("   "), Some(0), waited);
         assert_eq!(plain_reply, MessageReasoningUsage::default());
+    }
+}
+
+#[cfg(test)]
+mod prompt_tokens_tests {
+    use super::*;
+
+    #[test]
+    fn cache_hit_rate_uses_the_full_prompt_whichever_way_the_provider_counts_cache() {
+        let mut anthropic = AgentMessage::user("x", 0);
+        anthropic.api_transport = Some(ApiTransport::AnthropicMessages);
+        anthropic.input_tokens = 1_000;
+        anthropic.upstream_message = Some(CompletionUpstreamMessage {
+            cache_read_input_tokens: Some(8_000),
+            cache_creation_input_tokens: Some(1_000),
+            ..Default::default()
+        });
+        assert_eq!(anthropic.prompt_tokens(), 10_000);
+
+        let mut openai = AgentMessage::user("x", 0);
+        openai.api_transport = Some(ApiTransport::Responses);
+        openai.input_tokens = 10_000;
+        openai.upstream_message = Some(CompletionUpstreamMessage {
+            cache_read_input_tokens: Some(8_000),
+            ..Default::default()
+        });
+        assert_eq!(openai.prompt_tokens(), 10_000);
+
+        let mut legacy = AgentMessage::user("x", 0);
+        legacy.input_tokens = 500;
+        legacy.upstream_message = Some(CompletionUpstreamMessage {
+            cache_read_input_tokens: Some(4_000),
+            ..Default::default()
+        });
+        assert_eq!(legacy.prompt_tokens(), 4_500);
+
+        let mut uncached = AgentMessage::user("x", 0);
+        uncached.input_tokens = 700;
+        assert_eq!(uncached.prompt_tokens(), 700);
     }
 }

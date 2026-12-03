@@ -4,7 +4,8 @@ import { useAgentStore } from "@/lib/agentStore";
 import { useWorkspaceStore } from "@/lib/workspaceStore";
 import { useUpdateStore } from "@/components/UpdatePrompt";
 import { useThreadPanelStore, type ThreadPanelId } from "@/zorai/features/threads/threadSidePanel";
-import { zoraiNavItems } from "./navigation";
+import { isZoraiViewId, zoraiNavItems } from "./navigation";
+import { trayAgentById } from "./trayMenuSync";
 import { useShellLayoutStore } from "./shellLayoutStore";
 import type { ZoraiNavigateDetail } from "./zoraiNavigationEvents";
 import { navigateZorai } from "./zoraiNavigationEvents";
@@ -13,7 +14,7 @@ export type ZoraiAppCommandResolution =
   | { kind: "unhandled" }
   | { kind: "palette" }
   | { kind: "time-travel" }
-  | { kind: "new-thread" }
+  | { kind: "new-thread"; agentId?: string }
   | { kind: "check-updates" }
   | { kind: "toggle-rail" }
   | { kind: "thread-panel"; panel: ThreadPanelId }
@@ -56,6 +57,7 @@ const MENU_COMMANDS: Record<string, ZoraiAppCommandResolution> = {
   "toggle-search": { kind: "navigate", detail: { view: "threads", focusSearch: true } },
   "toggle-settings": { kind: "navigate", detail: { view: "settings" } },
   about: { kind: "navigate", detail: { view: "settings", settingsTab: "about" } },
+  "writing-assistant-settings": { kind: "navigate", detail: { view: "settings", settingsTab: "writing" } },
   "check-updates": { kind: "check-updates" },
   "developer-tools": { kind: "navigate", detail: { view: "settings", settingsTab: "developer" } },
   "new-workspace": { kind: "navigate", detail: { view: "workspaces" } },
@@ -72,6 +74,14 @@ const MENU_COMMANDS: Record<string, ZoraiAppCommandResolution> = {
 };
 
 export function resolveZoraiAppCommand(command: string): ZoraiAppCommandResolution {
+  if (command.startsWith("new-thread:")) {
+    const agentId = command.slice("new-thread:".length).trim();
+    return agentId ? { kind: "new-thread", agentId } : { kind: "new-thread" };
+  }
+  if (command.startsWith("open-view:")) {
+    const view = command.slice("open-view:".length).trim();
+    return isZoraiViewId(view) ? { kind: "navigate", detail: { view } } : { kind: "unhandled" };
+  }
   return MENU_COMMANDS[command] ?? { kind: "unhandled" };
 }
 
@@ -116,7 +126,8 @@ export function handleZoraiAppCommand(command: string): boolean {
     return true;
   }
   if (resolution.kind === "new-thread") {
-    useAgentStore.getState().createThread({});
+    const agent = resolution.agentId ? trayAgentById(resolution.agentId) : null;
+    useAgentStore.getState().createThread(agent ? { agentId: agent.id, agentName: agent.name } : {});
     navigateZorai({ view: "threads" });
     return true;
   }

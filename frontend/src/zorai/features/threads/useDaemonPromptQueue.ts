@@ -14,6 +14,15 @@ import { usePromptQueueStore, selectThreadPromptQueue } from "./promptQueueStore
 import { useAgentStore } from "@/lib/agentStore";
 import { waitForThreadStopBarrier } from "@/components/agent-chat-panel/runtime/threadStopBarrier";
 
+const sendNowInFlight = new Set<string>();
+
+function refreshQueue(threadId: string): void {
+  void getBridge()?.agentListPromptQueue?.(threadId).then((raw) => {
+    const parsed = readPromptQueueResponse(raw);
+    if (!parsed.error) usePromptQueueStore.getState().setQueue(threadId, parsed.prompts);
+  }).catch(() => {});
+}
+
 function applyQueueResponse(
   threadId: string,
   raw: unknown,
@@ -21,10 +30,15 @@ function applyQueueResponse(
   applySnapshot = true,
 ): { accepted: boolean; parsed: ReturnType<typeof readPromptQueueResponse> } {
   const parsed = readPromptQueueResponse(raw);
+  if (parsed.notFound) {
+    if (applySnapshot) usePromptQueueStore.getState().setQueue(threadId, parsed.prompts);
+    return { accepted: false, parsed };
+  }
   if (parsed.error) {
     // Surface the daemon's real message (QUEUE FULL, validation, or timeout
     // mapped in agent-ipc-handlers). Don't fall through to the generic string.
     pushToast(parsed.error);
+    refreshQueue(threadId);
     return { accepted: false, parsed };
   }
   if (expectedId && !parsed.prompts.some((item) => item.id === expectedId)) {
@@ -42,8 +56,13 @@ function applyQueueResponse(
 
 function applyQueueResponseForced(threadId: string, raw: unknown, applySnapshot = true): boolean {
   const parsed = readPromptQueueResponse(raw);
+  if (parsed.notFound) {
+    if (applySnapshot) usePromptQueueStore.getState().setQueue(threadId, parsed.prompts);
+    return false;
+  }
   if (parsed.error) {
     pushToast(parsed.error);
+    refreshQueue(threadId);
     return false;
   }
   if (applySnapshot) {
@@ -85,6 +104,7 @@ function reconcileSentQueuedPrompt(
 export function useDaemonPromptQueue(daemonThreadId: string | null | undefined) {
   const queuedMessages = usePromptQueueStore((state) => selectThreadPromptQueue(state, daemonThreadId));
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [sendingIds, setSendingIds] = useState<ReadonlySet<string>>(() => new Set());
   const daemonEventRevisionRef = useRef(0);
   const isEditing = editingId !== null;
 
@@ -198,13 +218,13 @@ export function useDaemonPromptQueue(daemonThreadId: string | null | undefined) 
         content: payload.text,
         contentBlocksJson: payload.contentBlocksJson ?? null,
       });
-      const { accepted } = applyQueueResponse(
+      const { accepted, parsed } = applyQueueResponse(
         daemonThreadId,
         raw,
         promptId,
         shouldApplyPromptQueueSnapshot(revisionAtRequest, daemonEventRevisionRef.current),
       );
-      if (accepted) setEditingId(null);
+      if (accepted || parsed.notFound) setEditingId(null);
       return accepted;
     } catch (error) {
       pushToast(error instanceof Error ? error.message : "Failed to update queued message.");
@@ -237,6 +257,10 @@ export function useDaemonPromptQueue(daemonThreadId: string | null | undefined) 
     if (!daemonThreadId) return;
     const bridge = getBridge();
     if (!bridge?.agentSendQueuedPromptNow) return;
+    const inFlightKey = `${daemonThreadId}:${promptId}`;
+    if (sendNowInFlight.has(inFlightKey)) return;
+    sendNowInFlight.add(inFlightKey);
+    setSendingIds((current) => new Set(current).add(promptId));
     const stateBeforeBarrier = useAgentStore.getState();
     const threadBeforeBarrier = stateBeforeBarrier.threads.find(
       (thread) => thread.id === stateBeforeBarrier.activeThreadId && thread.daemonThreadId === daemonThreadId,
@@ -277,12 +301,20 @@ export function useDaemonPromptQueue(daemonThreadId: string | null | undefined) 
       if (editingId === promptId) setEditingId(null);
     } catch (error) {
       pushToast(error instanceof Error ? error.message : "Failed to send queued message.");
+    } finally {
+      sendNowInFlight.delete(inFlightKey);
+      setSendingIds((current) => {
+        const next = new Set(current);
+        next.delete(promptId);
+        return next;
+      });
     }
   };
 
   return {
     queuedMessages,
     editingId,
+    sendingIds,
     startEdit: (item: QueuedComposerMessage) => setEditingId(item.id),
     cancelEdit: () => setEditingId(null),
     enqueue,

@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'">
+<title>Check Selected Text</title>
+<style>
+:root {
+    color-scheme: dark;
+    --bg: #161616;
+    --surface: #1d1d1f;
+    --field: #111113;
+    --text: #f2f2f2;
+    --muted: #9aa8ba;
+    --border: rgba(255, 255, 255, 0.10);
+    --border-strong: rgba(255, 255, 255, 0.18);
+    --hover: rgba(255, 255, 255, 0.06);
+    --accent: #5ee7df;
+    --accent-soft: rgba(94, 231, 223, 0.12);
+    --on-accent: #0a0f18;
+    --danger: #ff6b6b;
+    --danger-soft: rgba(255, 107, 107, 0.10);
+    --info-soft: rgba(154, 168, 186, 0.10);
+    --wa-spelling: #e5484d;
+    --wa-grammar: #f5a524;
+    --wa-underline: wavy;
+    --wa-thickness: 2px;
+    --radius: 6px;
+    --radius-lg: 8px;
+}
+@media (prefers-color-scheme: light) {
+    :root {
+        color-scheme: light;
+        --bg: #f7f7f8;
+        --surface: #ffffff;
+        --field: #ffffff;
+        --text: #1b1d22;
+        --muted: #5f6b7a;
+        --border: rgba(15, 23, 42, 0.12);
+        --border-strong: rgba(15, 23, 42, 0.22);
+        --hover: rgba(15, 23, 42, 0.05);
+        --accent: #0f9c94;
+        --accent-soft: rgba(15, 156, 148, 0.12);
+        --on-accent: #ffffff;
+        --danger: #c9302c;
+        --danger-soft: rgba(201, 48, 44, 0.08);
+        --info-soft: rgba(95, 107, 122, 0.08);
+    }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); color: var(--text); font: 13px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:disabled { opacity: .45; cursor: default; }
+button:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+header { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 6px 0 14px; border-bottom: 1px solid var(--border); -webkit-app-region: drag; user-select: none; flex: none; }
+header h1 { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: .01em; }
+#status { flex: 1; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#status.issues { color: var(--text); }
+header button, #banner button, .actions button, .issue button { -webkit-app-region: no-drag; }
+.icon { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; border: 1px solid transparent; border-radius: var(--radius); background: transparent; color: var(--muted); }
+.icon:hover:not(:disabled) { background: var(--hover); color: var(--text); }
+#banner { display: flex; align-items: center; gap: 10px; margin: 10px 12px 0; padding: 8px 10px; border-radius: var(--radius-lg); border: 1px solid var(--border); background: var(--info-soft); color: var(--muted); font-size: 12px; flex: none; }
+#banner[hidden] { display: none; }
+#banner.error { border-color: color-mix(in srgb, var(--danger) 40%, transparent); background: var(--danger-soft); color: var(--danger); }
+#banner-message { flex: 1; min-width: 0; }
+main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 10px 12px; }
+.editor { position: relative; flex: 1; min-height: 80px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--field); overflow: hidden; }
+.editor:focus-within { border-color: var(--border-strong); }
+#backdrop, #text { position: absolute; inset: 0; margin: 0; padding: 10px 12px; border: 0; font: 14px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: normal; white-space: pre-wrap; overflow-wrap: break-word; word-break: normal; tab-size: 4; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
+#backdrop { color: transparent; pointer-events: none; scrollbar-color: transparent transparent; }
+#text { width: 100%; height: 100%; resize: none; background: transparent; color: var(--text); caret-color: var(--accent); outline: none; }
+#text::placeholder { color: var(--muted); }
+#backdrop mark { color: transparent; background: transparent; padding: 0; border-radius: 3px; text-decoration-line: underline; text-decoration-style: var(--wa-underline); text-decoration-thickness: var(--wa-thickness); text-decoration-color: var(--wa-grammar); text-decoration-skip-ink: none; text-underline-offset: 3px; }
+#backdrop mark.spell { text-decoration-color: var(--wa-spelling); }
+#backdrop mark.active { background: color-mix(in srgb, var(--wa-grammar) 20%, transparent); }
+#backdrop mark.spell.active { background: color-mix(in srgb, var(--wa-spelling) 20%, transparent); }
+.issue { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-left: 3px solid var(--wa-grammar); border-radius: var(--radius-lg); background: var(--surface); flex: none; max-height: 40%; overflow-y: auto; }
+.issue.spell { border-left-color: var(--wa-spelling); }
+.issue[hidden] { display: none; }
+.issue-head { display: flex; align-items: baseline; gap: 8px; }
+#issue-kind { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+#issue-message { flex: 1; }
+.row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chip { padding: 3px 10px; border-radius: var(--radius); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); background: var(--accent-soft); color: var(--text); }
+.chip:hover { border-color: var(--accent); }
+.link { padding: 3px 8px; border: 1px solid transparent; border-radius: var(--radius); background: transparent; color: var(--muted); font-size: 12px; }
+.link:hover { background: var(--hover); color: var(--text); }
+footer { display: flex; align-items: center; gap: 8px; padding: 8px 12px 12px; flex: none; }
+.actions { display: flex; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); }
+.actions[hidden] { display: none; }
+.actions .label { padding: 0 6px 0 8px; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+.spacer { flex: 1; }
+#use-original[hidden] { display: none; }
+.check { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: 12px; white-space: nowrap; cursor: pointer; user-select: none; }
+.check input { margin: 0; accent-color: var(--accent); }
+.icon.done { color: var(--accent); }
+.button.small { height: 26px; padding: 0 8px; font-size: 12px; }
+.icon.active { background: var(--accent-soft); color: var(--accent); }
+footer { flex-wrap: nowrap; min-width: 0; }
+.actions .label { white-space: nowrap; }
+body.viewing-original .editor { border-style: dashed; }
+body.viewing-original #text { color: var(--muted); }
+.button { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; white-space: nowrap; flex: none; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); }
+.button:hover:not(:disabled) { border-color: var(--border-strong); background: var(--hover); }
+.button.primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.button.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 85%, white); border-color: var(--accent); }
+#banner .button { height: 26px; padding: 0 10px; font-size: 12px; color: var(--text); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Check Selected Text</h1>
+  <span id="status" aria-live="polite"></span>
+  <button id="close" class="icon" type="button" title="Close (Esc)" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</header>
+<div id="banner" role="status" hidden>
+  <span id="banner-message"></span>
+  <button id="banner-settings" class="button" type="button">Open Settings</button>
+</div>
+<main>
+  <div class="editor">
+    <div id="backdrop" aria-hidden="true"></div>
+    <textarea id="text" spellcheck="false" aria-label="Selected text" placeholder="Select some text first, then run Check Selected Text"></textarea>
+  </div>
+  <section id="issue" class="issue" hidden>
+    <div class="issue-head"><span id="issue-kind"></span><span id="issue-message"></span></div>
+    <div class="row" id="issue-replacements"></div>
+    <div class="row"><button id="issue-dictionary" class="link" type="button">Add to Dictionary</button><button id="issue-ignore" class="link" type="button">Ignore</button></div>
+  </section>
+</main>
+<footer>
+  <div id="ai" class="actions" hidden>
+    <span class="label">Rewrite</span>
+    <button class="icon" type="button" data-instruction="fix" title="Fix grammar and spelling" aria-label="Fix"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+    <button class="icon" type="button" data-instruction="improve" title="Improve wording" aria-label="Improve"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></button>
+    <button class="icon" type="button" data-instruction="shorten" title="Make it shorter" aria-label="Shorten"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h6"/></svg></button>
+    <button class="icon" type="button" data-instruction="formal" title="Make it more formal" aria-label="Formal"><svg viewBox="0 0 24 24"><rect x="3.5" y="7.5" width="17" height="12" rx="2"/><path d="M9 7.5V5.5a1.5 1.5 0 011.5-1.5h3A1.5 1.5 0 0115 5.5v2M3.5 12.5h17"/></svg></button>
+    <button class="icon" type="button" data-instruction="friendly" title="Make it friendlier" aria-label="Friendly"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 14a4.5 4.5 0 007 0M9.5 9.5h.01M14.5 9.5h.01"/></svg></button>
+  </div>
+  <div class="actions">
+    <button id="undo" class="icon" type="button" title="Undo the last rewrite or fix (Ctrl+Z)" aria-label="Undo" disabled><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg></button>
+    <button id="original" class="icon" type="button" title="Show original text" aria-label="Show original text" aria-pressed="false" disabled><svg viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg></button>
+    <button id="use-original" class="button small" type="button" hidden>Use Original</button>
+  </div>
+  <span class="spacer"></span>
+  <button id="recheck" class="icon" type="button" title="Check again" aria-label="Check again"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
+  <button id="copy" class="icon" type="button" title="Copy text" aria-label="Copy text"><svg viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6.5a2 2 0 00-2-2h-7a2 2 0 00-2 2v7a2 2 0 002 2h2"/></svg></button>
+  <label class="check" title="Close this window after replacing the text in your app"><input id="close-after" type="checkbox" checked> Close after</label>
+  <button id="replace" class="button primary" type="button" title="Replace the selected text in your app (Ctrl+Enter)">Replace</button>
+</footer>
+<script src="selection-model.js"></script>
+<script src="selection.js"></script>
+</body>
+</html>

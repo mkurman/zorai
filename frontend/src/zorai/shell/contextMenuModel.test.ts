@@ -6,6 +6,24 @@ const labels = (entries: ReturnType<typeof buildContextMenuEntries>) =>
   entries.map((entry) => (entry.kind === "separator" ? "---" : entry.label));
 
 describe("context menu", () => {
+  it("puts spelling fixes first for a misspelled word in a text field, each replacing it with that word", () => {
+    const entries = buildContextMenuEntries({ ...request, isEditable: true, misspelledWord: "necessairy", dictionarySuggestions: ["necessary", "necessarily"] });
+    expect(labels(entries).slice(0, 4)).toEqual(["necessary", "necessarily", "Add “necessairy” to Dictionary", "---"]);
+    expect(entries[0]).toMatchObject({ action: "replaceMisspelling", payload: "necessary", enabled: true });
+    expect(entries[2]).toMatchObject({ action: "addToDictionary", payload: "necessairy" });
+  });
+
+  it("still lets the user add an unknown word to the dictionary when there are no suggestions", () => {
+    const entries = buildContextMenuEntries({ ...request, isEditable: true, misspelledWord: "zorai", dictionarySuggestions: [] });
+    expect(entries[0]).toMatchObject({ label: "No Suggestions", enabled: false });
+    expect(entries[1]).toMatchObject({ action: "addToDictionary", payload: "zorai" });
+  });
+
+  it("shows no spelling entries outside text fields or on correctly spelled words", () => {
+    expect(labels(buildContextMenuEntries({ ...request, misspelledWord: "necessairy", dictionarySuggestions: ["necessary"] }))).not.toContain("necessary");
+    expect(labels(buildContextMenuEntries({ ...request, isEditable: true, misspelledWord: "" }))[0]).toBe("Cut");
+  });
+
   it("offers screenshot everywhere and edit actions only where they can apply", () => {
     expect(labels(buildContextMenuEntries(request))).toEqual(["Copy", "Select All", "---", "Take Screenshot"]);
     expect(labels(buildContextMenuEntries({ ...request, isEditable: true, linkURL: "https://x.dev" }))).toEqual([

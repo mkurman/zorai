@@ -16,6 +16,7 @@ import { useNotificationStore } from "@/lib/notificationStore";
 import { useWorkspaceStore } from "@/lib/workspaceStore";
 import { shouldAutoStartOperatorProfileFromConcierge } from "./conciergeEvents";
 import { useZoraiAppCommands } from "./shell/zoraiAppCommands";
+import { useTrayMenuSync } from "./shell/trayMenuSync";
 import { ZoraiShell } from "./shell/ZoraiShell";
 import { ZoraiTitleBar } from "./shell/ZoraiTitleBar";
 import { ZoraiContextMenu } from "./shell/ZoraiContextMenu";
@@ -26,6 +27,7 @@ import { hydrateCodeWorkspaceContexts } from "@/zorai/features/code/hydrateCodeW
 export function ZoraiApp() {
   const operatorProfileAutoStartRequested = useRef(false);
   useZoraiAppCommands();
+  useTrayMenuSync();
 
   useEffect(() => {
     void hydrateCodeWorkspaceContexts();

@@ -81,6 +81,15 @@ describe("thread header right-click menu", () => {
     ...overrides,
   });
 
+  it("offers a manual Antigravity refresh only on threads Antigravity runs", () => {
+    expect(headerMenu().map((item) => item.key)).not.toContain("refresh-antigravity");
+    const refresh = vi.fn();
+    const item = headerMenu({ onRefreshAntigravity: refresh }).find((entry) => entry.key === "refresh-antigravity");
+    expect(item?.label).toBe("Refresh from Antigravity");
+    item?.onSelect?.();
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
   it("disables fork, export and copy id until the daemon has saved the thread", () => {
     const items = headerMenu({ daemonThreadId: null });
     for (const key of ["fork", "export", "copy-id"]) expect(items.find((item) => item.key === key)?.disabled, key).toBe(true);

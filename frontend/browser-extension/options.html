@@ -1,0 +1,23 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Zorai Writing Assistant settings</title>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body class="options">
+<h1>Zorai Writing Assistant</h1>
+<p>Copy the port and pairing token from Zorai → Settings → Writing Assistant.</p>
+<form id="form">
+<label>Port <input id="port" type="number" min="1" max="65535" required></label>
+<label>Pairing token <input id="token" type="password" autocomplete="off" spellcheck="false"></label>
+<div class="row">
+<button type="submit">Save</button>
+<button type="button" id="test">Test connection</button>
+</div>
+</form>
+<div class="status"><span id="dot" class="dot"></span><span id="result"></span></div>
+<script src="status-text.js"></script>
+<script src="options.js"></script>
+</body>
+</html>

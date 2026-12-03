@@ -339,6 +339,7 @@ const bridgeApi = {
         ipcRenderer.on('app-command', listener);
         return () => ipcRenderer.removeListener('app-command', listener);
     },
+    setTrayMenu: (menu) => ipcRenderer.send('tray-menu', menu),
     windowMinimize: () => ipcRenderer.invoke('window-minimize'),
     windowMaximize: () => ipcRenderer.invoke('window-maximize'),
     windowClose: () => ipcRenderer.invoke('window-close'),
@@ -381,6 +382,26 @@ const bridgeApi = {
     screenshotsSelectDirectory: (current) => ipcRenderer.invoke('screenshots-select-directory', current),
     saveVisionScreenshot: (payload) => ipcRenderer.invoke('vision-save-screenshot', payload),
     contextMenuAction: (action, payload) => ipcRenderer.invoke('context-menu-action', action, payload),
+    writingAssistantGet: () => ipcRenderer.invoke('writing-assistant-get'),
+    writingAssistantUpdate: (patch) => ipcRenderer.invoke('writing-assistant-update', patch),
+    writingAssistantRegenerateToken: () => ipcRenderer.invoke('writing-assistant-regenerate-token'),
+    writingAssistantCheck: (text) => ipcRenderer.invoke('writing-assistant-check', text),
+    writingAssistantRewrite: (text, instruction) => ipcRenderer.invoke('writing-assistant-rewrite', text, instruction),
+    writingAssistantAddWord: (word) => ipcRenderer.invoke('writing-assistant-add-word', word),
+    writingAssistantRecord: (event) => ipcRenderer.invoke('writing-assistant-record', event),
+    writingAssistantDatasetStats: () => ipcRenderer.invoke('writing-assistant-dataset-stats'),
+    writingAssistantDatasetOpen: () => ipcRenderer.invoke('writing-assistant-dataset-open'),
+    writingAssistantDatasetExport: () => ipcRenderer.invoke('writing-assistant-dataset-export'),
+    writingAssistantDatasetDelete: () => ipcRenderer.invoke('writing-assistant-dataset-delete'),
+    writingAssistantCheckSelection: () => ipcRenderer.invoke('writing-assistant-check-selection'),
+    writingAssistantInstallGnomeShortcut: () => ipcRenderer.invoke('writing-assistant-install-gnome-shortcut'),
+    writingAssistantInstallLanguageTool: () => ipcRenderer.invoke('writing-assistant-install-languagetool'),
+    writingAssistantCancelLanguageToolInstall: () => ipcRenderer.invoke('writing-assistant-cancel-languagetool-install'),
+    onWritingAssistantChanged: (cb) => {
+        const listener = (_e, snapshot) => cb(snapshot);
+        ipcRenderer.on('writing-assistant-changed', listener);
+        return () => ipcRenderer.removeListener('writing-assistant-changed', listener);
+    },
     yieldZoomKeys: (value) => ipcRenderer.send('zoom-keys-yield', Boolean(value)),
     onContextMenuRequest: (cb) => {
         const listener = (_e, request) => cb(request);
@@ -532,6 +553,7 @@ const bridgeApi = {
     agentRealtimeClientSecret: (options) => ipcRenderer.invoke('agent-realtime-client-secret', options),
     agentListExternalSessions: (source) => ipcRenderer.invoke('agent-list-external-sessions', source),
     agentImportExternalSessions: (source, agentId, sessionIds) => ipcRenderer.invoke('agent-import-external-sessions', source, agentId, sessionIds),
+    agentRefreshAntigravityThread: (threadId, mode) => ipcRenderer.invoke('agent-refresh-antigravity-thread', threadId, mode),
     agentGenerateImage: (prompt, options) => ipcRenderer.invoke('agent-generate-image', prompt, options),
     agentGenerateVideo: (prompt, options) => ipcRenderer.invoke('agent-generate-video', prompt, options),
     agentGenerateMusic: (prompt, options) => ipcRenderer.invoke('agent-generate-music', prompt, options),

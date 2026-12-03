@@ -1,0 +1,32 @@
+:root {
+  color-scheme: light dark;
+  --fg: #1d1d24;
+  --muted: #6b6b78;
+  --bg: #ffffff;
+  --border: #d9d9e3;
+  --accent: #6b4fd8;
+  --ok: #2f9e6b;
+  --warn: #d68a00;
+  --bad: #e5484d;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --fg: #ececf2; --muted: #a0a0ae; --bg: #1b1b22; --border: #3a3a46; }
+}
+body { margin: 0; font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg); background: var(--bg); }
+body.popup { width: 280px; padding: 14px; }
+body.options { max-width: 520px; padding: 24px; }
+h1 { font-size: 15px; margin: 0 0 10px; }
+p { color: var(--muted); }
+.status { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-weight: 600; }
+.detail { color: var(--muted); margin-bottom: 10px; min-height: 1em; }
+.dot { width: 10px; height: 10px; border-radius: 5px; background: var(--muted); flex: none; }
+.dot.connected { background: var(--ok); }
+.dot.paused, .dot.disabled { background: var(--warn); }
+.dot.unreachable, .dot.bad-token, .dot.error, .dot.unconfigured { background: var(--bad); }
+label { display: block; margin: 10px 0; }
+label input:not([type=checkbox]) { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 6px 8px; font: inherit; color: inherit; background: transparent; border: 1px solid var(--border); border-radius: 6px; }
+.toggle { display: flex; align-items: center; gap: 8px; }
+.row { display: flex; gap: 8px; margin-top: 12px; }
+button { font: inherit; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border); background: transparent; color: inherit; cursor: pointer; }
+button[type=submit] { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.link { border: 0; padding: 0; color: var(--accent); text-decoration: underline; }

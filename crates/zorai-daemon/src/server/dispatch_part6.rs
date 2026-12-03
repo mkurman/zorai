@@ -27,6 +27,7 @@ pub(crate) async fn dispatch_part6(
             | ClientMessage::AgentRealtimeClientSecret { .. }
             | ClientMessage::AgentListExternalSessions { .. }
             | ClientMessage::AgentImportExternalSessions { .. }
+            | ClientMessage::AgentRefreshAntigravityThread { .. }
             | ClientMessage::AgentAnalyzeImage { .. }
             | ClientMessage::AgentGenerateImage { .. }
             | ClientMessage::AgentGenerateVideo { .. }
@@ -429,6 +430,45 @@ pub(crate) async fn dispatch_part6(
                 },
             };
             framed.send(message).await.ok();
+        }
+
+        ClientMessage::AgentRefreshAntigravityThread {
+            request_id,
+            thread_id,
+            mode,
+        } => {
+            let agent = agent.clone();
+            let background_daemon_tx =
+                background_daemon_queues.sender(BackgroundSubsystem::ProviderIo);
+            spawn_background_operation(
+                BackgroundSubsystem::ProviderIo,
+                None,
+                background_daemon_tx,
+                background_daemon_pending,
+                async move {
+                    let outcome = match crate::agent::RefreshMode::parse(&mode) {
+                        Some(mode) => agent.refresh_antigravity_thread(&thread_id, mode).await,
+                        None => crate::agent::AntigravityRefresh {
+                            status: "unavailable",
+                            new_count: 0,
+                            applied: false,
+                            error: Some(format!("Unknown Antigravity refresh mode: {mode}")),
+                            target_thread_id: None,
+                        },
+                    };
+                    BackgroundOperationOutput::Completed(
+                        DaemonMessage::AgentAntigravityThreadRefreshed {
+                            request_id,
+                            thread_id,
+                            status: outcome.status.to_string(),
+                            new_count: outcome.new_count,
+                            applied: outcome.applied,
+                            error: outcome.error,
+                            target_thread_id: outcome.target_thread_id,
+                        },
+                    )
+                },
+            );
         }
 
         ClientMessage::AgentRealtimeClientSecret { args_json } => {

@@ -57,7 +57,7 @@ fn session_summary(value: &serde_json::Value) -> Option<AntigravitySessionSummar
     })
 }
 
-fn replay_entries(
+pub(super) fn replay_entries(
     session_id: &str,
     updates: &[serde_json::Value],
     updated_at: u64,

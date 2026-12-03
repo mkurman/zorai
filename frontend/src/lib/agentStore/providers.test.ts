@@ -199,6 +199,8 @@ describe("frontend MiniMax provider catalog", () => {
 
       expect(provider?.supportsModelFetch).toBe(true);
       expect(provider?.models.map((model) => model.id)).toEqual([
+        "MiniMax-M4",
+        "MiniMax-M3.1-Flash",
         "MiniMax-M3",
         "MiniMax-M2.7",
         "MiniMax-M2.7-highspeed",

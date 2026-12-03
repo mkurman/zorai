@@ -132,9 +132,9 @@ export function ThreadActivityRow({
         aria-expanded={expanded}
         onClick={() => setExpanded((value) => !value)}
       >
-        <span aria-hidden="true" className={expanded ? "acp-tool-row__caret zorai-motion-caret is-open" : "acp-tool-row__caret zorai-motion-caret"}>▶</span>
-        <span>{title}</span>
+        <span className="zorai-thread-activity__title">{title}</span>
         <time>{formatActivityTime(createdAt)}</time>
+        <span aria-hidden="true" className={expanded ? "acp-tool-row__caret zorai-motion-caret is-open" : "acp-tool-row__caret zorai-motion-caret"}>▶</span>
       </button>
 
       {activity.kind === "operation" && operations.length > 0 ? (

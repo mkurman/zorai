@@ -28,3 +28,13 @@ test("lets the daemon's plugin command list reach the waiting / menu instead of 
     const { isAgentQueryResponseType } = require("./agent-query-runtime.cjs");
     assert.equal(isAgentQueryResponseType("plugin-commands-result"), true);
 });
+
+test("AI rewrite replies are accepted, so writing-assistant rewrites resolve instead of timing out", () => {
+    const { isAgentQueryResponseType } = require("./agent-query-runtime.cjs");
+    assert.equal(isAgentQueryResponseType("text-rewritten"), true);
+});
+
+test("Antigravity refresh replies are accepted, so the thread refresh resolves instead of timing out", () => {
+    const { isAgentQueryResponseType } = require("./agent-query-runtime.cjs");
+    assert.equal(isAgentQueryResponseType("antigravity-thread-refreshed"), true);
+});

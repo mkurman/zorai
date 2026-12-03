@@ -33,8 +33,7 @@ import { ThreadGatewayControl } from "./ThreadGatewayControl";
 import { ThreadOperationsControl } from "./ThreadOperationsControl";
 import { ZoraiBrandMark } from "../../shell/ZoraiIcons";
 import { ThreadParticipantsDrawer } from "./ThreadParticipantsDrawer";
-import { buildThreadAgentOptions } from "./threadHandoffModel";
-import { BUILTIN_WORKSPACE_PERSONAS } from "../workspaces/workspaceActorPicker";
+import { buildThreadAgentOptions, builtinThreadAgentOptions } from "./threadHandoffModel";
 import { useThreadSpeech } from "./useThreadSpeech";
 import {
   NativeThreadMessageBubble,
@@ -70,6 +69,7 @@ import { messagesFromRewindPoint, rewindIsUndoable, useThreadRewindStore } from 
 import { loadCheckpointPlan, restoreCheckpoint, toMillis } from "./threadCheckpoint";
 import { pushToast } from "@/lib/toastStore";
 import { splitCandidateFor } from "./openThreadTarget";
+import { AntigravityRefreshNote, useAntigravityRefresh } from "./useAntigravityRefresh";
 
 export { ThreadsRail } from "./ThreadsRail";
 
@@ -129,6 +129,7 @@ export function ThreadsView({
     runtime.activeThread?.id,
   );
   const compactionStatus = useThreadCompaction(runtime.activeThread?.daemonThreadId ?? runtime.activeThread?.id);
+  const antigravityRefresh = useAntigravityRefresh(runtime.activeThread, runtime.isStreamingResponse, runtime);
   const liveThinking = runtime.isStreamingResponse && !retryStatus && !compactionStatus
     ? liveModelThinking(runtime.messages)
     : null;
@@ -362,12 +363,7 @@ export function ThreadsView({
   const activeHandoffAgentId = activeThread.threadHandoffState?.activeAgentId
     ?? activeThread.agent_name;
   const agentOptions = buildThreadAgentOptions(
-    [
-      { id: "swarog", name: agentDisplayName("Svarog") },
-      { id: "rarog", name: agentDisplayName("Rarog") },
-      { id: "leszy", name: "Leszy" },
-      ...BUILTIN_WORKSPACE_PERSONAS.map((persona) => ({ id: persona.id, name: persona.label })),
-    ],
+    builtinThreadAgentOptions(agentDisplayName),
     subAgents.filter((agent) => agent.enabled).map((agent) => ({ id: agent.id, name: agent.name })),
     activeHandoffAgentId,
   );
@@ -465,6 +461,7 @@ export function ThreadsView({
     },
     onFork: () => { if (latestMessageId) void runtime.forkThread(latestMessageId); },
     onExport: () => { if (latestMessageId) void runtime.exportThread(latestMessageId); },
+    onRefreshAntigravity: antigravityRefresh.refreshNow,
     onPanel: (panel) => useThreadPanelStore.getState().toggle(panel),
     onToggleContext: () => navigateZorai({ toggleContext: true }),
     onSplit: (direction) => handleZoraiAppCommand(direction === "right" ? "split-right" : "split-down"),
@@ -613,6 +610,7 @@ export function ThreadsView({
             <button type="button" onClick={undoRewind}>Undo rewind</button>
           </div>
         ) : null}
+        <AntigravityRefreshNote note={antigravityRefresh.note} onDismiss={antigravityRefresh.dismiss} onOpenCopy={antigravityRefresh.openCopy} onReplace={antigravityRefresh.replace} />
         {retryStatus ? (
           <ThreadRetryStatusBanner
             status={retryStatus}
@@ -712,7 +710,7 @@ function ThreadHeader({
   useEffect(() => {
     if (!moreOpen) return;
     const onPointerDown = (event: globalThis.PointerEvent) => {
-      if (moreRef.current?.contains(event.target as Node) || (event.target instanceof Element && event.target.closest(".zorai-thread-side-panel"))) return;
+      if (moreRef.current?.contains(event.target as Node) || (event.target instanceof Element && event.target.closest(".zorai-thread-side-panel, .zorai-code-dialog-backdrop"))) return;
       setMoreOpen(false);
     };
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
@@ -804,7 +802,10 @@ function ThreadHeader({
               title="More thread tools (Handoff, Gateway, Operations)"
               aria-label="More thread tools"
               aria-expanded={moreOpen}
-              onClick={() => setMoreOpen((open) => !open)}
+              onClick={() => {
+                if (!moreOpen) useThreadPanelStore.getState().close();
+                setMoreOpen(!moreOpen);
+              }}
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <circle cx="5" cy="12" r="1.8" />

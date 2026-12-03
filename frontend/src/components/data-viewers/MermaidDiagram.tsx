@@ -7,6 +7,51 @@ import { standaloneSvg, svgViewBoxSize, svgWithIntrinsicSize } from "./mermaidSv
 
 type MermaidModule = typeof import("mermaid")["default"];
 
+function ToolIcon({ label, paths, onClick, disabled = false, active = false }: { label: string; paths: string[]; onClick: () => void; disabled?: boolean; active?: boolean }) {
+  return (
+    <button type="button" className={["zorai-mermaid__icon", active ? "is-active" : ""].filter(Boolean).join(" ")} title={label} aria-label={label} disabled={disabled} onClick={onClick}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">{paths.map((d) => <path key={d} d={d} />)}</svg>
+    </button>
+  );
+}
+
+function ExportMenu({ disabled, options }: { disabled: boolean; options: Array<{ label: string; onSelect: () => void }> }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!ref.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown, true);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+  return (
+    <div ref={ref} className="zorai-mermaid__export">
+      <button type="button" className={["zorai-mermaid__icon", "zorai-mermaid__icon--menu", open ? "is-active" : ""].filter(Boolean).join(" ")} title="Export diagram" aria-label="Export diagram" aria-haspopup="menu" aria-expanded={open} disabled={disabled} onClick={() => setOpen((value) => !value)}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11" /><path d="M7 10l5 5 5-5" /><path d="M5 20h14" /></svg>
+        <svg viewBox="0 0 24 24" className="zorai-mermaid__caret" aria-hidden="true"><path d="M7 10l5 5 5-5" /></svg>
+      </button>
+      {open ? (
+        <div className="zorai-mermaid__menu" role="menu">
+          {options.map((option) => (
+            <button key={option.label} type="button" role="menuitem" onClick={() => { setOpen(false); option.onSelect(); }}>
+              Export as {option.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 let mermaidPromise: Promise<MermaidModule> | null = null;
 
 function loadMermaid(): Promise<MermaidModule> {
@@ -86,6 +131,7 @@ export function MermaidDiagram({ source, fileName: namedFile }: { source: string
   const fileName = namedFile ?? timestampedFileName("diagram", exportTime);
   const { svg, error } = useMermaidSvg(source);
   const [zoom, setZoom] = useState(1);
+  const [copied, setCopied] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLDivElement | null>(null);
@@ -111,35 +157,32 @@ export function MermaidDiagram({ source, fileName: namedFile }: { source: string
   return (
     <div className="zorai-mermaid">
       <div className="zorai-mermaid__toolbar">
-        <button type="button" className="zorai-data-table__action" onClick={() => setZoom((value) => Math.max(0.25, value - 0.25))}>−</button>
-        <span>{Math.round(zoom * 100)}%</span>
-        <button type="button" className="zorai-data-table__action" onClick={() => setZoom((value) => Math.min(4, value + 0.25))}>+</button>
-        <button type="button" className="zorai-data-table__action" onClick={() => setZoom(1)}>Reset</button>
-        <button type="button" className="zorai-data-table__action" disabled={!svg} title="Scale the diagram to fit this view" onClick={fitToViewport}>Fit</button>
-        <button type="button" className="zorai-data-table__action" disabled={!svg} title="Open full screen with zoom and pan" onClick={() => setExpanded(true)}>Full screen</button>
+        <ToolIcon label="Zoom out" onClick={() => setZoom((value) => Math.max(0.25, value - 0.25))} paths={["M5 12h14"]} />
+        <span className="zorai-mermaid__zoom">{Math.round(zoom * 100)}%</span>
+        <ToolIcon label="Zoom in" onClick={() => setZoom((value) => Math.min(4, value + 0.25))} paths={["M12 5v14", "M5 12h14"]} />
+        <ToolIcon label="Reset zoom to 100%" onClick={() => setZoom(1)} paths={["M4 12a8 8 0 1 0 2.3-5.7", "M4 4v4h4"]} />
+        <ToolIcon label="Fit to view" disabled={!svg} onClick={fitToViewport} paths={["M9 4H4v5", "M15 4h5v5", "M9 20H4v-5", "M15 20h5v-5"]} />
+        <ToolIcon label="Open full screen with zoom and pan" disabled={!svg} onClick={() => setExpanded(true)} paths={["M4 9V4h5", "M20 9V4h-5", "M4 15v5h5", "M20 15v5h-5", "M4 4l6 6", "M20 4l-6 6", "M4 20l6-6", "M20 20l-6-6"]} />
         <span className="zorai-mermaid__spacer" />
-        <button
-          type="button"
-          className="zorai-data-table__action"
-          disabled={!svg}
-          onClick={() => svg && downloadBlob(new Blob([standaloneSvg(svg)], { type: "image/svg+xml" }), `${fileName}.svg`)}
-        >
-          SVG
-        </button>
-        <button type="button" className="zorai-data-table__action" disabled={!svg} onClick={() => svg && exportPng(svg, `${fileName}.png`)}>
-          PNG
-        </button>
-        <button
-          type="button"
-          className="zorai-data-table__action"
+        <ToolIcon
+          label={copied ? "Source copied" : "Copy source"}
+          active={copied}
           onClick={() => {
             const bridge = getBridge();
             if (bridge?.writeClipboardText) void bridge.writeClipboardText(source);
             else void navigator.clipboard?.writeText(source);
+            setCopied(true);
+            window.setTimeout(() => setCopied(false), 1500);
           }}
-        >
-          Copy source
-        </button>
+          paths={copied ? ["M5 12.5l4.5 4.5L19 7.5"] : ["M9 9h10v11H9z", "M15 9V5H5v11h4"]}
+        />
+        <ExportMenu
+          disabled={!svg}
+          options={[
+            { label: "SVG", onSelect: () => svg && downloadBlob(new Blob([standaloneSvg(svg)], { type: "image/svg+xml" }), `${fileName}.svg`) },
+            { label: "PNG", onSelect: () => svg && exportPng(svg, `${fileName}.png`) },
+          ]}
+        />
       </div>
       {error ? <div className="zorai-mermaid__error">Diagram error: {error}</div> : null}
       <div

@@ -241,6 +241,8 @@ const KIMI_CODING_MODELS: ModelDefinition[] = [
 ];
 
 const MINIMAX_MODELS: ModelDefinition[] = [
+  { id: "MiniMax-M4", name: "MiniMax M4", contextWindow: 1_000_000, modalities: M_TI },
+  { id: "MiniMax-M3.1-Flash", name: "MiniMax M3.1 Flash", contextWindow: 1_000_000, modalities: M_TI },
   { id: "MiniMax-M3", name: "MiniMax M3", contextWindow: 1_000_000 },
   { id: "MiniMax-M2.7", name: "MiniMax M2.7", contextWindow: 205_000 },
   { id: "MiniMax-M2.7-highspeed", name: "MiniMax M2.7 Highspeed", contextWindow: 204_800 },

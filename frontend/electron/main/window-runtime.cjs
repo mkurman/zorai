@@ -31,6 +31,10 @@ function contextMenuRequest(params) {
         canCut: Boolean(params.editFlags?.canCut),
         canCopy: Boolean(params.editFlags?.canCopy),
         canPaste: Boolean(params.editFlags?.canPaste),
+        misspelledWord: params.isEditable && typeof params.misspelledWord === 'string' ? params.misspelledWord : '',
+        dictionarySuggestions: params.isEditable && Array.isArray(params.dictionarySuggestions)
+            ? params.dictionarySuggestions.filter((word) => typeof word === 'string' && word).slice(0, 6)
+            : [],
     };
 }
 
@@ -179,6 +183,13 @@ function createWindowRuntime(options) {
         if (action === 'copyLink' && typeof payload === 'string') {
             clipboard.writeText(payload);
             return true;
+        }
+        if (action === 'replaceMisspelling' && typeof payload === 'string' && payload) {
+            webContents.replaceMisspelling(payload);
+            return true;
+        }
+        if (action === 'addToDictionary' && typeof payload === 'string' && payload) {
+            return webContents.session.addWordToSpellCheckerDictionary(payload);
         }
         if (action === 'screenshot' && window) {
             void takeScreenshot(window);

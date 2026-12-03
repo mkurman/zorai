@@ -1939,6 +1939,109 @@ fn daemon_message_agent_openai_codex_auth_logout_result_preserves_pre_change_wir
 }
 
 #[test]
+fn rewrite_text_messages_round_trip_with_request_id_for_reply_matching() {
+    let request = ClientMessage::AgentRewriteText {
+        request_id: "rw-1".to_string(),
+        text: "teh text".to_string(),
+        instruction: "fix".to_string(),
+        provider: Some("openrouter".to_string()),
+        model: Some("small-model".to_string()),
+        reasoning_effort: None,
+    };
+    let bytes = bincode::serialize(&request).unwrap();
+    match bincode::deserialize::<ClientMessage>(&bytes).unwrap() {
+        ClientMessage::AgentRewriteText {
+            request_id,
+            text,
+            instruction,
+            provider,
+            model,
+            reasoning_effort,
+        } => {
+            assert_eq!(request_id, "rw-1");
+            assert_eq!(text, "teh text");
+            assert_eq!(instruction, "fix");
+            assert_eq!(provider.as_deref(), Some("openrouter"));
+            assert_eq!(model.as_deref(), Some("small-model"));
+            assert_eq!(reasoning_effort, None);
+        }
+        other => panic!("unexpected variant: {:?}", other),
+    }
+
+    let reply = DaemonMessage::AgentTextRewritten {
+        request_id: "rw-1".to_string(),
+        text: String::new(),
+        error: Some("there is no text to rewrite".to_string()),
+    };
+    let bytes = bincode::serialize(&reply).unwrap();
+    match bincode::deserialize::<DaemonMessage>(&bytes).unwrap() {
+        DaemonMessage::AgentTextRewritten {
+            request_id,
+            text,
+            error,
+        } => {
+            assert_eq!(request_id, "rw-1");
+            assert!(text.is_empty());
+            assert_eq!(error.as_deref(), Some("there is no text to rewrite"));
+        }
+        other => panic!("unexpected variant: {:?}", other),
+    }
+}
+
+#[test]
+fn antigravity_thread_refresh_round_trips_so_replies_match_their_thread_and_request() {
+    let request = ClientMessage::AgentRefreshAntigravityThread {
+        request_id: "ag-1".to_string(),
+        thread_id: "thread_ag".to_string(),
+        mode: "replace".to_string(),
+    };
+    let bytes = bincode::serialize(&request).unwrap();
+    match bincode::deserialize::<ClientMessage>(&bytes).unwrap() {
+        ClientMessage::AgentRefreshAntigravityThread {
+            request_id,
+            thread_id,
+            mode,
+        } => {
+            assert_eq!(request_id, "ag-1");
+            assert_eq!(thread_id, "thread_ag");
+            assert_eq!(mode, "replace");
+        }
+        other => panic!("unexpected variant: {:?}", other),
+    }
+
+    let reply = DaemonMessage::AgentAntigravityThreadRefreshed {
+        request_id: "ag-1".to_string(),
+        thread_id: "thread_ag".to_string(),
+        status: "replaced".to_string(),
+        new_count: 3,
+        applied: true,
+        error: None,
+        target_thread_id: Some("fork-thread_ag-1".to_string()),
+    };
+    let bytes = bincode::serialize(&reply).unwrap();
+    match bincode::deserialize::<DaemonMessage>(&bytes).unwrap() {
+        DaemonMessage::AgentAntigravityThreadRefreshed {
+            request_id,
+            thread_id,
+            status,
+            new_count,
+            applied,
+            error,
+            target_thread_id,
+        } => {
+            assert_eq!(request_id, "ag-1");
+            assert_eq!(thread_id, "thread_ag");
+            assert_eq!(status, "replaced");
+            assert_eq!(new_count, 3);
+            assert!(applied);
+            assert_eq!(error, None);
+            assert_eq!(target_thread_id.as_deref(), Some("fork-thread_ag-1"));
+        }
+        other => panic!("unexpected variant: {:?}", other),
+    }
+}
+
+#[test]
 fn skill_discover_round_trip() {
     let expected_session_id = SessionId::new_v4();
     let msg = ClientMessage::SkillDiscover {

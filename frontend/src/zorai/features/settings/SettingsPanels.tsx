@@ -68,6 +68,9 @@ import { applyRarogContextWindow } from "../threads/threadRuntimeActions";
 import { canonicalThreadAgentId } from "../threads/threadFilterModel";
 import { embeddingSettingsPatchForModelSelection } from "./embeddingSettings";
 import { InterfacePanel } from "./InterfacePanel";
+import { WritingAssistantPanel } from "./WritingAssistantPanel";
+import { ProviderTestBadge, providerTestSummary, type ProviderTestOutcome } from "./ProviderTestBadge";
+import { pushToast } from "@/lib/toastStore";
 import { duckDuckGoSafeSearchOptions, searchProviderOptions } from "./searchProviders";
 import { MlflowPanel } from "./MlflowPanel";
 import { PreferredSkillsEditor } from "../skills/PreferredSkillsEditor";
@@ -186,6 +189,7 @@ const SETTINGS_TAB_PANELS: Record<ZoraiSettingsTabId, () => ReactNode> = {
   mlflow: MlflowPanel,
   storage: StoragePanel,
   plugins: PluginsPanel,
+  writing: WritingAssistantPanel,
   interface: InterfacePanel,
   shortcuts: ShortcutsPanel,
   migration: MigrationTab,
@@ -421,20 +425,17 @@ function AuthPanel() {
     void refreshAuth();
   }, [refreshAuth]);
 
-  const runTest = async (providerId: string, baseUrl: string, authSource: string) => {
+  const runTest = async (providerId: string, providerName: string, baseUrl: string, authSource: string) => {
     setValidationResult((items) => markProviderValidationTesting(items, providerId));
+    let outcome: ProviderTestOutcome;
     try {
-      const result = await validateProvider(providerId, baseUrl, "", authSource);
-      setValidationResult((items) => ({
-        ...items,
-        [providerId]: providerValidationStatusFromResult(result),
-      }));
+      const status = providerValidationStatusFromResult(await validateProvider(providerId, baseUrl, "", authSource));
+      outcome = { state: status.state === "success" ? "success" : "error", message: status.message };
     } catch (error) {
-      setValidationResult((items) => ({
-        ...items,
-        [providerId]: { state: "error", message: formatProviderValidationError(error) },
-      }));
+      outcome = { state: "error", message: formatProviderValidationError(error) };
     }
+    setValidationResult((items) => ({ ...items, [providerId]: outcome }));
+    pushToast(providerTestSummary(providerName, outcome), outcome.state === "success" ? "success" : "error");
   };
 
   return (
@@ -479,7 +480,7 @@ function AuthPanel() {
                   <span role="cell"><SubAgentSpawnSwitch providerId={state.provider_id} providerName={state.provider_name || state.provider_id} /></span>
                   <span role="cell" className="zorai-subagent-table__actions zorai-provider-table__actions">
                     {providerValidation && providerValidation.state !== "testing" ? (
-                      <span className={`zorai-auth-row__result zorai-auth-row__result--${providerValidation.state}`} title={providerValidation.message}>{providerValidation.state === "success" ? "Test passed" : providerValidation.message}</span>
+                      <ProviderTestBadge name={state.provider_name || state.provider_id} outcome={{ state: providerValidation.state === "success" ? "success" : "error", message: providerValidation.message }} />
                     ) : null}
                     {usesCursorSubscription && !state.authenticated ? (
                       <button type="button" className="zorai-ghost-button" onClick={() => void loginProvider(state.provider_id, "", state.base_url)}>Subscription</button>
@@ -490,7 +491,7 @@ function AuthPanel() {
                         setLoginKey("");
                       }}>{state.authenticated ? "Replace key" : "Add key"}</button>
                     )}
-                    <button type="button" className="zorai-ghost-button" disabled={isTestingProvider} onClick={() => void runTest(state.provider_id, state.base_url, state.auth_source)}>{getProviderValidationButtonLabel(validationResult, state.provider_id)}</button>
+                    <button type="button" className="zorai-ghost-button" disabled={isTestingProvider} onClick={() => void runTest(state.provider_id, state.provider_name || state.provider_id, state.base_url, state.auth_source)}>{getProviderValidationButtonLabel(validationResult, state.provider_id)}</button>
                     {state.authenticated ? <button type="button" className="zorai-ghost-button zorai-auth-row__logout" onClick={() => void logoutProvider(state.provider_id)}>Logout</button> : null}
                   </span>
                   {editingKey ? (

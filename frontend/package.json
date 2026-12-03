@@ -82,9 +82,13 @@
     "directories": {
       "output": "release"
     },
+    "asarUnpack": [
+      "electron/main/writing-assistant/paste-helper.py"
+    ],
     "files": [
       "dist/**/*",
       "electron/**/*",
+      "browser-extension/**/*",
       "assets/icon.png",
       "assets/icon.ico"
     ],

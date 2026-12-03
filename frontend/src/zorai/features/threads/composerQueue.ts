@@ -195,11 +195,13 @@ export function readPromptQueueResponse(raw: unknown): {
   threadId: string | null;
   prompts: QueuedComposerMessage[];
   error?: string;
+  notFound: boolean;
 } {
   const data = raw && typeof raw === "object" ? raw as Record<string, unknown> : {};
   return {
     threadId: typeof data.thread_id === "string" ? data.thread_id : null,
     prompts: queuedPromptsFromDaemon(data.prompts),
     error: typeof data.error === "string" ? data.error : undefined,
+    notFound: data.not_found === true,
   };
 }

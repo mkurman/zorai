@@ -48,6 +48,16 @@ export function buildContextMenuEntries(request: ZoraiContextMenuRequest, editor
       if (available.length > 0) entries.push(...available.map(editorEntry), { kind: "separator" });
     }
   }
+  if (request.isEditable && request.misspelledWord) {
+    const suggestions = request.dictionarySuggestions ?? [];
+    entries.push(
+      ...(suggestions.length > 0
+        ? suggestions.map((word): ContextMenuEntry => ({ kind: "item", action: "replaceMisspelling", label: word, enabled: true, payload: word }))
+        : [{ kind: "item", action: "replaceMisspelling", label: "No Suggestions", enabled: false } as ContextMenuEntry]),
+      { kind: "item", action: "addToDictionary", label: `Add “${request.misspelledWord}” to Dictionary`, enabled: true, payload: request.misspelledWord },
+      { kind: "separator" },
+    );
+  }
   if (request.linkURL) {
     entries.push(
       { kind: "item", action: "openLink", label: "Open Link", enabled: true, payload: request.linkURL },

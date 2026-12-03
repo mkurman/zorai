@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { TINT_COLORS, localTintsToUpload, resetDaemonColorsAvailabilityForTest, syncTintsWithDaemon, threadTint, threadTintKey, tintColor, tintMenuItem, tintStyle, tintsFromDaemon, useTintStore } from "./tintStore";
+import { TINT_COLORS, localTintsToUpload, sameTints, resetDaemonColorsAvailabilityForTest, syncTintsWithDaemon, threadTint, threadTintKey, tintColor, tintMenuItem, tintStyle, tintsFromDaemon, useTintStore } from "./tintStore";
 
 describe("tints", () => {
   beforeEach(() => useTintStore.setState({ threads: {}, roots: {} }));
@@ -87,5 +87,19 @@ describe("daemon without colour storage", () => {
     expect(useTintStore.getState().threads.t1).toBe("red");
     delete (globalThis as { window?: unknown }).window;
     resetDaemonColorsAvailabilityForTest();
+  });
+});
+
+describe("daemon tint sync on window focus", () => {
+  it("leaves the store untouched when the daemon reports the same tints, so tabs do not re-render", () => {
+    useTintStore.setState({ threads: { a: "red" }, roots: {}, daemonSynced: true } as never);
+    const before = useTintStore.getState().threads;
+    let notified = 0;
+    const unsubscribe = useTintStore.subscribe(() => { notified += 1; });
+    useTintStore.getState().applyDaemonColors({ thread: { a: "red" }, root: {} } as never);
+    unsubscribe();
+    expect(notified).toBe(0);
+    expect(useTintStore.getState().threads).toBe(before);
+    expect(sameTints({ a: "red" }, { a: "orange" } as never)).toBe(false);
   });
 });

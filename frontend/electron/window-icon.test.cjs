@@ -138,7 +138,17 @@ test("the right-click request only offers to open web links, so file: or javascr
     assert.equal(contextMenuRequest({ ...base, linkURL: "https://zorai.dev" }).linkURL, "https://zorai.dev");
     assert.equal(contextMenuRequest({ ...base, linkURL: "javascript:alert(1)" }).linkURL, "");
     assert.equal(contextMenuRequest({ ...base, linkURL: "file:///etc/passwd" }).linkURL, "");
-    assert.deepEqual(contextMenuRequest({ ...base, linkURL: "" }), { x: 4, y: 8, linkURL: "", isEditable: false, canCut: false, canCopy: true, canPaste: false });
+    assert.deepEqual(contextMenuRequest({ ...base, linkURL: "" }), { x: 4, y: 8, linkURL: "", isEditable: false, canCut: false, canCopy: true, canPaste: false, misspelledWord: "", dictionarySuggestions: [] });
+});
+
+test("spelling suggestions only reach the menu for editable text, capped so the menu stays short", () => {
+    const base = { x: 4, y: 8, linkURL: "", editFlags: {}, misspelledWord: "necessairy", dictionarySuggestions: ["necessary", "necessarily", "necessity", "a", "b", "c", "d", ""] };
+    const editable = contextMenuRequest({ ...base, isEditable: true });
+    assert.equal(editable.misspelledWord, "necessairy");
+    assert.deepEqual(editable.dictionarySuggestions, ["necessary", "necessarily", "necessity", "a", "b", "c"]);
+    const readOnly = contextMenuRequest({ ...base, isEditable: false });
+    assert.equal(readOnly.misspelledWord, "");
+    assert.deepEqual(readOnly.dictionarySuggestions, []);
 });
 
 test("screenshots play the desktop's own capture sound, falling back to the sound files", () => {

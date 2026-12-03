@@ -374,6 +374,18 @@ pub const KIMI_CODING_MODELS: &[ModelDefinition] = &[
 
 pub const MINIMAX_MODELS: &[ModelDefinition] = &[
     ModelDefinition {
+        id: "MiniMax-M4",
+        name: "MiniMax M4",
+        context_window: 1_000_000,
+        modalities: TEXT_IMAGE,
+    },
+    ModelDefinition {
+        id: "MiniMax-M3.1-Flash",
+        name: "MiniMax M3.1 Flash",
+        context_window: 1_000_000,
+        modalities: TEXT_IMAGE,
+    },
+    ModelDefinition {
         id: "MiniMax-M3",
         name: "MiniMax M3",
         context_window: 1_000_000,
