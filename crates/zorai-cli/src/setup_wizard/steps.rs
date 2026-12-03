@@ -1,13 +1,14 @@
 use super::flow::set_config_item;
 use super::*;
 
-const WEB_SEARCH_CHOICES: [(&str, &str); 7] = [
+const WEB_SEARCH_CHOICES: [(&str, &str); 8] = [
     ("Firecrawl", "firecrawl_api_key"),
     ("DuckDuckGo", "duckduckgo"),
     ("Keenable", "keenable_api_key"),
     ("You.com", "youcom_api_key"),
     ("Exa", "exa_api_key"),
     ("Tavily", "tavily_api_key"),
+    ("SpecStream", "specstream_api_key"),
     ("Skip", ""),
 ];
 
@@ -18,6 +19,7 @@ pub(super) fn web_search_provider_for_key(key_name: &str) -> Option<&'static str
         "tavily_api_key" => Some("tavily"),
         "keenable_api_key" => Some("keenable"),
         "youcom_api_key" => Some("youcom"),
+        "specstream_api_key" => Some("specstream"),
         _ => None,
     }
 }
@@ -38,6 +40,7 @@ pub(super) fn web_search_api_key_prompt_for_choice(choice: &str) -> Option<&'sta
         "firecrawl_api_key" => Some("Enter Firecrawl API key"),
         "exa_api_key" => Some("Enter Exa API key"),
         "tavily_api_key" => Some("Enter Tavily API key"),
+        "specstream_api_key" => Some("Enter SpecStream API key"),
         "keenable_api_key" => {
             Some("Enter Keenable API key (optional, leave empty for the free public endpoint)")
         }
@@ -59,6 +62,8 @@ pub(super) async fn configure_web_search(
         Some("Exa")
     } else if read_config_key("tavily_api_key").await.is_some() {
         Some("Tavily")
+    } else if read_config_key("specstream_api_key").await.is_some() {
+        Some("SpecStream")
     } else if read_config_key("keenable_api_key").await.is_some() {
         Some("Keenable")
     } else if read_config_key("youcom_api_key").await.is_some() {
