@@ -30,6 +30,59 @@ pub(crate) fn is_app_only_session(session_id: &str) -> bool {
     !cli_session_exists(session_id) && app_transcript_path(session_id).is_some()
 }
 
+fn app_session_listing(id: &str, title: &str, uris: &str, modified: &str) -> serde_json::Value {
+    let cwd = serde_json::from_str::<Vec<String>>(uris)
+        .ok()
+        .and_then(|uris| uris.into_iter().next())
+        .map(|uri| uri.strip_prefix("file://").unwrap_or(&uri).to_string())
+        .unwrap_or_default();
+    let updated_at = chrono::DateTime::parse_from_str(modified, "%Y-%m-%d %H:%M:%S%.f%:z")
+        .map(|time| time.timestamp_millis().max(0) as u64)
+        .unwrap_or(0);
+    serde_json::json!({ "sessionId": id, "title": title, "cwd": cwd, "updatedAt": updated_at })
+}
+
+pub(crate) fn app_session_listings() -> Vec<serde_json::Value> {
+    let Some(path) =
+        gemini_dir().map(|dir| dir.join("antigravity").join("conversation_summaries.db"))
+    else {
+        return Vec::new();
+    };
+    let flags =
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX;
+    let Ok(connection) = rusqlite::Connection::open_with_flags(path, flags) else {
+        return Vec::new();
+    };
+    let rows = connection
+        .prepare(
+            "SELECT conversation_id, title, workspace_uris, CAST(last_modified_time AS TEXT) FROM conversation_summaries \
+             WHERE source != 'CORTEX_TRAJECTORY_SOURCE_CLI' AND nesting_depth = 0 AND killed = 0",
+        )
+        .and_then(|mut statement| {
+            statement
+                .query_map([], |row| {
+                    Ok((
+                        row.get::<_, String>(0)?,
+                        row.get::<_, String>(1)?,
+                        row.get::<_, String>(2)?,
+                        row.get::<_, String>(3)?,
+                    ))
+                })?
+                .collect::<rusqlite::Result<Vec<_>>>()
+        });
+    match rows {
+        Ok(rows) => rows
+            .into_iter()
+            .filter(|(id, ..)| app_transcript_path(id).is_some())
+            .map(|(id, title, uris, modified)| app_session_listing(&id, &title, &uris, &modified))
+            .collect(),
+        Err(error) => {
+            tracing::warn!(%error, "could not read Antigravity app conversations");
+            Vec::new()
+        }
+    }
+}
+
 fn user_request(content: &str) -> String {
     match (
         content.find("<USER_REQUEST>"),
@@ -171,6 +224,20 @@ pub(crate) fn transcript_entries(session_id: &str, transcript: &str) -> Vec<Impo
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn app_conversations_list_with_their_workspace_and_modified_time() {
+        let listing = app_session_listing(
+            "c1",
+            "Grpo Agent Environment Review",
+            r#"["file:///mnt/e/gitlab/ai/grpo-llm-evaluator","file:///tmp"]"#,
+            "2026-11-23 09:35:30.404551476+00:00",
+        );
+        assert_eq!(listing["sessionId"], "c1");
+        assert_eq!(listing["title"], "Grpo Agent Environment Review");
+        assert_eq!(listing["cwd"], "/mnt/e/gitlab/ai/grpo-llm-evaluator");
+        assert_eq!(listing["updatedAt"], 1_795_426_530_404u64);
+    }
 
     #[test]
     fn app_transcripts_become_turns_with_tool_outputs_paired_in_order() {

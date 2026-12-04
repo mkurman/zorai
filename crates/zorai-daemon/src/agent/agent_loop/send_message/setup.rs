@@ -1065,17 +1065,7 @@ impl<'a> SendMessageRunner<'a> {
                         }
                     }
                 }
-                Ok(None) => {
-                    if preferred_session_id.is_none() {
-                        preferred_session_id = engine
-                            .session_manager
-                            .list()
-                            .await
-                            .into_iter()
-                            .find(|session| session.workspace_id.is_some())
-                            .map(|session| session.id);
-                    }
-                }
+                Ok(None) => {}
                 Err(error) => tracing::warn!(
                     thread_id = %tid,
                     task_id = %task.id,

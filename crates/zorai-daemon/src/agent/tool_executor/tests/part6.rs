@@ -8084,7 +8084,7 @@ async fn update_browser_profile_health_does_not_emit_repair_notice_for_healthy()
 async fn python_execute_asks_for_approval_at_highest_security_level() {
     let root = tempdir().expect("tempdir should succeed");
     let manager = SessionManager::new_test(root.path()).await;
-    manager
+    let (user_session, _) = manager
         .spawn(Some("/bin/sh".to_string()), None, None, None, 80, 24)
         .await
         .expect("spawn test session");
@@ -8126,4 +8126,11 @@ async fn python_execute_asks_for_approval_at_highest_security_level() {
         result.content
     );
     assert!(!marker.exists(), "python code must not run before approval");
+    let leases = engine.agent_terminal_leases.lock().await;
+    assert!(
+        leases.values().any(|lease| lease.owner_thread_id.as_deref()
+            == Some("thread-python-highest")
+            && lease.session_id != user_session),
+        "an agent without a terminal must get its own, never type into the user's open shell"
+    );
 }

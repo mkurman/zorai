@@ -147,9 +147,9 @@ export function ThreadsView({
   const latestAssistantMessageId = threadEnds.latestAssistantMessageId;
   const regenerateAssistantMessage = useCallback((messageId: string) => {
     const index = runtime.messages.findIndex((entry) => entry.id === messageId);
-    if (index <= 0) return;
+    if (index < 0) return;
     const previousUserMessage = runtime.messages
-      .slice(0, index)
+      .slice(0, index + 1)
       .reverse()
       .find((entry) => entry.role === "user" && entry.content.trim());
     if (!previousUserMessage) return;

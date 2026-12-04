@@ -14,8 +14,9 @@ export function wantsNativeContextMenu(target: Element | null, selectionText: st
   return Boolean(selectionText.trim()) || Boolean(target?.closest("a[href], input, textarea, [contenteditable=true], .monaco-editor"));
 }
 
-export function messageMenuItems({ isAssistant, streaming, pinned, canSpeak, hasText, hasSelection = false, onCopy, onCopyMarkdown, onQuote, onFork, onRegenerate, onSpeak, onTogglePin, onDelete }: {
+export function messageMenuItems({ isAssistant, isUser = false, streaming, pinned, canSpeak, hasText, hasSelection = false, onCopy, onCopyMarkdown, onQuote, onFork, onRegenerate, onSpeak, onTogglePin, onDelete }: {
   isAssistant: boolean;
+  isUser?: boolean;
   streaming: boolean;
   pinned: boolean;
   canSpeak: boolean;
@@ -37,6 +38,7 @@ export function messageMenuItems({ isAssistant, streaming, pinned, canSpeak, has
     { key: "fork", label: "Fork from Here", separatorBefore: true, disabled: streaming, onSelect: onFork },
   ];
   if (isAssistant) items.push({ key: "regenerate", label: "Regenerate Response", disabled: streaming, onSelect: onRegenerate });
+  if (isUser) items.push({ key: "resend", label: "Resend Message", disabled: streaming, onSelect: onRegenerate });
   if (canSpeak) items.push({ key: "speak", label: hasSelection ? "Read Selection Aloud" : "Read Aloud", disabled: !hasText, onSelect: onSpeak });
   items.push(
     { key: "pin", label: pinned ? "Unpin from Compaction" : "Pin for Compaction", separatorBefore: true, onSelect: onTogglePin },

@@ -163,3 +163,91 @@ pub(crate) fn normalize_task_runtime(value: Option<&str>) -> Result<String> {
         other => Err(anyhow::anyhow!("unsupported subagent runtime: {other}")),
     }
 }
+
+pub(crate) fn leased_session_for_thread<'a>(
+    leases: impl IntoIterator<Item = &'a crate::agent::terminal_leases::AgentTerminalLease>,
+    thread_id: &str,
+    live: &std::collections::HashSet<SessionId>,
+) -> Option<SessionId> {
+    leases
+        .into_iter()
+        .find(|lease| {
+            lease.owner_thread_id.as_deref() == Some(thread_id) && live.contains(&lease.session_id)
+        })
+        .map(|lease| lease.session_id)
+}
+
+pub(crate) async fn agent_owned_session(
+    agent: &AgentEngine,
+    session_manager: &Arc<SessionManager>,
+    event_tx: &broadcast::Sender<AgentEvent>,
+    thread_id: &str,
+) -> Result<SessionId> {
+    let sessions = session_manager.list().await;
+    let live = sessions.iter().map(|session| session.id).collect();
+    if let Some(session_id) = leased_session_for_thread(
+        agent.agent_terminal_leases.lock().await.values(),
+        thread_id,
+        &live,
+    ) {
+        return Ok(session_id);
+    }
+    let source = sessions
+        .iter()
+        .find(|session| session.workspace_id.is_some())
+        .map(|session| session.id);
+    let (session_id, workspace_id) = match source {
+        Some(source) => {
+            let lane = allocate_terminal_lane(
+                &serde_json::json!({}),
+                session_manager,
+                Some(source),
+                event_tx,
+                "Agent",
+            )
+            .await?;
+            (lane.session_id, Some(lane.workspace_id))
+        }
+        None => {
+            let cwd = sessions.first().and_then(|session| session.cwd.clone());
+            let (session_id, _) = session_manager
+                .spawn(None, cwd, None, None, 120, 40)
+                .await?;
+            (session_id, None)
+        }
+    };
+    agent
+        .register_agent_terminal_lease(crate::agent::terminal_leases::AgentTerminalLease::new(
+            session_id,
+            workspace_id,
+            None,
+            Some(thread_id.to_string()),
+            crate::agent::task_prompt::now_millis(),
+        ))
+        .await;
+    Ok(session_id)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::agent::terminal_leases::AgentTerminalLease;
+
+    #[test]
+    fn an_agent_reuses_only_its_own_live_terminal_never_another_threads() {
+        let mine = SessionId::new_v4();
+        let closed = SessionId::new_v4();
+        let other = SessionId::new_v4();
+        let leases = [
+            AgentTerminalLease::new(closed, None, None, Some("goal:a".into()), 0),
+            AgentTerminalLease::new(other, None, None, Some("goal:b".into()), 0),
+            AgentTerminalLease::new(mine, None, None, Some("goal:a".into()), 0),
+        ];
+        let live = [mine, other].into_iter().collect();
+        assert_eq!(
+            leased_session_for_thread(&leases, "goal:a", &live),
+            Some(mine)
+        );
+        assert_eq!(leased_session_for_thread(&leases, "goal:c", &live), None);
+    }
+}

@@ -25,6 +25,15 @@ describe("message right-click menu", () => {
     expect(messageMenu({ isAssistant: false, canSpeak: false }).map((item) => item.key)).not.toContain("regenerate");
   });
 
+  it("lets the user resend their own message, but not while a reply is still streaming", () => {
+    const onRegenerate = vi.fn();
+    const resend = messageMenu({ isAssistant: false, isUser: true, onRegenerate }).find((item) => item.key === "resend");
+    resend?.onSelect?.();
+    expect(onRegenerate).toHaveBeenCalledOnce();
+    expect(messageMenu({ isAssistant: false, isUser: true, streaming: true }).find((item) => item.key === "resend")?.disabled).toBe(true);
+    expect(messageMenu().map((item) => item.key)).not.toContain("resend");
+  });
+
   it("does not fork or regenerate from a reply that is still streaming", () => {
     const items = messageMenu({ streaming: true });
     expect(items.find((item) => item.key === "fork")?.disabled).toBe(true);
