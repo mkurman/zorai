@@ -423,6 +423,7 @@ async fn gateway_subagent_turn_owns_thread_titles_it_and_auto_replies() {
         openrouter_provider_ignore: Vec::new(),
         openrouter_allow_fallbacks: None,
         huggingface_provider: None,
+        prompt_tier: None,
         created_at: 1,
     });
     let engine = AgentEngine::new_test(manager, config, &root).await;

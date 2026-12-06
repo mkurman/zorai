@@ -21,6 +21,7 @@ pub enum SubAgentEditorField {
     ReasoningEffort,
     ApiTransport,
     ClaudePermissionMode,
+    PromptTier,
     Role,
     SystemPrompt,
     Save,
@@ -28,7 +29,7 @@ pub enum SubAgentEditorField {
 }
 
 impl SubAgentEditorField {
-    pub const ALL: [SubAgentEditorField; 16] = [
+    pub const ALL: [SubAgentEditorField; 17] = [
         SubAgentEditorField::Name,
         SubAgentEditorField::Provider,
         SubAgentEditorField::Model,
@@ -41,12 +42,13 @@ impl SubAgentEditorField {
         SubAgentEditorField::ReasoningEffort,
         SubAgentEditorField::ApiTransport,
         SubAgentEditorField::ClaudePermissionMode,
+        SubAgentEditorField::PromptTier,
         SubAgentEditorField::Role,
         SubAgentEditorField::SystemPrompt,
         SubAgentEditorField::Save,
         SubAgentEditorField::Cancel,
     ];
-    const OPENROUTER: [SubAgentEditorField; 15] = [
+    const OPENROUTER: [SubAgentEditorField; 16] = [
         SubAgentEditorField::Name,
         SubAgentEditorField::Provider,
         SubAgentEditorField::Model,
@@ -58,12 +60,13 @@ impl SubAgentEditorField {
         SubAgentEditorField::ReasoningEffort,
         SubAgentEditorField::ApiTransport,
         SubAgentEditorField::ClaudePermissionMode,
+        SubAgentEditorField::PromptTier,
         SubAgentEditorField::Role,
         SubAgentEditorField::SystemPrompt,
         SubAgentEditorField::Save,
         SubAgentEditorField::Cancel,
     ];
-    const HUGGINGFACE: [SubAgentEditorField; 13] = [
+    const HUGGINGFACE: [SubAgentEditorField; 14] = [
         SubAgentEditorField::Name,
         SubAgentEditorField::Provider,
         SubAgentEditorField::Model,
@@ -73,12 +76,13 @@ impl SubAgentEditorField {
         SubAgentEditorField::ReasoningEffort,
         SubAgentEditorField::ApiTransport,
         SubAgentEditorField::ClaudePermissionMode,
+        SubAgentEditorField::PromptTier,
         SubAgentEditorField::Role,
         SubAgentEditorField::SystemPrompt,
         SubAgentEditorField::Save,
         SubAgentEditorField::Cancel,
     ];
-    const NON_OPENROUTER: [SubAgentEditorField; 12] = [
+    const NON_OPENROUTER: [SubAgentEditorField; 13] = [
         SubAgentEditorField::Name,
         SubAgentEditorField::Provider,
         SubAgentEditorField::Model,
@@ -87,6 +91,7 @@ impl SubAgentEditorField {
         SubAgentEditorField::ReasoningEffort,
         SubAgentEditorField::ApiTransport,
         SubAgentEditorField::ClaudePermissionMode,
+        SubAgentEditorField::PromptTier,
         SubAgentEditorField::Role,
         SubAgentEditorField::SystemPrompt,
         SubAgentEditorField::Save,
@@ -431,6 +436,7 @@ pub struct SubAgentEditorState {
     pub reasoning_effort: Option<String>,
     pub api_transport: Option<String>,
     pub claude_permission_mode: Option<String>,
+    pub prompt_tier: Option<String>,
     pub openrouter_provider_order: String,
     pub openrouter_provider_ignore: String,
     pub openrouter_allow_fallbacks: bool,
@@ -461,6 +467,7 @@ impl SubAgentEditorState {
             reasoning_effort: None,
             api_transport: None,
             claude_permission_mode: None,
+            prompt_tier: None,
             openrouter_provider_order: String::new(),
             openrouter_provider_ignore: String::new(),
             openrouter_allow_fallbacks: true,

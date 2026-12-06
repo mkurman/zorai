@@ -275,12 +275,12 @@ export const NativeThreadMessageBubble = memo(function NativeThreadMessageBubble
             </button>
           </>
         ) : null}
-        {isAssistant && (sharedActions || onRegenerate) && !message.isStreaming ? (
+        {(isAssistant || fromUser) && (sharedActions || onRegenerate) && !message.isStreaming ? (
           <button
             type="button"
             className={"zorai-ghost-button zorai-message-action" + overflowClass}
-            title="Regenerate response"
-            aria-label="Regenerate response"
+            title={fromUser ? "Resend message" : "Regenerate response"}
+            aria-label={fromUser ? "Resend message" : "Regenerate response"}
             onClick={() => {
               const actions = actionsRef?.current;
               if (actions) actions.regenerate(message.id);
@@ -363,6 +363,7 @@ export const NativeThreadMessageBubble = memo(function NativeThreadMessageBubble
           onClose={() => setMenu(null)}
           items={messageMenuItems({
             isAssistant,
+            isUser: fromUser,
             streaming: Boolean(message.isStreaming),
             pinned: Boolean(message.pinnedForCompaction),
             canSpeak: ttsEnabled && isAssistant,

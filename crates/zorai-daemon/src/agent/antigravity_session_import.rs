@@ -1,4 +1,6 @@
-use super::antigravity_transcript::{app_transcript_path, is_app_only_session, transcript_entries};
+use super::antigravity_transcript::{
+    app_session_listings, app_transcript_path, is_app_only_session, transcript_entries,
+};
 use super::claude_session_import::{ImportTally, ImportedSession};
 use super::claude_session_parse::{ImportEntry, ImportItem};
 use super::*;
@@ -55,6 +57,22 @@ fn session_summary(value: &serde_json::Value) -> Option<AntigravitySessionSummar
         project: text("cwd"),
         updated_at,
     })
+}
+
+async fn with_app_sessions(mut listed: Vec<serde_json::Value>) -> Vec<serde_json::Value> {
+    let app = tokio::task::spawn_blocking(app_session_listings)
+        .await
+        .unwrap_or_default();
+    for session in app {
+        let id = session.get("sessionId").and_then(|value| value.as_str());
+        if !listed
+            .iter()
+            .any(|known| known.get("sessionId").and_then(|value| value.as_str()) == id)
+        {
+            listed.push(session);
+        }
+    }
+    listed
 }
 
 pub(super) fn replay_entries(
@@ -158,6 +176,7 @@ pub(super) fn replay_entries(
 impl AgentEngine {
     pub(crate) async fn list_antigravity_sessions(&self) -> Result<serde_json::Value> {
         let (listed, _) = llm_client::antigravity_sessions(&[]).await?;
+        let listed = with_app_sessions(listed).await;
         let owned = self.zorai_owned_external_sessions().await;
         let mut sessions = Vec::new();
         for summary in listed.iter().filter_map(session_summary) {
@@ -197,6 +216,7 @@ impl AgentEngine {
             .cloned()
             .partition(|session_id| is_app_only_session(session_id));
         let (listed, replays) = llm_client::antigravity_sessions(&cli_ids).await?;
+        let listed = with_app_sessions(listed).await;
         let summaries: Vec<AntigravitySessionSummary> =
             listed.iter().filter_map(session_summary).collect();
         let mut sources: Vec<(String, Vec<ImportEntry>, bool)> = Vec::new();

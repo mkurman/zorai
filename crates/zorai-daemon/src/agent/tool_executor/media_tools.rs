@@ -1962,7 +1962,8 @@ async fn collect_completion_output(
             | CompletionChunk::Retry { .. }
             | CompletionChunk::ExternalToolCall { .. }
             | CompletionChunk::ExternalToolResult { .. }
-            | CompletionChunk::UpstreamStatus { .. } => {}
+            | CompletionChunk::UpstreamStatus { .. }
+            | CompletionChunk::UpstreamSession { .. } => {}
             CompletionChunk::Error { message } => return Err(anyhow::anyhow!(message)),
         }
     }

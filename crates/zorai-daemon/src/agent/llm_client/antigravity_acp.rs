@@ -7,6 +7,18 @@ use std::process::Stdio;
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 
 pub(super) const AGY_BINARY: &str = "agy";
+const AGY_CANCEL_GRACE: std::time::Duration = std::time::Duration::from_secs(30);
+
+fn antigravity_session_lock(session_id: &str) -> std::sync::Arc<tokio::sync::Mutex<()>> {
+    static LOCKS: std::sync::LazyLock<
+        std::sync::Mutex<std::collections::HashMap<String, std::sync::Arc<tokio::sync::Mutex<()>>>>,
+    > = std::sync::LazyLock::new(Default::default);
+    let mut locks = LOCKS
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    locks.retain(|_, lock| std::sync::Arc::strong_count(lock) > 1);
+    locks.entry(session_id.to_string()).or_default().clone()
+}
 
 pub(crate) fn antigravity_cli_available() -> bool {
     which::which(AGY_BINARY).is_ok()
@@ -130,28 +142,56 @@ impl AcpConnection<'_> {
     ) -> Result<serde_json::Value> {
         self.next_id += 1;
         let id = self.next_id;
+        let session_id = params.get("sessionId").cloned();
         self.write(
             &serde_json::json!({ "jsonrpc": "2.0", "id": id, "method": method, "params": params }),
         )
         .await?;
         let mut running_tools = std::collections::HashSet::new();
+        let mut cancel_sent = false;
         loop {
-            let next_line = if running_tools.is_empty() {
-                self.lines.next_line().await?
+            let limit = if cancel_sent {
+                Some(AGY_CANCEL_GRACE)
+            } else if running_tools.is_empty() {
+                None
             } else {
-                match tokio::time::timeout(LOCAL_CLI_TOOL_KEEPALIVE, self.lines.next_line()).await {
-                    Ok(line) => line?,
-                    Err(_) => {
-                        let _ = self
-                            .tx
-                            .send(Ok(CompletionChunk::UpstreamStatus {
-                                context_tokens: None,
-                                context_window: None,
-                                limits: Vec::new(),
-                            }))
-                            .await;
-                        continue;
+                Some(LOCAL_CLI_TOOL_KEEPALIVE)
+            };
+            let tx = self.tx;
+            let read = async {
+                match limit {
+                    Some(limit) => tokio::time::timeout(limit, self.lines.next_line())
+                        .await
+                        .ok(),
+                    None => Some(self.lines.next_line().await),
+                }
+            };
+            let read = tokio::select! {
+                read = read => read,
+                _ = tx.closed(), if stream && !cancel_sent => {
+                    cancel_sent = true;
+                    if let Some(session_id) = session_id.as_ref() {
+                        self.write(&serde_json::json!({ "jsonrpc": "2.0", "method": "session/cancel", "params": { "sessionId": session_id } })).await?;
                     }
+                    continue;
+                }
+            };
+            let next_line = match read {
+                Some(line) => line?,
+                None if cancel_sent => anyhow::bail!(
+                    "Antigravity did not stop {method} within {}s of being cancelled",
+                    AGY_CANCEL_GRACE.as_secs()
+                ),
+                None => {
+                    let _ = self
+                        .tx
+                        .send(Ok(CompletionChunk::UpstreamStatus {
+                            context_tokens: None,
+                            context_window: None,
+                            limits: Vec::new(),
+                        }))
+                        .await;
+                    continue;
                 }
             };
             let Some(line) = next_line else {
@@ -287,6 +327,13 @@ pub(crate) async fn run_antigravity_acp(
         anyhow::bail!("antigravity acp requires a user message");
     }
     let cwd = acp_working_dir(working_dir);
+    let _session_guard = match upstream_thread_id
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+    {
+        Some(session_id) => Some(antigravity_session_lock(session_id).lock_owned().await),
+        None => None,
+    };
 
     let mut command = tokio::process::Command::new(&binary);
     command.arg("acp");
@@ -354,6 +401,13 @@ pub(crate) async fn run_antigravity_acp(
                 .ok_or_else(|| anyhow::anyhow!("Antigravity session/new returned no sessionId"))?
                 .to_string(),
         };
+        if upstream_thread_id.map(str::trim) != Some(session_id.as_str()) {
+            let _ = tx
+                .send(Ok(CompletionChunk::UpstreamSession {
+                    upstream_thread_id: session_id.clone(),
+                }))
+                .await;
+        }
         if !config.model.trim().is_empty() {
             connection.request("session/set_model", serde_json::json!({ "sessionId": session_id, "modelId": config.model.trim() }), false, &mut ignored).await?;
         }
@@ -417,4 +471,73 @@ pub(crate) async fn run_antigravity_acp(
         }))
         .await;
     Ok(())
+}
+
+#[cfg(test)]
+mod cancel_tests {
+    use super::*;
+
+    fn fake_agy(
+        script: &str,
+    ) -> (
+        tokio::process::Child,
+        tokio::process::ChildStdin,
+        tokio::io::Lines<BufReader<tokio::process::ChildStdout>>,
+    ) {
+        let mut child = tokio::process::Command::new("sh")
+            .arg("-c")
+            .arg(script)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .kill_on_drop(true)
+            .spawn()
+            .expect("spawn fake agy");
+        let stdin = child.stdin.take().expect("stdin");
+        let lines = BufReader::new(child.stdout.take().expect("stdout")).lines();
+        (child, stdin, lines)
+    }
+
+    #[tokio::test]
+    async fn interrupted_turn_tells_agy_to_cancel_so_it_does_not_keep_running_the_old_turn() {
+        let (_child, stdin, lines) = fake_agy(
+            r#"read prompt; read cancel; case "$cancel" in *session/cancel*s1*) echo '{"jsonrpc":"2.0","id":1,"result":{"stopReason":"cancelled"}}';; esac; sleep 30"#,
+        );
+        let (tx, rx) = mpsc::channel(4);
+        drop(rx);
+        let mut connection = AcpConnection {
+            stdin,
+            lines,
+            next_id: 0,
+            policy: AcpPermissionPolicy::RejectAll,
+            tx: &tx,
+            recorded: None,
+        };
+        let mut content = String::new();
+        let result = tokio::time::timeout(
+            std::time::Duration::from_secs(10),
+            connection.request(
+                "session/prompt",
+                serde_json::json!({ "sessionId": "s1", "prompt": [] }),
+                true,
+                &mut content,
+            ),
+        )
+        .await
+        .expect("agy was never told to cancel, so the old turn would keep running")
+        .expect("cancelled turn should end cleanly");
+        assert_eq!(result["stopReason"], "cancelled");
+    }
+
+    #[tokio::test]
+    async fn next_turn_on_the_same_session_waits_until_the_interrupted_turn_has_stopped() {
+        let first = antigravity_session_lock("s-wait").lock_owned().await;
+        let second = antigravity_session_lock("s-wait");
+        assert!(
+            second.try_lock().is_err(),
+            "a new turn must not load the session while the old agy process still owns it"
+        );
+        assert!(antigravity_session_lock("s-other").try_lock().is_ok());
+        drop(first);
+        assert!(second.try_lock().is_ok());
+    }
 }

@@ -199,6 +199,7 @@ impl Default for AgentConfig {
     fn default() -> Self {
         Self {
             generation_settings: None,
+            prompt_tier: None,
             enabled: false,
             provider: default_provider(),
             base_url: String::new(),
@@ -388,6 +389,16 @@ pub struct GenerationSettings {
     pub presence_penalty: Option<f64>,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum PromptTier {
+    Tiny,
+    Small,
+    #[default]
+    Normal,
+    Large,
+}
+
 impl ProviderConfig {
     pub fn apply_generation_settings(&mut self, settings: Option<&GenerationSettings>) {
         let Some(settings) = settings else {
@@ -397,6 +408,16 @@ impl ProviderConfig {
         self.top_k = settings.top_k;
         self.top_p = settings.top_p;
         self.presence_penalty = settings.presence_penalty;
+    }
+
+    pub fn fill_generation_defaults(&mut self, defaults: Option<&GenerationSettings>) {
+        let Some(defaults) = defaults else {
+            return;
+        };
+        self.temperature = self.temperature.or(defaults.temperature);
+        self.top_k = self.top_k.or(defaults.top_k);
+        self.top_p = self.top_p.or(defaults.top_p);
+        self.presence_penalty = self.presence_penalty.or(defaults.presence_penalty);
     }
 }
 
@@ -453,6 +474,8 @@ pub struct SubAgentDefinition {
     pub huggingface_provider: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub generation_settings: Option<GenerationSettings>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prompt_tier: Option<PromptTier>,
     #[serde(default)]
     pub created_at: u64,
 }

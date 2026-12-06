@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type CSSProperties, type DragEvent } from "react";
 import { CodeContextMenu, type CodeToolbarMenuItem } from "@/zorai/features/code/CodeToolbarMenu";
-import { threadTint, tintColor, useTintStore } from "@/zorai/features/tints/tintStore";
+import { threadTint, threadTintKey, tintColor, tintMenuItem, useTintStore } from "@/zorai/features/tints/tintStore";
 import { useAgentChatPanelRuntime } from "@/components/agent-chat-panel/runtime/context";
 import { useAgentStore, type AgentThread } from "@/lib/agentStore";
 import { openThreadTarget, splitCandidateFor } from "./openThreadTarget";
-import { tabStripMenuItems } from "./threadContextMenus";
-import { antigravityRefreshMenuItems, antigravityThreadId } from "./antigravityRefresh";
+import { activeThreadForkExport, deleteThreadMenuItem, tabStripMenuItems, threadActionMenuItems } from "./threadContextMenus";
+import { antigravityThreadId } from "./antigravityRefresh";
 import { refreshAntigravityNow } from "./useAntigravityRefresh";
 import { neighborSessionId, sessionCloseFollowUp, useOpenSessionTabs } from "./openSessionTabs";
 import { threadIsUnread } from "./sessionCooperation";
@@ -13,7 +13,10 @@ import { threadReadKey, useThreadReadStateStore } from "./threadReadStateStore";
 import { ThreadNeedsActionIcon, useThreadIdsNeedingAction } from "./threadNeedsAction";
 import { useThreadRailTabStore } from "./threadRailTabStore";
 import { useDragScroll } from "./useDragScroll";
-import { resolveThreadCreationAgent } from "./threadFilterModel";
+import { resolveThreadCreationAgent, threadDeletionTarget } from "./threadFilterModel";
+import { requestThreadRename } from "@/zorai/shell/zoraiNavigationEvents";
+import { useShellLayoutStore } from "@/zorai/shell/shellLayoutStore";
+import { getBridge } from "@/lib/bridge";
 import { MAX_SPLIT_PANES, splitLayoutsFor, splitPaneIds, useThreadSplitStore, type ThreadSplitDropZone, type ThreadSplitLayout } from "./threadSplitModel";
 import { consumePendingThreadCommand, ZORAI_THREAD_COMMAND_EVENT, type ZoraiThreadCommand } from "@/zorai/shell/zoraiAppCommands";
 
@@ -261,6 +264,29 @@ export function ThreadSessionTabs({ includeSession, onLastSessionClosed, onNewSe
     if (focusId) runtime.openThread(focusId, { reuseLoaded: true });
     setSelectedIds(new Set());
   };
+  const threadMenuItemsFor = (thread: AgentThread): CodeToolbarMenuItem[] => {
+    const active = thread.id === activeId;
+    const readKey = threadReadKey(thread);
+    const unread = threadIsUnread(thread, readKey ? lastReadAtByThread[readKey] ?? null : null, active);
+    const refreshId = antigravityThreadId(thread);
+    return threadActionMenuItems({
+      daemonThreadId: thread.daemonThreadId ?? null,
+      tintItem: tintMenuItem(threadTint(threadTints, thread), (next) => useTintStore.getState().setThreadTint(threadTintKey(thread), next)),
+      onRename: () => {
+        useShellLayoutStore.getState().setRailOpen(true);
+        requestThreadRename([thread.id, thread.daemonThreadId]);
+      },
+      markUnread: { disabled: active || unread, onSelect: () => { if (readKey) useThreadReadStateStore.getState().markUnread(readKey); } },
+      forkExport: active ? activeThreadForkExport(() => runtime, thread.daemonThreadId ?? null, runtime.messages.length > 0) : null,
+      onRefreshAntigravity: refreshId ? () => refreshAntigravityNow(refreshId) : null,
+    });
+  };
+  const deleteTabThread = (thread: AgentThread) => {
+    if (!window.confirm(`Delete “${thread.title}”?`)) return;
+    const target = threadDeletionTarget(thread, useAgentStore.getState().threads);
+    if (target.storeThreadId) runtime.deleteThread(target.storeThreadId);
+    if (target.daemonThreadId) void getBridge()?.agentDeleteThread?.(target.daemonThreadId);
+  };
   const menuItems = (clickedId: string): CodeToolbarMenuItem[] => {
     const picked = new Set(selectedIds).add(clickedId);
     const activeTab = tabs.find((tab) => tab.active);
@@ -272,16 +298,17 @@ export function ThreadSessionTabs({ includeSession, onLastSessionClosed, onNewSe
         ? splitLayoutsFor(pickedIds.length).map((option) => ({ key: option.layout, label: option.label, onSelect: () => showSplit(pickedIds, clickedId, option.layout) }))
         : [{ key: "hint", label: "Ctrl+click tabs to pick threads to show together", disabled: true }];
     const closable = tabs.filter((tab) => !tab.pinned);
-    const refreshId = antigravityThreadId(threads.find((item) => item.id === clickedId || item.daemonThreadId === clickedId));
-    const refreshItems = antigravityRefreshMenuItems(refreshId ? () => refreshAntigravityNow(refreshId) : null);
+    const thread = threads.find((item) => item.id === clickedId || item.daemonThreadId === clickedId);
+    const threadItems = thread ? threadMenuItemsFor(thread) : [];
+    items[0] = { ...items[0], separatorBefore: true };
     items.unshift(
       { key: "close-tab", label: "Close tab", onSelect: () => closeTab(clickedId) },
       { key: "close-all", label: closable.length < tabs.length ? "Close all unpinned tabs" : "Close all tabs", disabled: closable.length === 0, onSelect: closeAllTabs },
-      ...refreshItems,
+      ...threadItems,
     );
-    items[2 + refreshItems.length] = { ...items[2 + refreshItems.length], separatorBefore: true };
     if (selectedIds.size > 0) items.push({ key: "clear-selection", label: "Clear selection", separatorBefore: true, onSelect: () => setSelectedIds(new Set()) });
     if (splitRoot) items.push({ key: "close-split", label: "Close split view", separatorBefore: selectedIds.size === 0, onSelect: () => useThreadSplitStore.getState().clear() });
+    if (thread) items.push(deleteThreadMenuItem(() => deleteTabThread(thread)));
     return items;
   };
 

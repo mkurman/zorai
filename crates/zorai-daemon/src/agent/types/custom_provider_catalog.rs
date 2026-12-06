@@ -38,6 +38,10 @@ pub(crate) struct CustomProviderClientMetadata {
     pub(crate) default_auth_source: AuthSource,
     pub(crate) api_key: &'static str,
     pub(crate) models_url: Option<&'static str>,
+    pub(crate) generation_settings: Option<GenerationSettings>,
+    pub(crate) model_generation_settings: Vec<(String, GenerationSettings)>,
+    pub(crate) prompt_tier: Option<PromptTier>,
+    pub(crate) model_prompt_tiers: Vec<(String, PromptTier)>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -117,6 +121,10 @@ struct CustomProviderYaml {
     pub(crate) api_key: Option<String>,
     #[serde(default, deserialize_with = "deserialize_optional_scalar_string")]
     pub(crate) api_key_env: Option<String>,
+    #[serde(default)]
+    pub(crate) generation_settings: Option<GenerationSettings>,
+    #[serde(default)]
+    pub(crate) prompt_tier: Option<PromptTier>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -126,6 +134,10 @@ struct CustomModelYaml {
     pub(crate) context_window: Option<u32>,
     #[serde(default)]
     pub(crate) modalities: Vec<Modality>,
+    #[serde(default)]
+    pub(crate) generation_settings: Option<GenerationSettings>,
+    #[serde(default)]
+    pub(crate) prompt_tier: Option<PromptTier>,
 }
 
 pub(crate) fn custom_provider_catalog_cell() -> &'static RwLock<CustomProviderCatalog> {
@@ -337,6 +349,21 @@ fn hydrate_custom_provider(
         return None;
     }
 
+    let model_generation_settings = provider
+        .models
+        .iter()
+        .filter_map(|model| {
+            Some((
+                model.id.as_deref()?.trim().to_string(),
+                model.generation_settings.clone()?,
+            ))
+        })
+        .collect();
+    let model_prompt_tiers = provider
+        .models
+        .iter()
+        .filter_map(|model| Some((model.id.as_deref()?.trim().to_string(), model.prompt_tier?)))
+        .collect();
     let models = hydrate_custom_models(path, &id, provider.models, diagnostics)?;
     let models_url = provider
         .models_url
@@ -372,6 +399,10 @@ fn hydrate_custom_provider(
             diagnostics,
         )),
         models_url: models_url.map(leak_str),
+        generation_settings: provider.generation_settings,
+        model_generation_settings,
+        prompt_tier: provider.prompt_tier,
+        model_prompt_tiers,
     };
 
     Some((definition, client_metadata))

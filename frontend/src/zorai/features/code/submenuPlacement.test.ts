@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { submenuPlacement, withScreenshotItem } from "./CodeToolbarMenu";
+import { layeredSubmenuOffset, submenuPlacement, withScreenshotItem } from "./CodeToolbarMenu";
 
 const viewport = { width: 1600, height: 900 };
 
@@ -14,6 +14,23 @@ describe("right-click submenu placement", () => {
 
   it("moves up by the overflow when it would run off the bottom", () => {
     expect(submenuPlacement({ right: 900, bottom: 950, width: 220 }, 400, viewport).shiftY).toBe(54);
+  });
+});
+
+describe("submenus drawn outside a scrolling right-click menu", () => {
+  const layer = { top: 100, left: 300 };
+  const size = { width: 220, height: 240 };
+
+  it("sit beside their item, measured from the menu so the scroll box cannot clip them", () => {
+    expect(layeredSubmenuOffset({ top: 150, left: 310, right: 500 }, layer, size, viewport)).toEqual({ top: 45, left: 204 });
+  });
+
+  it("flip to the left of the item near the right edge", () => {
+    expect(layeredSubmenuOffset({ top: 150, left: 1300, right: 1490 }, layer, size, viewport).left).toBe(1300 - 4 - 220 - 300);
+  });
+
+  it("move up so the last colour stays on screen near the bottom", () => {
+    expect(layeredSubmenuOffset({ top: 800, left: 310, right: 500 }, layer, size, viewport).top).toBe(800 - 5 - (800 - 5 + 240 + 4 - 900) - 100);
   });
 });
 

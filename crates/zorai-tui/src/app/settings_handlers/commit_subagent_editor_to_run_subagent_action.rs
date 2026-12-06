@@ -133,6 +133,14 @@ impl TuiModel {
                     .map(serde_json::Value::String)
                     .unwrap_or(serde_json::Value::Null),
             );
+            obj.insert(
+                "prompt_tier".to_string(),
+                editor
+                    .prompt_tier
+                    .clone()
+                    .map(serde_json::Value::String)
+                    .unwrap_or(serde_json::Value::Null),
+            );
             if editor.provider == zorai_shared::providers::PROVIDER_ID_OPENROUTER {
                 obj.insert(
                     "openrouter_provider_order".to_string(),

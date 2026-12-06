@@ -24,6 +24,27 @@ fn serialize_payload<T: Serialize>(item: &T) -> std::io::Result<Vec<u8>> {
         .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e.to_string()))
 }
 
+fn variant_name<T: std::fmt::Debug>(item: &T) -> String {
+    struct Head(String);
+    impl std::fmt::Write for Head {
+        fn write_str(&mut self, part: &str) -> std::fmt::Result {
+            self.0.push_str(part);
+            if self.0.len() > 64 {
+                Err(std::fmt::Error)
+            } else {
+                Ok(())
+            }
+        }
+    }
+    let mut head = Head(String::new());
+    let _ = std::fmt::write(&mut head, format_args!("{item:?}"));
+    head.0
+        .split(|c: char| !c.is_alphanumeric() && c != '_')
+        .next()
+        .unwrap_or_default()
+        .to_string()
+}
+
 fn oversized_frame_error(kind: &str, payload_len: usize) -> std::io::Error {
     std::io::Error::new(
         std::io::ErrorKind::InvalidData,
@@ -158,9 +179,10 @@ impl Encoder<DaemonMessage> for DaemonCodec {
         if payload.len() > MAX_IPC_FRAME_SIZE_BYTES {
             let fallback = DaemonMessage::Error {
                 message: format!(
-                    "daemon response too large for IPC: {} bytes exceeds {} bytes",
+                    "daemon response too large for IPC: {} bytes exceeds {} bytes ({})",
                     payload.len(),
-                    MAX_IPC_FRAME_SIZE_BYTES
+                    MAX_IPC_FRAME_SIZE_BYTES,
+                    variant_name(&item)
                 ),
             };
             let fallback_payload = serialize_payload(&fallback)?;
@@ -229,6 +251,10 @@ mod tests {
         {
             Some(DaemonMessage::Error { message }) => {
                 assert!(message.contains("daemon response too large for IPC"));
+                assert!(
+                    message.contains("(AnalysisResult)"),
+                    "the error must name the reply that was too big so it can be traced: {message}"
+                );
             }
             other => panic!("expected downgraded daemon error, got {other:?}"),
         }

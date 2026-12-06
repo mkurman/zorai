@@ -34,6 +34,7 @@ struct PromptInspectionPayload {
     agent_name: String,
     provider_id: String,
     model: String,
+    prompt_tier: PromptTier,
     timestamp_block: PromptTimestampBlock,
     tracked_thread_memory_injection_state_count: usize,
     tracked_thread_memory_injection_states: Vec<TrackedThreadMemoryInjectionStateView>,
@@ -605,6 +606,8 @@ impl AgentEngine {
             .filter(|value| !value.is_empty())
             .unwrap_or(MAIN_AGENT_ID);
 
+        let definition_tier = exact_sub_agent_match(&sub_agents, requested_agent_id)
+            .and_then(|definition| definition.prompt_tier);
         let target =
             if let Some(definition) = exact_sub_agent_match(&sub_agents, requested_agent_id) {
                 if definition.id == crate::agent::agent_identity::WELES_BUILTIN_SUBAGENT_ID {
@@ -661,7 +664,13 @@ impl AgentEngine {
             }
         };
 
-        let mut final_prompt = build_system_prompt(
+        let prompt_tier = definition_tier
+            .or(config
+                .prompt_tier
+                .filter(|_| target.agent_id == MAIN_AGENT_ID))
+            .or_else(|| crate::agent::types::custom_prompt_tier(&target.provider_id, &target.model))
+            .unwrap_or_default();
+        let mut final_prompt = build_system_prompt_for_tier(
             &config,
             &target.base_prompt,
             &memory,
@@ -677,6 +686,7 @@ impl AgentEngine {
             None,
             None,
             None,
+            prompt_tier,
         );
         final_prompt.push_str("\n\n");
         final_prompt.push_str(&build_runtime_identity_prompt(
@@ -755,9 +765,12 @@ impl AgentEngine {
                 &mut tools,
                 client_surface,
             );
-            if config.tools.deferred_tool_loading {
-                let _ = crate::agent::tool_executor::partition_deferred_tools(&mut tools);
-            }
+            let _ = crate::agent::tool_executor::withhold_tools_for_tier(
+                &mut tools,
+                prompt_tier,
+                config.tools.deferred_tool_loading,
+                false,
+            );
             let mut entries = tools
                 .iter()
                 .map(|tool| {
@@ -783,6 +796,7 @@ impl AgentEngine {
             agent_name: target.agent_name,
             provider_id: target.provider_id,
             model: target.model,
+            prompt_tier,
             timestamp_block,
             tracked_thread_memory_injection_state_count,
             tracked_thread_memory_injection_states,

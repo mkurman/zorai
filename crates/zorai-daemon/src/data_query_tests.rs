@@ -227,3 +227,29 @@ async fn export_refuses_to_overwrite_the_source_file() {
     assert!(!response.ok);
     assert_eq!(std::fs::read_to_string(&path).unwrap(), "a\n1\n");
 }
+
+#[test]
+fn a_page_of_huge_jsonl_rows_is_trimmed_to_fit_one_ipc_reply() {
+    let long = "é".repeat(200_000);
+    let mut rows = vec![vec![Some(long.clone()), None, Some("short".to_string())]; 100];
+    fit_rows_to_budget(&mut rows, MAX_RESPONSE_TEXT_BYTES);
+    let total: usize = rows
+        .iter()
+        .flatten()
+        .map(|cell| cell.as_ref().map_or(0, String::len))
+        .sum();
+    assert!(
+        total < zorai_protocol::MAX_IPC_FRAME_SIZE_BYTES / 2,
+        "a page must stay well under the IPC frame limit, got {total} bytes"
+    );
+    assert!(rows[0][0].as_ref().unwrap().ends_with('…'));
+    assert_eq!(rows[0][2].as_deref(), Some("short"));
+}
+
+#[test]
+fn ordinary_pages_are_returned_untouched() {
+    let mut rows = vec![vec![Some("x".repeat(5_000)), Some("y".to_string())]; 100];
+    let before = rows.clone();
+    fit_rows_to_budget(&mut rows, MAX_RESPONSE_TEXT_BYTES);
+    assert_eq!(rows, before);
+}

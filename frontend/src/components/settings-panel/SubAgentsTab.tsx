@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useAgentStore, getSupportedApiTransports } from "../../lib/agentStore";
+import { useAgentStore, getSupportedApiTransports, PROMPT_TIERS, normalizePromptTier } from "../../lib/agentStore";
 import type { SubAgentDefinition, AgentProviderId, GenerationSettings } from "../../lib/agentStore";
 import { getSubAgentCapabilities } from "../../lib/agentStore/providerActions";
 import { selectableProviderAuthStates } from "./agentTabHelpers";
@@ -38,6 +38,7 @@ type SubAgentForm = {
     context_window_tokens: string;
     max_duration_secs: string;
     reasoning_effort: string;
+    prompt_tier: string;
     api_transport: string;
     openrouter_provider_order: string[];
     openrouter_provider_ignore: string[];
@@ -59,6 +60,7 @@ const emptyForm: SubAgentForm = {
     context_window_tokens: "",
     max_duration_secs: "",
     reasoning_effort: "",
+    prompt_tier: "",
     api_transport: "",
     openrouter_provider_order: [],
     openrouter_provider_ignore: [],
@@ -107,6 +109,7 @@ export function SubAgentsTab({ fixedAgentId }: { fixedAgentId?: string } = {}) {
             context_window_tokens: form.context_window_tokens ? Number(form.context_window_tokens) : undefined,
             max_duration_secs: form.max_duration_secs ? Number(form.max_duration_secs) : undefined,
             reasoning_effort: form.reasoning_effort || undefined,
+            prompt_tier: normalizePromptTier(form.prompt_tier) || undefined,
             api_transport: form.api_transport ? (form.api_transport as SubAgentDefinition["api_transport"]) : undefined,
             generation_settings: form.generation_settings,
             ...(form.provider === "openrouter"
@@ -150,6 +153,7 @@ export function SubAgentsTab({ fixedAgentId }: { fixedAgentId?: string } = {}) {
             context_window_tokens: sa.context_window_tokens ? String(sa.context_window_tokens) : "",
             max_duration_secs: sa.max_duration_secs ? String(sa.max_duration_secs) : "",
             reasoning_effort: sa.reasoning_effort || "",
+            prompt_tier: sa.prompt_tier ?? "",
             api_transport: sa.api_transport ?? "",
             openrouter_provider_order: sa.openrouter_provider_order ?? [],
             openrouter_provider_ignore: sa.openrouter_provider_ignore ?? [],
@@ -399,6 +403,16 @@ export function SubAgentsTab({ fixedAgentId }: { fixedAgentId?: string } = {}) {
                             <option value="high">High</option>
                             <option value="xhigh">Extra High</option>
                             <option value="max">Max</option>
+                        </select>
+                    </Field>
+                    <Field label="Prompt Size">
+                        <select
+                            className="zorai-input"
+                            value={form.prompt_tier}
+                            onChange={(e) => setForm({ ...form, prompt_tier: e.target.value })}
+                        >
+                            <option value="">Auto</option>
+                            {PROMPT_TIERS.map((tier) => <option key={tier} value={tier}>{tier}</option>)}
                         </select>
                     </Field>
                     <Field label="API Transport">

@@ -147,8 +147,10 @@ async fn run_managed_command(
                 })
                 .map(|session| session.id)
                 .ok_or_else(|| anyhow::anyhow!("session not found: {session_ref}"))?
+        } else if let Some(session_id) = session_id {
+            session_id
         } else {
-            session_id.unwrap_or(sessions[0].id)
+            agent_owned_session(agent, session_manager, event_tx, thread_id).await?
         };
 
     let security_level = {

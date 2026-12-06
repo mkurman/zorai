@@ -222,6 +222,7 @@ async fn spawn_subagent_rejects_other_protected_subagents_from_normal_lookup() {
             openrouter_provider_ignore: Vec::new(),
             openrouter_allow_fallbacks: None,
             huggingface_provider: None,
+            prompt_tier: None,
             created_at: 1,
         })
         .await
@@ -504,6 +505,7 @@ async fn budget_exhausted_subagent_can_be_cancelled_to_free_its_slot_for_a_fresh
             openrouter_provider_ignore: Vec::new(),
             openrouter_allow_fallbacks: None,
             huggingface_provider: None,
+            prompt_tier: None,
             created_at: 1,
         })
         .await

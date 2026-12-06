@@ -316,6 +316,7 @@ export function ModelSelector({ providerId, value, customName, onChange, disable
     const containerRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
     const openFetchKeyRef = useRef<string | null>(null);
+    const commitTypedRef = useRef<() => void>(() => {});
 
     const definition = getProviderDefinition(providerId);
     const predefinedModels = modelOptions ?? getProviderModels(providerId, auth_source);
@@ -364,15 +365,19 @@ export function ModelSelector({ providerId, value, customName, onChange, disable
     }, [predefinedModels, fetchedModels, remoteModelFilter, value, customName]);
 
     const knownModelDetails = (id: string) => modelSelectionDetails(allModels, id);
+    commitTypedRef.current = () => {
+        const typed = search.trim();
+        if (isOpen && typed && typed !== value) onChange(typed, typed, knownModelDetails(typed));
+    };
 
     const filteredModels = useMemo(() => {
-        if (!search) return allModels;
+        if (!search || search === value) return allModels;
         const lower = search.toLowerCase();
         return allModels.filter(m => 
             m.id.toLowerCase().includes(lower) || 
             m.name.toLowerCase().includes(lower)
         );
-    }, [allModels, search]);
+    }, [allModels, search, value]);
 
     const exactMatch = useMemo(() => {
         return filteredModels.some(m => m.id === search || m.id === value);
@@ -425,6 +430,7 @@ export function ModelSelector({ providerId, value, customName, onChange, disable
     useEffect(() => {
         const handleClickOutside = (e: MouseEvent) => {
             if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+                commitTypedRef.current();
                 setIsOpen(false);
                 setUseCustom(false);
             }
@@ -525,9 +531,10 @@ export function ModelSelector({ providerId, value, customName, onChange, disable
                         setSearch(e.target.value);
                         if (!isOpen) setIsOpen(true);
                     }}
-                    onFocus={() => {
+                    onFocus={(e) => {
                         setIsOpen(true);
-                        setSearch("");
+                        setSearch(value);
+                        e.target.select();
                     }}
                     placeholder="Select or type model ID"
                     disabled={disabled}
@@ -583,7 +590,8 @@ export function ModelSelector({ providerId, value, customName, onChange, disable
                             return (
                             <div
                                 key={model.id}
-                                onClick={() => {
+                                onClick={(e) => {
+                                    e.preventDefault();
                                     onChange(model.id, model.name, modelSelectionDetails([model], model.id) ?? {});
                                     setIsOpen(false);
                                     setSearch("");
@@ -645,7 +653,8 @@ export function ModelSelector({ providerId, value, customName, onChange, disable
 
                     {!exactMatch && (
                         <div
-                            onClick={() => {
+                            onClick={(e) => {
+                                e.preventDefault();
                                 if (search) {
                                     onChange(search, search, knownModelDetails(search));
                                     setIsOpen(false);

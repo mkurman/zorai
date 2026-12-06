@@ -189,6 +189,14 @@ export interface ProviderAuthState {
   base_url: string;
 }
 
+export const PROMPT_TIERS = ["large", "normal", "small", "tiny"] as const;
+
+export type PromptTier = (typeof PROMPT_TIERS)[number];
+
+export function normalizePromptTier(value: unknown): PromptTier | "" {
+  return PROMPT_TIERS.find((tier) => tier === value) ?? "";
+}
+
 export interface GenerationSettings {
   temperature?: number | null;
   top_k?: number | null;
@@ -226,6 +234,7 @@ export interface SubAgentDefinition {
   openrouter_provider_ignore?: string[];
   openrouter_allow_fallbacks?: boolean | null;
   generation_settings?: GenerationSettings | null;
+  prompt_tier?: PromptTier | null;
   created_at: number;
 }
 

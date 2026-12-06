@@ -1,6 +1,46 @@
 use super::*;
 use zorai_shared::providers::*;
 
+pub fn custom_generation_defaults(provider_id: &str, model: &str) -> Option<GenerationSettings> {
+    let catalog = custom_provider_catalog_cell()
+        .read()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    let metadata = catalog
+        .client_metadata
+        .iter()
+        .find(|metadata| metadata.id == provider_id)?;
+    let provider = metadata.generation_settings.clone().unwrap_or_default();
+    let model = metadata
+        .model_generation_settings
+        .iter()
+        .find(|(id, _)| id == model.trim())
+        .map(|(_, settings)| settings.clone())
+        .unwrap_or_default();
+    let merged = GenerationSettings {
+        temperature: model.temperature.or(provider.temperature),
+        top_k: model.top_k.or(provider.top_k),
+        top_p: model.top_p.or(provider.top_p),
+        presence_penalty: model.presence_penalty.or(provider.presence_penalty),
+    };
+    (merged != GenerationSettings::default()).then_some(merged)
+}
+
+pub fn custom_prompt_tier(provider_id: &str, model: &str) -> Option<PromptTier> {
+    let catalog = custom_provider_catalog_cell()
+        .read()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    let metadata = catalog
+        .client_metadata
+        .iter()
+        .find(|metadata| metadata.id == provider_id)?;
+    metadata
+        .model_prompt_tiers
+        .iter()
+        .find(|(id, _)| id == model.trim())
+        .map(|(_, tier)| *tier)
+        .or(metadata.prompt_tier)
+}
+
 pub fn custom_provider_config(id: &str) -> Option<ProviderConfig> {
     let catalog = custom_provider_catalog_cell()
         .read()

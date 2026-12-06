@@ -41,7 +41,7 @@ impl<'a> SendMessageRunner<'a> {
             .await
             .get(&self.tid)
             .is_some_and(|identity| identity.is_spawned_subagent());
-        self.system_prompt = build_system_prompt(
+        self.system_prompt = build_system_prompt_for_tier(
             &self.config,
             &self.base_prompt,
             &memory,
@@ -60,6 +60,7 @@ impl<'a> SendMessageRunner<'a> {
             self.continuity_summary.as_deref(),
             self.negative_constraints_context.as_deref(),
             client_surface,
+            self.prompt_tier,
         );
         self.system_prompt.push_str("\n\n");
         self.system_prompt.push_str(&build_runtime_identity_prompt(

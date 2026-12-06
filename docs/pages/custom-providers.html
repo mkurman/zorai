@@ -79,11 +79,15 @@
             <tr><td><code>supports_response_continuity</code></td><td>No</td><td>Boolean. Enables previous-response continuation for compatible response transports.</td></tr>
             <tr><td><code>supported_auth_sources</code></td><td>No</td><td><code>api_key</code>, <code>chatgpt_subscription</code>, or <code>github_copilot</code>. Defaults to <code>api_key</code>.</td></tr>
             <tr><td><code>default_auth_source</code></td><td>No</td><td>Must be one of <code>supported_auth_sources</code>.</td></tr>
+            <tr><td><code>generation_settings</code></td><td>No</td><td>Default <code>temperature</code>, <code>top_k</code>, <code>top_p</code> and <code>presence_penalty</code> for every model of this provider. Only fills values that the agent or thread generation settings leave unset.</td></tr>
+            <tr><td><code>prompt_tier</code></td><td>No</td><td><code>large</code>, <code>normal</code>, <code>small</code> or <code>tiny</code>. How much system prompt and how many tool definitions the agent sends. Used when the agent or subagent Prompt Size setting is Auto. Defaults to <code>normal</code>.</td></tr>
             <tr><td><code>models</code></td><td>No</td><td>Static models shown before or instead of remote fetch.</td></tr>
             <tr><td><code>models[].id</code></td><td>Yes, per model</td><td>Provider model id sent to the upstream API.</td></tr>
             <tr><td><code>models[].name</code></td><td>No</td><td>Display name. Defaults to <code>models[].id</code>.</td></tr>
             <tr><td><code>models[].context_window</code></td><td>Yes, per model</td><td>Positive integer token context window.</td></tr>
             <tr><td><code>models[].modalities</code></td><td>No</td><td><code>text</code>, <code>image</code>, <code>video</code>, <code>audio</code>. Defaults to <code>text</code>.</td></tr>
+            <tr><td><code>models[].generation_settings</code></td><td>No</td><td>Same keys as <code>generation_settings</code>, for this model only. Each key set here overrides the provider-level value.</td></tr>
+            <tr><td><code>models[].prompt_tier</code></td><td>No</td><td>Same values as <code>prompt_tier</code>, for this model only. Overrides the provider-level value.</td></tr>
           </tbody>
         </table>
       </section>

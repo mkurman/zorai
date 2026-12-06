@@ -593,6 +593,18 @@ impl<'a> SendMessageRunner<'a> {
                             );
                             self.emit_context_window_update_for_current_thread().await;
                         }
+                        CompletionChunk::UpstreamSession { upstream_thread_id } => {
+                            self.engine
+                                .update_thread_upstream_state(
+                                    &self.tid,
+                                    &self.config.provider,
+                                    &self.provider_config.model,
+                                    effective_transport_for_turn,
+                                    Some(self.provider_config.assistant_id.as_str()),
+                                    Some(upstream_thread_id),
+                                )
+                                .await;
+                        }
                         chunk @ CompletionChunk::Done { .. } => {
                             self.clear_retry_status_on_progress();
                             self.engine

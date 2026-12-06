@@ -12,6 +12,8 @@ const QUERY_TIMEOUT: Duration = Duration::from_secs(30);
 const EXPORT_TIMEOUT: Duration = Duration::from_secs(300);
 const MAX_XLSX_ROWS: u64 = 1_048_575;
 const MEMORY_LIMIT: &str = "1GB";
+const MAX_RESPONSE_TEXT_BYTES: usize = 8 * 1024 * 1024;
+const MIN_CELL_BYTES: usize = 256;
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct DataQueryRequest {
@@ -182,7 +184,8 @@ fn execute(
                 "SELECT COLUMNS(*)::VARCHAR FROM {source} AS src_rel{} {order} LIMIT {limit} OFFSET {offset}",
                 filter.sql
             );
-            let rows = fetch_rows(&connection, &sql, &filter.params, columns.len())?;
+            let mut rows = fetch_rows(&connection, &sql, &filter.params, columns.len())?;
+            fit_rows_to_budget(&mut rows, MAX_RESPONSE_TEXT_BYTES);
             (columns, total_rows, offset, rows)
         }
         "summarize" => {
@@ -191,7 +194,8 @@ fn execute(
                 &connection,
                 &format!("(SUMMARIZE SELECT * FROM {source})"),
             )?;
-            let rows = fetch_rows(&connection, &sql, &[], summary_columns.len())?;
+            let mut rows = fetch_rows(&connection, &sql, &[], summary_columns.len())?;
+            fit_rows_to_budget(&mut rows, MAX_RESPONSE_TEXT_BYTES);
             let total_rows = rows.len() as u64;
             (summary_columns, total_rows, 0, rows)
         }
@@ -499,6 +503,29 @@ fn fetch_rows(
         })?
         .collect::<std::result::Result<Vec<_>, _>>()?;
     Ok(rows)
+}
+
+fn fit_rows_to_budget(rows: &mut [Vec<Option<String>>], budget: usize) {
+    let cells = rows.iter().map(Vec::len).sum::<usize>();
+    let total = rows
+        .iter()
+        .flatten()
+        .map(|cell| cell.as_ref().map_or(0, String::len))
+        .sum::<usize>();
+    if cells == 0 || total <= budget {
+        return;
+    }
+    let cap = (budget / cells).max(MIN_CELL_BYTES);
+    for cell in rows.iter_mut().flatten().flatten() {
+        if cell.len() > cap {
+            let mut end = cap;
+            while !cell.is_char_boundary(end) {
+                end -= 1;
+            }
+            cell.truncate(end);
+            cell.push('…');
+        }
+    }
 }
 
 fn load_spreadsheet(

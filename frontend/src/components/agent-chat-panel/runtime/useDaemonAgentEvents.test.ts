@@ -6,6 +6,7 @@ import {
   clearRetryStatusForDaemonProgressEvent,
   hasOpenLocalAssistantStream,
   isAuxiliaryDaemonError,
+  isOversizedDaemonReplyError,
   isThreadlessDaemonStreamEvent,
   resolveDaemonEventLocalThreadId,
 } from "./useDaemonAgentEvents";
@@ -143,6 +144,19 @@ describe("clearRetryStatusForDaemonProgressEvent", () => {
     clearRetryStatusForDaemonProgressEvent({ type: "tool_call", thread_id: "daemon-b" });
 
     expect(getThreadRetryStatus("daemon-b")).toBeNull();
+  });
+});
+
+describe("isOversizedDaemonReplyError", () => {
+  const message = "daemon response too large for IPC: 17670386 bytes exceeds 16777216 bytes (AgentThreadList)";
+
+  it("keeps a streaming reply alive when an unrelated daemon reply was too big to send", () => {
+    expect(isOversizedDaemonReplyError({ type: "error", message })).toBe(true);
+  });
+
+  it("still ends the stream for errors that belong to a thread or are about something else", () => {
+    expect(isOversizedDaemonReplyError({ type: "error", message, thread_id: "t1" })).toBe(false);
+    expect(isOversizedDaemonReplyError({ type: "error", message: "provider rate limited" })).toBe(false);
   });
 });
 

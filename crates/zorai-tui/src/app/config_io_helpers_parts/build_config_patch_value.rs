@@ -62,6 +62,11 @@ impl TuiModel {
         } else {
             serde_json::Value::String(self.config.claude_permission_mode.clone())
         };
+        patch["prompt_tier"] = if self.config.prompt_tier.trim().is_empty() {
+            serde_json::Value::Null
+        } else {
+            serde_json::Value::String(self.config.prompt_tier.clone())
+        };
         patch["context_window_tokens"] =
             serde_json::Value::from(self.effective_current_context_window() as u64);
         patch["search_provider"] = serde_json::Value::String(self.config.search_provider.clone());

@@ -1345,3 +1345,113 @@ fn user_modalities_make_a_pasted_custom_model_multimodal_without_touching_others
     set_model_modality_overrides(&std::collections::BTreeMap::new());
     assert_eq!(model_modalities("openrouter", custom), TEXT_ONLY);
 }
+
+#[test]
+fn custom_auth_yaml_generation_settings_fill_only_what_agents_and_threads_left_unset() {
+    let _lock = crate::test_support::env_test_lock();
+    let _env_guard = crate::test_support::EnvGuard::new(&["ZORAI_CUSTOM_AUTH_PATH"]);
+    let temp_dir = tempfile::tempdir().expect("tempdir");
+    let custom_auth_path = temp_dir.path().join("custom-auth.yaml");
+    std::fs::write(
+        &custom_auth_path,
+        r#"
+providers:
+  - id: openbmb
+    name: OpenBMB
+    default_base_url: https://api.example.test/v1
+    default_model: minicpm
+    generation_settings:
+      temperature: 0.7
+      top_p: 0.95
+    models:
+      - id: minicpm
+        context_window: 128000
+        generation_settings:
+          temperature: 0.6
+          top_k: 20
+          presence_penalty: 1.08
+      - id: other
+        context_window: 32000
+"#,
+    )
+    .expect("write custom auth");
+    std::env::set_var("ZORAI_CUSTOM_AUTH_PATH", &custom_auth_path);
+
+    let report = reload_custom_provider_catalog_from_default_path();
+    assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
+
+    assert_eq!(
+        custom_generation_defaults("openbmb", "minicpm"),
+        Some(GenerationSettings {
+            temperature: Some(0.6),
+            top_k: Some(20),
+            top_p: Some(0.95),
+            presence_penalty: Some(1.08),
+        }),
+        "the model's own values win and the provider fills the rest"
+    );
+    assert_eq!(
+        custom_generation_defaults("openbmb", "other"),
+        Some(GenerationSettings {
+            temperature: Some(0.7),
+            top_p: Some(0.95),
+            ..GenerationSettings::default()
+        })
+    );
+
+    let mut provider_config = custom_provider_config("openbmb").expect("custom provider");
+    provider_config.apply_generation_settings(Some(&GenerationSettings {
+        temperature: Some(0.2),
+        ..GenerationSettings::default()
+    }));
+    provider_config
+        .fill_generation_defaults(custom_generation_defaults("openbmb", "minicpm").as_ref());
+    assert_eq!(
+        provider_config.temperature,
+        Some(0.2),
+        "a value set on the agent or thread must never be replaced by the YAML default"
+    );
+    assert_eq!(provider_config.top_k, Some(20));
+    assert_eq!(provider_config.top_p, Some(0.95));
+}
+
+#[test]
+fn custom_auth_yaml_prompt_tier_lets_a_small_model_get_a_small_prompt() {
+    let _lock = crate::test_support::env_test_lock();
+    let _env_guard = crate::test_support::EnvGuard::new(&["ZORAI_CUSTOM_AUTH_PATH"]);
+    let temp_dir = tempfile::tempdir().expect("tempdir");
+    let custom_auth_path = temp_dir.path().join("custom-auth.yaml");
+    std::fs::write(
+        &custom_auth_path,
+        r#"
+providers:
+  - id: local-lab
+    name: Local Lab
+    default_base_url: http://127.0.0.1:8080/v1
+    default_model: tiny-lm
+    prompt_tier: small
+    models:
+      - id: tiny-lm
+        context_window: 8192
+        prompt_tier: tiny
+      - id: mid-lm
+        context_window: 32000
+"#,
+    )
+    .expect("write custom auth");
+    std::env::set_var("ZORAI_CUSTOM_AUTH_PATH", &custom_auth_path);
+
+    let report = reload_custom_provider_catalog_from_default_path();
+    assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
+
+    assert_eq!(
+        custom_prompt_tier("local-lab", "tiny-lm"),
+        Some(PromptTier::Tiny)
+    );
+    assert_eq!(
+        custom_prompt_tier("local-lab", "mid-lm"),
+        Some(PromptTier::Small),
+        "models without their own tier use the provider's"
+    );
+    assert_eq!(custom_prompt_tier("openai", "gpt-5.5"), None);
+}

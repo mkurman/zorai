@@ -254,6 +254,17 @@ pub(crate) fn render_subagents_tab<'a>(
         lines.push(field_line(
             matches!(
                 editor.field,
+                crate::state::subagents::SubAgentEditorField::PromptTier
+            ),
+            "Prompt size",
+            editor
+                .prompt_tier
+                .clone()
+                .unwrap_or_else(|| "auto".to_string()),
+        ));
+        lines.push(field_line(
+            matches!(
+                editor.field,
                 crate::state::subagents::SubAgentEditorField::Role
             ),
             "Role",

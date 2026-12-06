@@ -14,8 +14,9 @@ export function wantsNativeContextMenu(target: Element | null, selectionText: st
   return Boolean(selectionText.trim()) || Boolean(target?.closest("a[href], input, textarea, [contenteditable=true], .monaco-editor"));
 }
 
-export function messageMenuItems({ isAssistant, streaming, pinned, canSpeak, hasText, hasSelection = false, onCopy, onCopyMarkdown, onQuote, onFork, onRegenerate, onSpeak, onTogglePin, onDelete }: {
+export function messageMenuItems({ isAssistant, isUser = false, streaming, pinned, canSpeak, hasText, hasSelection = false, onCopy, onCopyMarkdown, onQuote, onFork, onRegenerate, onSpeak, onTogglePin, onDelete }: {
   isAssistant: boolean;
+  isUser?: boolean;
   streaming: boolean;
   pinned: boolean;
   canSpeak: boolean;
@@ -37,6 +38,7 @@ export function messageMenuItems({ isAssistant, streaming, pinned, canSpeak, has
     { key: "fork", label: "Fork from Here", separatorBefore: true, disabled: streaming, onSelect: onFork },
   ];
   if (isAssistant) items.push({ key: "regenerate", label: "Regenerate Response", disabled: streaming, onSelect: onRegenerate });
+  if (isUser) items.push({ key: "resend", label: "Resend Message", disabled: streaming, onSelect: onRegenerate });
   if (canSpeak) items.push({ key: "speak", label: hasSelection ? "Read Selection Aloud" : "Read Aloud", disabled: !hasText, onSelect: onSpeak });
   items.push(
     { key: "pin", label: pinned ? "Unpin from Compaction" : "Pin for Compaction", separatorBefore: true, onSelect: onTogglePin },
@@ -45,9 +47,53 @@ export function messageMenuItems({ isAssistant, streaming, pinned, canSpeak, has
   return items;
 }
 
-export function threadHeaderMenuItems({ daemonThreadId, hasMessages, inSplit, canSplit, onRename, onFork, onExport, onRefreshAntigravity = null, onPanel, onToggleContext, onSplit, onClosePane, onDelete }: {
+export type ThreadForkExport = { disabled: boolean; onFork: () => void; onExport: () => void };
+
+export function threadActionMenuItems({ daemonThreadId, tintItem, onRename, markUnread = null, forkExport = null, onRefreshAntigravity = null }: {
+  daemonThreadId: string | null;
+  tintItem: CodeToolbarMenuItem;
+  onRename: () => void;
+  markUnread?: { disabled: boolean; onSelect: () => void } | null;
+  forkExport?: ThreadForkExport | null;
+  onRefreshAntigravity?: (() => void) | null;
+}): CodeToolbarMenuItem[] {
+  const items: CodeToolbarMenuItem[] = [];
+  if (markUnread) items.push({ key: "mark-unread", label: "Mark as Unread", disabled: markUnread.disabled, onSelect: markUnread.onSelect });
+  items.push({ key: "rename", label: "Rename", onSelect: onRename }, tintItem);
+  if (forkExport) {
+    items.push(
+      { key: "fork", label: "Fork Thread", disabled: forkExport.disabled, onSelect: forkExport.onFork },
+      { key: "export", label: "Export Thread", disabled: forkExport.disabled, onSelect: forkExport.onExport },
+    );
+  }
+  items.push(
+    ...antigravityRefreshMenuItems(onRefreshAntigravity),
+    { key: "copy-id", label: "Copy Thread ID", separatorBefore: true, disabled: !daemonThreadId, onSelect: () => { if (daemonThreadId) void navigator.clipboard?.writeText(daemonThreadId); } },
+  );
+  items[0] = { ...items[0], separatorBefore: true };
+  return items;
+}
+
+export function activeThreadForkExport(runtime: () => { messages: Array<{ id: string }>; forkThread: (messageId: string) => Promise<void>; exportThread: (messageId: string) => Promise<void> }, daemonThreadId: string | null, hasMessages: boolean): ThreadForkExport {
+  const latest = () => {
+    const messages = runtime().messages;
+    return messages[messages.length - 1]?.id ?? null;
+  };
+  return {
+    disabled: !daemonThreadId || !hasMessages,
+    onFork: () => { const id = latest(); if (id) void runtime().forkThread(id); },
+    onExport: () => { const id = latest(); if (id) void runtime().exportThread(id); },
+  };
+}
+
+export function deleteThreadMenuItem(onDelete: () => void): CodeToolbarMenuItem {
+  return { key: "delete", label: "Delete Thread…", danger: true, separatorBefore: true, onSelect: onDelete };
+}
+
+export function threadHeaderMenuItems({ daemonThreadId, hasMessages, inSplit, canSplit, tintItem, onRename, onFork, onExport, onRefreshAntigravity = null, onPanel, onToggleContext, onSplit, onClosePane, onDelete }: {
   daemonThreadId: string | null;
   hasMessages: boolean;
+  tintItem: CodeToolbarMenuItem;
   inSplit: boolean;
   canSplit: boolean;
   onRename: () => void;
@@ -60,13 +106,16 @@ export function threadHeaderMenuItems({ daemonThreadId, hasMessages, inSplit, ca
   onClosePane: () => void;
   onDelete: () => void;
 }): CodeToolbarMenuItem[] {
-  const saved = Boolean(daemonThreadId);
+  const actions = threadActionMenuItems({
+    daemonThreadId,
+    tintItem,
+    onRename,
+    forkExport: { disabled: !daemonThreadId || !hasMessages, onFork, onExport },
+    onRefreshAntigravity,
+  });
   return [
-    { key: "rename", label: "Rename", onSelect: onRename },
-    { key: "fork", label: "Fork Thread", disabled: !saved || !hasMessages, onSelect: onFork },
-    { key: "export", label: "Export Thread", disabled: !saved || !hasMessages, onSelect: onExport },
-    ...antigravityRefreshMenuItems(onRefreshAntigravity),
-    { key: "copy-id", label: "Copy Thread ID", disabled: !saved, onSelect: () => { if (daemonThreadId) void navigator.clipboard?.writeText(daemonThreadId); } },
+    { ...actions[0], separatorBefore: false },
+    ...actions.slice(1),
     {
       key: "panels",
       label: "Panels",
@@ -88,7 +137,7 @@ export function threadHeaderMenuItems({ daemonThreadId, hasMessages, inSplit, ca
         { key: "close-pane", label: "Close Pane", separatorBefore: true, disabled: !inSplit, onSelect: onClosePane },
       ],
     },
-    { key: "delete", label: "Delete Thread…", danger: true, separatorBefore: true, onSelect: onDelete },
+    deleteThreadMenuItem(onDelete),
   ];
 }
 

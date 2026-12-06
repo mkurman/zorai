@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePresence } from "@/hooks/usePresence";
 import { clampMenuPosition } from "@/zorai/shell/contextMenuModel";
@@ -71,8 +71,11 @@ export function CodeToolbarMenu({ items, label = "More editor actions" }: { item
   );
 }
 
+const SubmenuLayer = createContext<HTMLElement | null>(null);
+
 export function CodeContextMenu({ x, y, items, label, onClose, screenshot = true }: { x: number; y: number; items: CodeToolbarMenuItem[]; label: string; onClose: () => void; screenshot?: boolean }) {
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const [layer, setLayer] = useState<HTMLDivElement | null>(null);
   useExclusivePopup(onClose);
   const [position, setPosition] = useState<{ left: number; top: number } | null>(null);
 
@@ -100,7 +103,10 @@ export function CodeContextMenu({ x, y, items, label, onClose, screenshot = true
 
   return createPortal(
     <div
-      ref={rootRef}
+      ref={(element) => {
+        rootRef.current = element;
+        setLayer(element);
+      }}
       className="zorai-code-context-menu"
       style={{ left: position?.left ?? x, top: position?.top ?? y, visibility: position ? "visible" : "hidden" }}
       onContextMenu={(event) => {
@@ -108,7 +114,9 @@ export function CodeContextMenu({ x, y, items, label, onClose, screenshot = true
         event.stopPropagation();
       }}
     >
-      <CodeToolbarMenuList items={screenshot ? withScreenshotItem(items) : items} label={label} onDone={onClose} />
+      <SubmenuLayer.Provider value={layer}>
+        <CodeToolbarMenuList items={screenshot ? withScreenshotItem(items) : items} label={label} onDone={onClose} />
+      </SubmenuLayer.Provider>
     </div>,
     document.body,
   );
@@ -126,24 +134,46 @@ export function submenuPlacement(rect: { right: number; bottom: number; width: n
   return { flipX, shiftY };
 }
 
-function CodeToolbarMenuList({ items, label, onDone, submenu = false, closing }: { items: CodeToolbarMenuItem[]; label: string; onDone: () => void; submenu?: boolean; closing?: boolean }) {
+export function layeredSubmenuOffset(anchor: { top: number; left: number; right: number }, layer: { top: number; left: number }, size: { width: number; height: number }, viewport: { width: number; height: number }): { top: number; left: number } {
+  const gap = 4;
+  const top = anchor.top - 5;
+  const { flipX, shiftY } = submenuPlacement({ right: anchor.right + gap + size.width, bottom: top + size.height, width: size.width }, anchor.left, viewport);
+  return {
+    top: top - shiftY - layer.top,
+    left: (flipX ? anchor.left - gap - size.width : anchor.right + gap) - layer.left,
+  };
+}
+
+function CodeToolbarMenuList({ items, label, onDone, submenu = false, closing, anchor = null }: { items: CodeToolbarMenuItem[]; label: string; onDone: () => void; submenu?: boolean; closing?: boolean; anchor?: HTMLElement | null }) {
   const [openChild, setOpenChild] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
+  const groupRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const layer = useContext(SubmenuLayer);
+  const layered = submenu && layer !== null && anchor !== null;
   const [placement, setPlacement] = useState<{ flipX: boolean; shiftY: number } | null>(null);
+  const [offset, setOffset] = useState<{ top: number; left: number } | null>(null);
 
   useLayoutEffect(() => {
     const list = listRef.current;
     const parent = list?.parentElement;
     if (!submenu || !list || !parent) return;
-    setPlacement(submenuPlacement(list.getBoundingClientRect(), parent.getBoundingClientRect().left, { width: window.innerWidth, height: window.innerHeight }));
-  }, [submenu]);
+    const viewport = { width: window.innerWidth, height: window.innerHeight };
+    if (layered && layer && anchor) {
+      setOffset(layeredSubmenuOffset(anchor.getBoundingClientRect(), layer.getBoundingClientRect(), { width: list.offsetWidth, height: list.offsetHeight }, viewport));
+      setPlacement({ flipX: false, shiftY: 0 });
+      return;
+    }
+    setPlacement(submenuPlacement(list.getBoundingClientRect(), parent.getBoundingClientRect().left, viewport));
+  }, [submenu, layered, layer, anchor]);
 
-  return (
+  const list = (
     <div
       ref={listRef}
       data-closing={closing || undefined}
       className={[submenu ? "zorai-code-toolbar-menu__list zorai-code-toolbar-menu__sub" : "zorai-code-toolbar-menu__list", placement?.flipX ? "is-flipped" : ""].filter(Boolean).join(" ")}
-      style={submenu ? { marginTop: placement?.shiftY ? -placement.shiftY : undefined, visibility: placement ? undefined : "hidden" } : undefined}
+      style={layered
+        ? { top: offset?.top ?? 0, left: offset?.left ?? 0, right: "auto", visibility: offset ? undefined : "hidden" }
+        : submenu ? { marginTop: placement?.shiftY ? -placement.shiftY : undefined, visibility: placement ? undefined : "hidden" } : undefined}
       role="menu"
       aria-label={label}
     >
@@ -183,12 +213,13 @@ function CodeToolbarMenuList({ items, label, onDone, submenu = false, closing }:
         );
         if (!hasChildren) return button;
         return (
-          <div key={item.key} className="zorai-code-toolbar-menu__group">
+          <div key={item.key} ref={(element) => { groupRefs.current[item.key] = element; }} className="zorai-code-toolbar-menu__group">
             {button}
-            {openChild === item.key ? <CodeToolbarMenuList items={item.children ?? []} label={itemLabel} onDone={onDone} submenu /> : null}
+            {openChild === item.key ? <CodeToolbarMenuList items={item.children ?? []} label={itemLabel} onDone={onDone} submenu anchor={groupRefs.current[item.key] ?? null} /> : null}
           </div>
         );
       })}
     </div>
   );
+  return layered && layer ? createPortal(list, layer) : list;
 }

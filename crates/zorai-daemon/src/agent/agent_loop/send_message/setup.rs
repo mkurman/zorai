@@ -26,6 +26,7 @@ struct DirectThreadResponderConfig {
     openrouter_provider_ignore: Vec<String>,
     openrouter_allow_fallbacks: Option<bool>,
     generation_settings: Option<GenerationSettings>,
+    prompt_tier: Option<PromptTier>,
     system_prompt: String,
     persona_prompt: String,
     tool_filter: Option<crate::agent::subagent::tool_filter::ToolFilter>,
@@ -248,6 +249,7 @@ fn build_direct_thread_responder_config(
             openrouter_provider_ignore: Vec::new(),
             openrouter_allow_fallbacks: None,
             generation_settings: config.generation_settings.clone(),
+            prompt_tier: None,
             system_prompt: config.system_prompt.clone(),
             persona_prompt: String::new(),
             tool_filter: None,
@@ -277,6 +279,7 @@ fn build_direct_thread_responder_config(
             openrouter_provider_ignore: config.concierge.openrouter_provider_ignore.clone(),
             openrouter_allow_fallbacks: config.concierge.openrouter_allow_fallbacks,
             generation_settings: config.concierge.generation_settings.clone(),
+            prompt_tier: None,
             system_prompt: crate::agent::concierge::concierge_system_prompt(&config.concierge),
             persona_prompt: String::new(),
             tool_filter: None,
@@ -318,6 +321,7 @@ fn build_direct_thread_responder_config(
                 .generation_settings
                 .clone()
                 .or_else(|| config.generation_settings.clone()),
+            prompt_tier: None,
             system_prompt: config.system_prompt.clone(),
             persona_prompt: crate::agent::coder::leszy_persona_prompt(config),
             tool_filter: None,
@@ -423,6 +427,7 @@ fn build_direct_thread_responder_config(
         generation_settings: matched_def
             .as_ref()
             .and_then(|def| def.generation_settings.clone()),
+        prompt_tier: matched_def.as_ref().and_then(|def| def.prompt_tier),
         system_prompt: matched_def
             .as_ref()
             .and_then(|def| def.system_prompt.clone())
@@ -947,6 +952,33 @@ impl<'a> SendMessageRunner<'a> {
                 .as_ref()
                 .and_then(|profile| profile.generation_settings.as_ref()),
         );
+        provider_config.fill_generation_defaults(
+            crate::agent::types::custom_generation_defaults(
+                &active_provider_id,
+                &provider_config.model,
+            )
+            .as_ref(),
+        );
+        let sub_def_prompt_tier = task_provider_override
+            .as_ref()
+            .and_then(|(_, _, _, def_id, _, _, _, _)| def_id.as_deref())
+            .and_then(|def_id| sub_agents.iter().find(|def| def.id == def_id))
+            .and_then(|def| def.prompt_tier);
+        let main_agent_turn = task_provider_override.is_none()
+            && direct_thread_responder
+                .as_ref()
+                .map_or(true, |responder| responder.agent_name == MAIN_AGENT_NAME);
+        let prompt_tier = sub_def_prompt_tier
+            .or(direct_thread_responder
+                .as_ref()
+                .and_then(|responder| responder.prompt_tier))
+            .or(config.prompt_tier.filter(|_| main_agent_turn))
+            .or_else(|| {
+                crate::agent::types::custom_prompt_tier(&active_provider_id, &provider_config.model)
+            })
+            .unwrap_or_default();
+        let compact_prompt = prompt_tier < PromptTier::Normal;
+        let tiny_prompt = prompt_tier == PromptTier::Tiny;
         config.provider = active_provider_id.clone();
         config.base_url = provider_config.base_url.clone();
         config.model = provider_config.model.clone();
@@ -1065,17 +1097,7 @@ impl<'a> SendMessageRunner<'a> {
                         }
                     }
                 }
-                Ok(None) => {
-                    if preferred_session_id.is_none() {
-                        preferred_session_id = engine
-                            .session_manager
-                            .list()
-                            .await
-                            .into_iter()
-                            .find(|session| session.workspace_id.is_some())
-                            .map(|session| session.id);
-                    }
-                }
+                Ok(None) => {}
                 Err(error) => tracing::warn!(
                     thread_id = %tid,
                     task_id = %task.id,
@@ -1374,7 +1396,7 @@ impl<'a> SendMessageRunner<'a> {
                 .await
                 .get(&tid)
                 .is_some_and(|identity| identity.is_spawned_subagent());
-            build_system_prompt(
+            build_system_prompt_for_tier(
                 &config,
                 &base_prompt,
                 &memory,
@@ -1390,6 +1412,7 @@ impl<'a> SendMessageRunner<'a> {
                 runtime_continuity.continuity_summary.as_deref(),
                 runtime_continuity.negative_constraints_context.as_deref(),
                 client_surface,
+                prompt_tier,
             )
         };
         let runtime_agent_name = task_provider_override
@@ -1415,11 +1438,13 @@ impl<'a> SendMessageRunner<'a> {
             &active_provider_id,
             &provider_config.model,
         ));
-        system_prompt.push_str("\n\n");
-        system_prompt.push_str(&thread_artifact_prompt_block(
-            engine.history.data_root(),
-            &tid,
-        ));
+        if !tiny_prompt {
+            system_prompt.push_str("\n\n");
+            system_prompt.push_str(&thread_artifact_prompt_block(
+                engine.history.data_root(),
+                &tid,
+            ));
+        }
         let thread_workspace_context = engine.get_thread_workspace_context(&tid).await;
         let thread_composer_mode =
             crate::agent::composer_mode::composer_mode(thread_workspace_context.as_ref());
@@ -1481,7 +1506,7 @@ impl<'a> SendMessageRunner<'a> {
                 existing_memory_injection_state.as_ref(),
                 &structured_memory_summary,
                 false,
-                weles_runtime_override.is_none(),
+                weles_runtime_override.is_none() && !tiny_prompt,
             )
         {
             engine
@@ -1489,10 +1514,14 @@ impl<'a> SendMessageRunner<'a> {
                 .await;
         }
         tracing::info!(thread_id = %tid, phase = "runtime_continuity_memory_injection", elapsed_ms = send_setup_started.elapsed().as_millis() as u64, "send setup phase");
-        if let Some(memory_palace_context) = engine
-            .build_memory_palace_prompt_context(&tid, task_id)
-            .await
-        {
+        if let Some(memory_palace_context) = match compact_prompt {
+            true => None,
+            false => {
+                engine
+                    .build_memory_palace_prompt_context(&tid, task_id)
+                    .await
+            }
+        } {
             system_prompt.push_str("\n\n");
             system_prompt.push_str(&memory_palace_context);
         }
@@ -1501,7 +1530,10 @@ impl<'a> SendMessageRunner<'a> {
             system_prompt.push_str("\n\n");
             system_prompt.push_str(&parent_child_context);
         }
-        if let Some(anticipatory_context) = engine.build_anticipatory_prompt_context(&tid).await {
+        if let Some(anticipatory_context) = match compact_prompt {
+            true => None,
+            false => engine.build_anticipatory_prompt_context(&tid).await,
+        } {
             system_prompt.push_str("\n\n");
             system_prompt.push_str(&anticipatory_context);
         }
@@ -1524,21 +1556,25 @@ impl<'a> SendMessageRunner<'a> {
                 "\n\n## Internal DM Constraints\n- This thread is an internal DM between agents.\n- Internal DMs are for discussion and coordination only.\n- Do not continue visible-thread work here.\n- Do not call tools in this thread.\n- If a visible thread continuation was explicitly requested, reply briefly here and stop. The daemon will continue the visible thread separately.\n",
             );
         }
-        if let Some(recall) = onecontext_bootstrap.as_deref() {
+        if let Some(recall) = onecontext_bootstrap.as_deref().filter(|_| !compact_prompt) {
             system_prompt.push_str("\n\n## OneContext Recall\n");
             system_prompt
                 .push_str("Use this as historical context from prior sessions when relevant:\n");
             system_prompt.push_str(recall);
         }
-        if let Some(skill_preflight) = skill_preflight.as_ref() {
+        if let Some(skill_preflight) = skill_preflight.as_ref().filter(|_| !tiny_prompt) {
             system_prompt.push_str("\n\n## Preloaded Skills\n");
             system_prompt.push_str(&skill_preflight.prompt_context);
         }
         tracing::info!(thread_id = %tid, phase = "protocol_context", elapsed_ms = send_setup_started.elapsed().as_millis() as u64, "send setup phase");
-        match engine
-            .maybe_build_honcho_context(&tid, stored_user_content)
-            .await
-        {
+        match match compact_prompt {
+            true => Ok(None),
+            false => {
+                engine
+                    .maybe_build_honcho_context(&tid, stored_user_content)
+                    .await
+            }
+        } {
             Ok(Some(honcho_context)) => {
                 system_prompt.push_str("\n\n## Cross-Session Memory\n");
                 system_prompt.push_str(&honcho_context);
@@ -1625,20 +1661,25 @@ impl<'a> SendMessageRunner<'a> {
                 .as_ref()
                 .and_then(|responder| responder.tool_filter.as_ref())
                 .is_some();
-        let deferred_tool_pool = if config.tools.deferred_tool_loading && !tools_were_filtered {
-            let mut pool = super::tool_executor::partition_deferred_tools(&mut tools);
-            if plugin_command_turn {
-                super::tool_executor::activate_from_deferred_pool(
-                    &mut tools,
-                    &mut pool,
-                    zorai_protocol::tool_names::PLUGIN_API_CALL,
-                );
-            }
-            pool
-        } else {
-            Vec::new()
-        };
-        if !deferred_tool_pool.is_empty() {
+        let mut deferred_tool_pool = super::tool_executor::withhold_tools_for_tier(
+            &mut tools,
+            prompt_tier,
+            config.tools.deferred_tool_loading,
+            tools_were_filtered,
+        );
+        if plugin_command_turn {
+            super::tool_executor::activate_from_deferred_pool(
+                &mut tools,
+                &mut deferred_tool_pool,
+                zorai_protocol::tool_names::PLUGIN_API_CALL,
+            );
+        }
+        if tiny_prompt && !deferred_tool_pool.is_empty() {
+            system_prompt.push_str(&format!(
+                "\n\n## More Tools\n- {} more tools are available through `tool_search` and `load_tools`.",
+                deferred_tool_pool.len(),
+            ));
+        } else if !deferred_tool_pool.is_empty() {
             system_prompt.push_str(&format!(
                 "\n\n## Deferred Tools\n- Only your most-used tools are currently active. {} more niche tools (routines, triggers, debate, collaboration, model switching, media, compliance/provenance, workspace layout, external messaging, etc.) exist but are withheld to save context.\n- To use one: call `tool_search` with what you need, then `load_tools` with the exact name(s) from the results, then call the now-activated tool. Calling a withheld tool directly also activates it.",
                 deferred_tool_pool.len(),
@@ -1715,6 +1756,7 @@ impl<'a> SendMessageRunner<'a> {
             active_provider_id,
             memory_paths,
             base_prompt,
+            prompt_tier,
             operator_model_summary,
             operational_context,
             learned_patterns,
@@ -2317,6 +2359,7 @@ mod tests {
             openrouter_provider_ignore: Vec::new(),
             openrouter_allow_fallbacks: None,
             huggingface_provider: None,
+            prompt_tier: None,
             created_at: 1,
         }
     }
@@ -2588,6 +2631,7 @@ mod tests {
             openrouter_provider_ignore: Vec::new(),
             openrouter_allow_fallbacks: None,
             huggingface_provider: None,
+            prompt_tier: None,
             created_at: 1,
         }];
 
@@ -2710,6 +2754,7 @@ mod tests {
             openrouter_provider_ignore: Vec::new(),
             openrouter_allow_fallbacks: None,
             huggingface_provider: None,
+            prompt_tier: None,
             created_at: 1,
         }];
         let profile = ThreadExecutionProfile {
@@ -3356,6 +3401,7 @@ mod tests {
             openrouter_provider_ignore: Vec::new(),
             openrouter_allow_fallbacks: None,
             huggingface_provider: None,
+            prompt_tier: None,
             created_at: 1,
         });
         let engine = AgentEngine::new_test(manager, config, root.path()).await;

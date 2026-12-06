@@ -1077,6 +1077,7 @@ async fn new_targeted_custom_subagent_thread_persists_assistant_author_identity(
         openrouter_provider_ignore: Vec::new(),
         openrouter_allow_fallbacks: None,
         huggingface_provider: None,
+        prompt_tier: None,
         created_at: 1,
     });
 

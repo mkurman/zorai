@@ -20,6 +20,7 @@ impl ConfigState {
             api_transport: "responses".to_string(),
             reasoning_effort: String::new(),
             claude_permission_mode: String::new(),
+            prompt_tier: String::new(),
             openrouter_provider_order: String::new(),
             openrouter_provider_ignore: String::new(),
             openrouter_allow_fallbacks: true,

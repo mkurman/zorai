@@ -182,6 +182,8 @@ impl HonchoEditorState {
     }
 }
 
+pub const PROMPT_TIER_OPTIONS: &[&str] = &["", "large", "normal", "small", "tiny"];
+
 #[derive(Debug, Clone)]
 pub enum ConfigAction {
     ConfigReceived(AgentConfigSnapshot),
@@ -204,6 +206,7 @@ pub struct ConfigState {
     pub api_transport: String,
     pub reasoning_effort: String,
     pub claude_permission_mode: String,
+    pub prompt_tier: String,
     pub openrouter_provider_order: String,
     pub openrouter_provider_ignore: String,
     pub openrouter_allow_fallbacks: bool,

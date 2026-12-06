@@ -143,7 +143,8 @@ impl AgentEngine {
                 CompletionChunk::TransportFallback { .. } => {}
                 CompletionChunk::ExternalToolCall { .. }
                 | CompletionChunk::ExternalToolResult { .. }
-                | CompletionChunk::UpstreamStatus { .. } => {}
+                | CompletionChunk::UpstreamStatus { .. }
+                | CompletionChunk::UpstreamSession { .. } => {}
                 CompletionChunk::Retry { .. } => {}
                 CompletionChunk::ToolCalls { .. } => {
                     self.record_llm_outcome(&config.provider, true).await;
@@ -283,7 +284,8 @@ impl AgentEngine {
                 CompletionChunk::TransportFallback { .. } => {}
                 CompletionChunk::ExternalToolCall { .. }
                 | CompletionChunk::ExternalToolResult { .. }
-                | CompletionChunk::UpstreamStatus { .. } => {}
+                | CompletionChunk::UpstreamStatus { .. }
+                | CompletionChunk::UpstreamSession { .. } => {}
                 CompletionChunk::Retry { .. } => {}
                 CompletionChunk::ToolCalls { .. } => {
                     self.record_llm_outcome(&config.provider, true).await;

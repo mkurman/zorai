@@ -331,6 +331,7 @@ async fn agent_set_sub_agent_config_accepts_minimal_weles_payload_via_server_can
         openrouter_provider_ignore: Vec::new(),
         openrouter_allow_fallbacks: None,
         huggingface_provider: None,
+        prompt_tier: None,
         created_at: 0,
     };
 

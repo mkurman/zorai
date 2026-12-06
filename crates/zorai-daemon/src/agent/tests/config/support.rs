@@ -57,6 +57,7 @@ pub(super) fn test_user_sub_agent(id: &str, name: &str) -> SubAgentDefinition {
         openrouter_provider_ignore: Vec::new(),
         openrouter_allow_fallbacks: None,
         huggingface_provider: None,
+        prompt_tier: None,
         created_at: 1_712_000_010,
     }
 }

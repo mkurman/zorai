@@ -193,3 +193,13 @@ test("auto thread title defaults to off and rejects unknown providers", () => {
   expect(normalizeAgentSettingsFromSource({ auto_thread_title: "mystery" } as any).auto_thread_title).toBe("off");
   expect(buildDaemonAgentConfig(DEFAULT_AGENT_SETTINGS).auto_thread_title).toBe("off");
 });
+
+test("prompt size round-trips to the daemon and Auto clears it so custom-auth.yaml can decide", () => {
+  const tiny = normalizeAgentSettingsFromSource({ prompt_tier: "tiny" } as any);
+  expect(tiny.prompt_tier).toBe("tiny");
+  expect(buildDaemonAgentConfig(tiny).prompt_tier).toBe("tiny");
+
+  const unknown = normalizeAgentSettingsFromSource({ prompt_tier: "huge" } as any);
+  expect(unknown.prompt_tier).toBe("");
+  expect(buildDaemonAgentConfig(unknown).prompt_tier).toBeNull();
+});

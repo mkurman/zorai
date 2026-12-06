@@ -3251,6 +3251,10 @@
   overflow-y: auto;
 }
 
+.zorai-code-context-menu>.zorai-code-toolbar-menu__list.zorai-code-toolbar-menu__sub {
+  position: absolute;
+}
+
 .zorai-code-toolbar-menu__list button {
   position: relative;
   height: 28px;
@@ -6301,36 +6305,100 @@ body:has(.zorai-browser-panel.is-fullscreen) .zorai-thread-browser-host__tab {
 }
 
 .zorai-question-dock--inline {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   max-height: none;
   overflow: visible;
-  gap: 10px;
-  margin-bottom: 10px;
-  padding: 12px 14px;
-  border: 1px solid var(--zorai-border);
-  border-radius: 10px;
-  background: transparent;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--zorai-border-strong);
+  border-radius: 12px;
+  background: var(--zorai-bg-panel);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   box-shadow: none;
+  animation: none;
+}
+
+.zorai-question-dock--inline .zorai-question-dock__eyebrow {
+  font-size: var(--text-2xs);
 }
 
 .zorai-question-dock--inline .zorai-question-dock__content {
   max-height: 30vh;
   overflow: auto;
   padding-right: 4px;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.zorai-question-dock--inline .zorai-question-dock__options {
+  gap: 6px;
+}
+
+.zorai-question-dock--inline .zorai-question-dock__option {
+  min-width: 36px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.zorai-question-dock--inline .zorai-question-dock__other {
+  min-width: 0;
+}
+
+.zorai-question-dock--inline .zorai-question-dock__other textarea {
+  font-size: var(--text-sm);
 }
 
 .zorai-question-dock__other {
+  position: relative;
   display: flex;
   align-items: flex-end;
   gap: 8px;
+}
+
+.zorai-question-dock__send {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: var(--zorai-accent);
+  color: var(--zorai-bg-panel);
+  cursor: pointer;
+  transition:
+    opacity var(--zorai-transition),
+    scale 120ms var(--ease-out);
+}
+
+.zorai-question-dock__send:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.zorai-question-dock__send svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .zorai-question-dock__other textarea {
   flex: 1;
   min-width: 0;
   resize: vertical;
-  padding: 8px 10px;
+  padding: 8px 42px 8px 10px;
   border: 1px solid var(--zorai-border-strong);
   border-radius: 8px;
   background: var(--zorai-bg-panel);
