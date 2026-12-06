@@ -48,6 +48,7 @@ fn sub_agent_definition_roundtrip_preserves_builtin_metadata_and_reasoning_effor
         openrouter_provider_ignore: Vec::new(),
         openrouter_allow_fallbacks: None,
         huggingface_provider: None,
+        prompt_tier: None,
         created_at: 1_712_000_000,
     };
 
@@ -349,6 +350,7 @@ async fn set_sub_agent_rejects_minimal_weles_override_payload_without_protection
         openrouter_provider_ignore: Vec::new(),
         openrouter_allow_fallbacks: None,
         huggingface_provider: None,
+        prompt_tier: None,
         created_at: 0,
     };
 

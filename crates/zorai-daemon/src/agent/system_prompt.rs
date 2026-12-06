@@ -84,7 +84,63 @@ fn append_prompt_section_if_missing(prompt: &mut String, marker: &str, section: 
     prompt.push_str(section);
 }
 
+#[cfg(test)]
 pub(super) fn build_system_prompt(
+    config: &AgentConfig,
+    base: &str,
+    memory: &AgentMemory,
+    memory_paths: &super::task_prompt::MemoryPaths,
+    agent_scope_id: &str,
+    sub_agents: &[SubAgentDefinition],
+    is_subagent: bool,
+    operator_model_summary: Option<&str>,
+    operational_context: Option<&str>,
+    causal_guidance: Option<&str>,
+    learned_patterns: Option<&str>,
+    episodic_context: Option<&str>,
+    continuity_summary: Option<&str>,
+    negative_constraints: Option<&str>,
+    client_surface: Option<zorai_protocol::ClientSurface>,
+) -> String {
+    build_system_prompt_for_tier(
+        config,
+        base,
+        memory,
+        memory_paths,
+        agent_scope_id,
+        sub_agents,
+        is_subagent,
+        operator_model_summary,
+        operational_context,
+        causal_guidance,
+        learned_patterns,
+        episodic_context,
+        continuity_summary,
+        negative_constraints,
+        client_surface,
+        PromptTier::Normal,
+    )
+}
+
+const TINY_MEMORY_MAX_CHARS: usize = 600;
+
+const TINY_TIER_WORKING_RULES: &str = "\n\n## Working Rules\n\
+     - Use a tool when the task needs an action; answer directly when it does not.\n\
+     - Read a file before you edit it, and check the result after you change something.\n\
+     - For multi-step work, keep a short plan with `update_todo`.\n\
+     - If a tool you need is not listed, call `tool_search`, then `load_tools` with its exact name.\n\
+     - Keep replies short and concrete.\n";
+
+fn memory_for_tier(text: &str, tier: PromptTier) -> String {
+    if tier != PromptTier::Tiny || text.chars().count() <= TINY_MEMORY_MAX_CHARS {
+        return text.to_string();
+    }
+    let mut capped: String = text.chars().take(TINY_MEMORY_MAX_CHARS).collect();
+    capped.push('…');
+    capped
+}
+
+pub(super) fn build_system_prompt_for_tier(
     config: &AgentConfig,
     base: &str,
     memory: &AgentMemory,
@@ -100,7 +156,10 @@ pub(super) fn build_system_prompt(
     continuity_summary: Option<&str>,
     negative_constraints: Option<&str>,
     client_surface: Option<zorai_protocol::ClientSurface>,
+    tier: PromptTier,
 ) -> String {
+    let full = tier >= PromptTier::Normal;
+    let tiny = tier == PromptTier::Tiny;
     let mut prompt = String::new();
     let skills_root = super::skills_dir(&super::agent_data_dir());
     let guidelines_root = super::guidelines_dir(&super::agent_data_dir());
@@ -115,12 +174,22 @@ pub(super) fn build_system_prompt(
 
     if !memory.memory.is_empty() {
         prompt.push_str("\n\n## Persistent Memory\n");
-        prompt.push_str(&memory.memory);
+        prompt.push_str(&memory_for_tier(&memory.memory, tier));
     }
 
     if !memory.user_profile.is_empty() {
         prompt.push_str("\n\n## Operator Profile\n");
-        prompt.push_str(&memory.user_profile);
+        prompt.push_str(&memory_for_tier(&memory.user_profile, tier));
+    }
+
+    if tiny {
+        prompt.push_str(TINY_TIER_WORKING_RULES);
+        if is_subagent {
+            prompt.push_str(
+                "- When you finish, call `report_subagent_outcome` with a short summary.\n",
+            );
+        }
+        return prompt;
     }
 
     prompt.push_str(
@@ -170,7 +239,7 @@ pub(super) fn build_system_prompt(
              - Prefer reusing an existing skill over inventing a brand-new workflow.\n",
     );
     let plugin_skills_dir = skills_root.join("plugins");
-    if plugin_skills_dir.exists() && plugin_skills_dir.is_dir() {
+    if full && plugin_skills_dir.exists() && plugin_skills_dir.is_dir() {
         let plugin_count = std::fs::read_dir(&plugin_skills_dir)
             .map(|entries| {
                 entries
@@ -192,13 +261,13 @@ pub(super) fn build_system_prompt(
         }
     }
 
-    if let Some(skill_index) = render_skill_index(&skills_root) {
+    if let Some(skill_index) = render_skill_index(&skills_root).filter(|_| full) {
         prompt
             .push_str("\nSkill index (load full content with `read_skill` only when relevant):\n");
         prompt.push_str(&skill_index);
         prompt.push('\n');
     }
-    if let Some(section) = render_preferred_skills(&skills_root, agent_scope_id) {
+    if let Some(section) = render_preferred_skills(&skills_root, agent_scope_id).filter(|_| full) {
         prompt.push('\n');
         prompt.push_str(&section);
     }
@@ -241,28 +310,36 @@ pub(super) fn build_system_prompt(
             "         - If the work depends on a missing but conservative CLI/API capability, use `synthesize_tool` to register a guarded generated tool, activate it with `activate_generated_tool`, and promote it later if it proves useful.\n",
         );
     }
-    prompt.push_str("\nMemory curation guidance:\n");
-    prompt.push_str(memory_curation_guidance());
+    if full {
+        prompt.push_str("\nMemory curation guidance:\n");
+        prompt.push_str(memory_curation_guidance());
+    }
 
-    if let Some(operator_model_summary) =
-        operator_model_summary.filter(|value| !value.trim().is_empty())
+    if let Some(operator_model_summary) = operator_model_summary
+        .filter(|value| !value.trim().is_empty())
+        .filter(|_| full)
     {
         prompt.push_str("\n\n");
         prompt.push_str(operator_model_summary);
     }
 
-    if let Some(operational_context) = operational_context.filter(|value| !value.trim().is_empty())
+    if let Some(operational_context) = operational_context
+        .filter(|value| !value.trim().is_empty())
+        .filter(|_| full)
     {
         prompt.push_str("\n\n");
         prompt.push_str(operational_context);
     }
 
-    if let Some(causal_guidance) = causal_guidance.filter(|value| !value.trim().is_empty()) {
+    if let Some(causal_guidance) = causal_guidance
+        .filter(|value| !value.trim().is_empty())
+        .filter(|_| full)
+    {
         prompt.push_str("\n\n");
         prompt.push_str(causal_guidance);
     }
 
-    if let Some(patterns) = learned_patterns {
+    if let Some(patterns) = learned_patterns.filter(|_| full) {
         if !patterns.is_empty() {
             prompt.push_str("\n\n## Learned Patterns\n");
             prompt.push_str("These patterns were learned from successful past executions. Use them as guidance, not hard rules:\n");
@@ -270,14 +347,14 @@ pub(super) fn build_system_prompt(
         }
     }
 
-    if let Some(ec) = episodic_context {
+    if let Some(ec) = episodic_context.filter(|_| full) {
         if !ec.is_empty() {
             prompt.push_str("\n\n");
             prompt.push_str(ec);
         }
     }
 
-    if let Some(continuity) = continuity_summary {
+    if let Some(continuity) = continuity_summary.filter(|_| full) {
         if !continuity.is_empty() {
             prompt.push_str("\n\n");
             prompt.push_str(continuity);
@@ -324,7 +401,7 @@ pub(super) fn build_system_prompt(
         );
     }
 
-    if agent_has_terminal_tools {
+    if agent_has_terminal_tools && full {
         prompt.push_str(
             "\n\n## Rich Output in the Zorai App\n\
              - Fenced ```mermaid blocks render as diagrams, and ```csv or ```tsv blocks render as sortable tables.\n\
@@ -1060,6 +1137,7 @@ mod tests {
             openrouter_provider_ignore: Vec::new(),
             openrouter_allow_fallbacks: None,
             huggingface_provider: None,
+            prompt_tier: None,
             created_at: 1,
         };
         let memory_paths = crate::agent::task_prompt::memory_paths_for_scope(
@@ -1109,6 +1187,69 @@ mod tests {
             !subagent_prompt.contains("## Available Sub-Agents")
                 && !subagent_prompt.contains("spawn_subagent"),
             "a spawned subagent must not receive spawn tooling guidance"
+        );
+    }
+
+    fn prompt_for_tier(tier: PromptTier, root: &std::path::Path) -> String {
+        let memory = crate::agent::types::AgentMemory {
+            soul: "SOUL-IDENTITY".to_string(),
+            memory: "durable fact ".repeat(200),
+            user_profile: "Operator prefers short answers.".to_string(),
+        };
+        build_system_prompt_for_tier(
+            &AgentConfig::default(),
+            "Base prompt",
+            &memory,
+            &crate::agent::task_prompt::memory_paths_for_scope(
+                root,
+                crate::agent::agent_identity::MAIN_AGENT_ID,
+            ),
+            crate::agent::agent_identity::MAIN_AGENT_ID,
+            &[],
+            false,
+            Some("OPERATOR-MODEL"),
+            None,
+            None,
+            Some("LEARNED-PATTERN"),
+            None,
+            Some("CONTINUITY-SUMMARY"),
+            Some("NEGATIVE-CONSTRAINT"),
+            None,
+            tier,
+        )
+    }
+
+    #[test]
+    fn smaller_prompt_tiers_drop_optional_context_so_small_models_stay_on_task() {
+        let root = tempfile::tempdir().expect("tempdir should succeed");
+        let large = prompt_for_tier(PromptTier::Large, root.path());
+        let normal = prompt_for_tier(PromptTier::Normal, root.path());
+        let small = prompt_for_tier(PromptTier::Small, root.path());
+        let tiny = prompt_for_tier(PromptTier::Tiny, root.path());
+
+        assert_eq!(large, normal, "large only widens the tool set");
+        assert!(normal.contains("LEARNED-PATTERN") && normal.contains("OPERATOR-MODEL"));
+        assert!(small.len() < normal.len() && tiny.len() < small.len());
+
+        assert!(!small.contains("LEARNED-PATTERN"));
+        assert!(!small.contains("CONTINUITY-SUMMARY"));
+        assert!(!small.contains("OPERATOR-MODEL"));
+        assert!(
+            small.contains("NEGATIVE-CONSTRAINT"),
+            "learned guardrails stay so a smaller model does not repeat known mistakes"
+        );
+        assert!(small.contains("## Local Skills"));
+
+        assert!(tiny.contains("SOUL-IDENTITY") && tiny.contains("Base prompt"));
+        assert!(tiny.contains("Operator prefers short answers."));
+        assert!(tiny.contains("## Working Rules") && tiny.contains("tool_search"));
+        assert!(!tiny.contains("## Local Skills"));
+        assert!(!tiny.contains("Persistent Memory File Paths"));
+        assert!(!tiny.contains("NEGATIVE-CONSTRAINT"));
+        assert!(
+            tiny.chars().count() < 2_000,
+            "tiny prompt must stay small even with a long MEMORY.md, got {} chars",
+            tiny.chars().count()
         );
     }
 

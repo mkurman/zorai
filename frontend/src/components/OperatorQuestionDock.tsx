@@ -118,11 +118,13 @@ export function OperatorQuestionDock({
           />
           <button
             type="button"
-            className="zorai-question-dock__option zorai-question-dock__option--active"
+            className="zorai-question-dock__send"
+            title="Send answer (Enter)"
+            aria-label="Send answer"
             onClick={() => void submit(otherText)}
             disabled={Boolean(busyAnswer) || !otherText.trim()}
           >
-            Send
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" /></svg>
           </button>
         </div>
       ) : null}

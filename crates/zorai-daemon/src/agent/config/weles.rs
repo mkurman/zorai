@@ -176,6 +176,7 @@ pub(in crate::agent) fn build_effective_weles_definition(
         openrouter_provider_ignore: Vec::new(),
         openrouter_allow_fallbacks: None,
         huggingface_provider: overrides.huggingface_provider.clone(),
+        prompt_tier: None,
         created_at: 0,
     }
 }

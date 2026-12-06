@@ -599,7 +599,7 @@ impl AgentEngine {
                     self.record_llm_outcome(provider_id, true).await;
                     anyhow::bail!("compaction LLM unexpectedly returned tool calls");
                 }
-                CompletionChunk::TransportFallback { .. } | CompletionChunk::Retry { .. } | CompletionChunk::ExternalToolCall { .. } | CompletionChunk::ExternalToolResult { .. } | CompletionChunk::UpstreamStatus { .. } => {}
+                CompletionChunk::TransportFallback { .. } | CompletionChunk::Retry { .. } | CompletionChunk::ExternalToolCall { .. } | CompletionChunk::ExternalToolResult { .. } | CompletionChunk::UpstreamStatus { .. } | CompletionChunk::UpstreamSession { .. } => {}
             }
         }
 

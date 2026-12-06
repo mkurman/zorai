@@ -554,6 +554,7 @@ async fn get_or_create_thread_with_target_preserves_user_defined_subagent_identi
         openrouter_provider_ignore: Vec::new(),
         openrouter_allow_fallbacks: None,
         huggingface_provider: None,
+        prompt_tier: None,
         created_at: 1,
     });
     let engine = AgentEngine::new_test(manager, config, root.path()).await;
@@ -1191,6 +1192,7 @@ fn configured_user_subagent(id: &str, name: &str, enabled: bool) -> SubAgentDefi
         openrouter_provider_ignore: Vec::new(),
         openrouter_allow_fallbacks: None,
         huggingface_provider: None,
+        prompt_tier: None,
         created_at: 1,
     }
 }

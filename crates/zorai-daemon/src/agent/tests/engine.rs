@@ -336,6 +336,7 @@ async fn hydrate_restores_user_defined_subagent_thread_identity() {
         openrouter_provider_ignore: Vec::new(),
         openrouter_allow_fallbacks: None,
         huggingface_provider: None,
+        prompt_tier: None,
         created_at: 1,
     });
     let (engine, temp_dir) = make_test_engine(config.clone()).await;

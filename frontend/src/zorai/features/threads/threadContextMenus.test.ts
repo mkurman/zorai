@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { messageMenuItems, quoteForComposer, tabStripMenuItems, threadHeaderMenuItems, wantsNativeContextMenu } from "./threadContextMenus";
+import { messageMenuItems, quoteForComposer, tabStripMenuItems, threadActionMenuItems, threadHeaderMenuItems, wantsNativeContextMenu } from "./threadContextMenus";
+import { threadRowMenuItems } from "./ThreadsRail";
 
 const noop = () => {};
 const messageMenu = (overrides: Partial<Parameters<typeof messageMenuItems>[0]> = {}) => messageMenuItems({
@@ -79,6 +80,7 @@ describe("thread header right-click menu", () => {
     hasMessages: true,
     inSplit: false,
     canSplit: true,
+    tintItem: { key: "tint", label: "Colour", children: [] },
     onRename: noop,
     onFork: noop,
     onExport: noop,
@@ -139,5 +141,22 @@ describe("tab strip menu", () => {
     items.find((item) => item.key === "split-down")?.onSelect?.();
     expect(onSplit).toHaveBeenCalledWith("down");
     expect(items.at(-1)?.label).toBe("Close Split View");
+  });
+});
+
+describe("thread actions are the same wherever a thread is right-clicked", () => {
+  const tintItem = { key: "tint", label: "Colour", children: [] };
+  const forkExport = { disabled: false, onFork: noop, onExport: noop };
+  const threadKeys = (keys: string[]) => keys.filter((key) => ["mark-unread", "rename", "tint", "fork", "export", "refresh-antigravity", "copy-id", "delete"].includes(key));
+
+  it("offers rename, colour, fork, export, Antigravity refresh, copy id and delete on the title and the thread list alike", () => {
+    const header = threadHeaderMenuItems({ daemonThreadId: "d1", hasMessages: true, inSplit: false, canSplit: true, tintItem, onRename: noop, onFork: noop, onExport: noop, onRefreshAntigravity: noop, onPanel: noop, onToggleContext: noop, onSplit: noop, onClosePane: noop, onDelete: noop });
+    const row = threadRowMenuItems({ active: true, unread: false, daemonThreadId: "d1", tintItem, onOpen: noop, onOpenSplit: noop, onMarkUnread: noop, onStartRename: noop, forkExport, onRefreshAntigravity: noop, onDelete: noop });
+    expect(threadKeys(row.map((item) => item.key)).filter((key) => key !== "mark-unread")).toEqual(threadKeys(header.map((item) => item.key)));
+  });
+
+  it("only offers fork and export where the thread's messages are loaded", () => {
+    expect(threadActionMenuItems({ daemonThreadId: "d1", tintItem, onRename: noop }).map((item) => item.key)).not.toContain("fork");
+    expect(threadActionMenuItems({ daemonThreadId: "d1", tintItem, onRename: noop, forkExport }).map((item) => item.key)).toEqual(expect.arrayContaining(["fork", "export"]));
   });
 });

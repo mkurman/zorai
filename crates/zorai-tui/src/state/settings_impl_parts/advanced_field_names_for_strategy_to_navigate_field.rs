@@ -173,6 +173,7 @@ impl SettingsState {
                 9 => "system_prompt",
                 10 => "backend",
                 11 => "claude_permission_mode",
+                12 => "prompt_tier",
                 _ => "",
             },
             SettingsTab::SubAgents => match self.field_cursor {
@@ -233,6 +234,7 @@ impl SettingsState {
                     9 => "system_prompt",
                     10 => "backend",
                     11 => "claude_permission_mode",
+                    12 => "prompt_tier",
                     _ => "",
                 },
             };
@@ -293,7 +295,7 @@ impl SettingsState {
             SettingsTab::Mlflow => 13,
             SettingsTab::Gateway => 19,
             SettingsTab::Auth => 1,
-            SettingsTab::Agent => 12,
+            SettingsTab::Agent => 13,
             SettingsTab::SubAgents => 1,
             SettingsTab::Concierge => 9,
             SettingsTab::Plugins => 1,
@@ -313,7 +315,7 @@ impl SettingsState {
             return 9;
         }
         if self.active_tab == SettingsTab::Agent {
-            return 12 + Self::provider_extra_field_names(&config.provider).len();
+            return 13 + Self::provider_extra_field_names(&config.provider).len();
         }
         if self.active_tab == SettingsTab::Provider && config.provider != PROVIDER_ID_OPENROUTER {
             return 8;

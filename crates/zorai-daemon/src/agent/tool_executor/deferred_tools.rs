@@ -10,6 +10,7 @@
 use zorai_protocol::tool_names as tn;
 
 use super::ToolDefinition;
+use crate::agent::types::PromptTier;
 
 pub(crate) const META_TOOL_NAMES: &[&str] = &[tn::TOOL_SEARCH, tn::LIST_TOOLS, tn::LOAD_TOOLS];
 
@@ -121,6 +122,47 @@ pub(crate) fn partition_deferred_tools(tools: &mut Vec<ToolDefinition>) -> Vec<T
     pool
 }
 
+pub(crate) const TINY_TIER_TOOL_NAMES: &[&str] = &[
+    tn::READ_FILE,
+    tn::WRITE_FILE,
+    tn::CREATE_FILE,
+    tn::EDIT_FILE,
+    tn::REPLACE_IN_FILE,
+    tn::APPLY_PATCH,
+    tn::BASH_COMMAND,
+    tn::SEARCH_FILES,
+    tn::LIST_FILES,
+    tn::LIST_DIRECTORY,
+    tn::UPDATE_TODO,
+    tn::REPORT_SUBAGENT_OUTCOME,
+    tn::WEB_SEARCH,
+    tn::FETCH_URL,
+];
+
+pub(crate) fn withhold_tools_for_tier(
+    tools: &mut Vec<ToolDefinition>,
+    tier: PromptTier,
+    deferral_enabled: bool,
+    tools_were_filtered: bool,
+) -> Vec<ToolDefinition> {
+    match tier {
+        PromptTier::Large => Vec::new(),
+        PromptTier::Tiny => {
+            let (kept, pool) = tools.drain(..).partition(|tool| {
+                let name = tool.function.name.as_str();
+                META_TOOL_NAMES.contains(&name) || TINY_TIER_TOOL_NAMES.contains(&name)
+            });
+            *tools = kept;
+            pool
+        }
+        PromptTier::Small if !tools_were_filtered => partition_deferred_tools(tools),
+        PromptTier::Normal if deferral_enabled && !tools_were_filtered => {
+            partition_deferred_tools(tools)
+        }
+        PromptTier::Small | PromptTier::Normal => Vec::new(),
+    }
+}
+
 pub(crate) fn activate_from_deferred_pool(
     tools: &mut Vec<ToolDefinition>,
     pool: &mut Vec<ToolDefinition>,
@@ -128,5 +170,99 @@ pub(crate) fn activate_from_deferred_pool(
 ) {
     if let Some(index) = pool.iter().position(|tool| tool.function.name == name) {
         tools.push(pool.remove(index));
+    }
+}
+
+#[cfg(test)]
+mod tier_tests {
+    use super::*;
+
+    fn tool(name: &str) -> ToolDefinition {
+        serde_json::from_value(serde_json::json!({
+            "type": "function",
+            "function": { "name": name, "description": "", "parameters": {} }
+        }))
+        .expect("tool definition")
+    }
+
+    fn catalog() -> Vec<ToolDefinition> {
+        [
+            tn::READ_FILE,
+            tn::BASH_COMMAND,
+            tn::TOOL_SEARCH,
+            tn::LOAD_TOOLS,
+            tn::LIST_SKILLS,
+            tn::DEPLOY,
+        ]
+        .into_iter()
+        .map(tool)
+        .collect()
+    }
+
+    fn names(tools: &[ToolDefinition]) -> Vec<&str> {
+        tools
+            .iter()
+            .map(|tool| tool.function.name.as_str())
+            .collect()
+    }
+
+    #[test]
+    fn tiny_tier_sends_only_core_tools_and_keeps_the_rest_loadable() {
+        let mut tools = catalog();
+        let pool = withhold_tools_for_tier(&mut tools, PromptTier::Tiny, false, false);
+        assert_eq!(
+            names(&tools),
+            [
+                tn::READ_FILE,
+                tn::BASH_COMMAND,
+                tn::TOOL_SEARCH,
+                tn::LOAD_TOOLS
+            ]
+        );
+        assert_eq!(names(&pool), [tn::LIST_SKILLS, tn::DEPLOY]);
+    }
+
+    #[test]
+    fn tiny_tier_keeps_web_search_when_the_operator_enabled_it() {
+        let enabled = |web: bool| {
+            let mut config = crate::agent::AgentConfig::default();
+            config.tools.web_search = web;
+            config.tools.web_browse = web;
+            let tmp = tempfile::tempdir().unwrap();
+            let mut tools = super::super::get_available_tools(&config, tmp.path(), false);
+            let _ = withhold_tools_for_tier(&mut tools, PromptTier::Tiny, false, false);
+            names(&tools)
+                .into_iter()
+                .filter(|name| [tn::WEB_SEARCH, tn::FETCH_URL].contains(name))
+                .map(str::to_string)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(enabled(true), [tn::WEB_SEARCH, tn::FETCH_URL]);
+        assert!(enabled(false).is_empty());
+    }
+
+    #[test]
+    fn small_tier_defers_niche_tools_even_when_deferral_is_switched_off() {
+        let mut tools = catalog();
+        let pool = withhold_tools_for_tier(&mut tools, PromptTier::Small, false, false);
+        assert_eq!(names(&pool), [tn::DEPLOY]);
+    }
+
+    #[test]
+    fn normal_tier_follows_the_deferral_setting_and_large_sends_everything() {
+        let mut tools = catalog();
+        assert!(withhold_tools_for_tier(&mut tools, PromptTier::Normal, false, false).is_empty());
+        assert_eq!(
+            names(&withhold_tools_for_tier(
+                &mut tools,
+                PromptTier::Normal,
+                true,
+                false
+            )),
+            [tn::DEPLOY]
+        );
+        let mut tools = catalog();
+        assert!(withhold_tools_for_tier(&mut tools, PromptTier::Large, true, false).is_empty());
+        assert_eq!(tools.len(), catalog().len());
     }
 }

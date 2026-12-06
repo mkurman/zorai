@@ -4691,6 +4691,7 @@ async fn list_agents_returns_effective_runtime_targets() {
         openrouter_provider_ignore: Vec::new(),
         openrouter_allow_fallbacks: None,
         huggingface_provider: None,
+        prompt_tier: None,
         created_at: 0,
     });
     let engine = AgentEngine::new_test(manager.clone(), config, root.path()).await;
@@ -4986,6 +4987,7 @@ async fn switch_model_updates_targeted_agent_settings_from_svarog_scope() {
         openrouter_provider_ignore: Vec::new(),
         openrouter_allow_fallbacks: None,
         huggingface_provider: None,
+        prompt_tier: None,
         created_at: 0,
     });
     let engine = AgentEngine::new_test(manager.clone(), config, root.path()).await;
@@ -5308,6 +5310,7 @@ async fn spawn_subagent_derives_budget_from_effective_subagent_provider_window()
         openrouter_provider_ignore: Vec::new(),
         openrouter_allow_fallbacks: None,
         huggingface_provider: None,
+        prompt_tier: None,
         created_at: 0,
     });
     let engine = AgentEngine::new_test(manager.clone(), config, root.path()).await;
@@ -5406,6 +5409,7 @@ async fn spawn_subagent_reserved_thread_detail_includes_execution_profile_metada
         openrouter_provider_ignore: Vec::new(),
         openrouter_allow_fallbacks: None,
         huggingface_provider: None,
+        prompt_tier: None,
         created_at: 0,
     });
     let engine = AgentEngine::new_test(manager.clone(), config, root.path()).await;

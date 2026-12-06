@@ -477,6 +477,11 @@ impl TuiModel {
         editor.reasoning_effort = entry.reasoning_effort.clone();
         editor.api_transport = entry.api_transport.clone();
         editor.claude_permission_mode = entry.claude_permission_mode.clone();
+        editor.prompt_tier = raw
+            .get("prompt_tier")
+            .and_then(|value| value.as_str())
+            .filter(|value| !value.is_empty())
+            .map(ToString::to_string);
         editor.openrouter_provider_order =
             crate::state::subagents::openrouter_provider_list_from_json(
                 &raw,

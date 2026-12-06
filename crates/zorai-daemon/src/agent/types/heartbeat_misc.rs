@@ -551,4 +551,7 @@ pub enum CompletionChunk {
     Error {
         message: String,
     },
+    UpstreamSession {
+        upstream_thread_id: String,
+    },
 }

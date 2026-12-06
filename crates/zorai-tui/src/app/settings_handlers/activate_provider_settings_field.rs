@@ -118,6 +118,15 @@ impl TuiModel {
                     options.get(next_idx).copied().unwrap_or("").to_string();
                 self.sync_config_to_daemon();
             }
+            "prompt_tier" => {
+                let options = crate::state::config::PROMPT_TIER_OPTIONS;
+                let current_idx = options
+                    .iter()
+                    .position(|tier| *tier == self.config.prompt_tier)
+                    .unwrap_or(0);
+                self.config.prompt_tier = options[(current_idx + 1) % options.len()].to_string();
+                self.sync_config_to_daemon();
+            }
             "base_url" => self
                 .settings
                 .start_editing("base_url", &self.config.base_url.clone()),

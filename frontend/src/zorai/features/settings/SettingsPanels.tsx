@@ -57,6 +57,7 @@ import {
   normalizeApiTransport,
 } from "@/lib/agentStore/providers";
 import type { AgentProviderConfig, AgentProviderId, ApiTransportMode, AuthSource } from "@/lib/agentStore/types";
+import { PROMPT_TIERS, normalizePromptTier } from "@/lib/agentStore/types";
 import { getBridge } from "@/lib/bridge";
 import { useAgentDisplayName } from "@/lib/useAgentDisplayName";
 import { filterFetchedModelsForAudio, filterFetchedModelsForEmbeddings, filterFetchedModelsForImageGeneration, filterFetchedModelsForVideoGeneration } from "@/lib/providerModels";
@@ -108,7 +109,7 @@ export const conciergeReasoningEffortOptions: Array<{ value: AgentSettings["reas
   { value: "xhigh", label: "xhigh" },
   { value: "max", label: "max" },
 ];
-const APP_VERSION = "1.1.31";
+const APP_VERSION = "1.1.32";
 const APP_AUTHOR = "Mariusz Kurman";
 const APP_GITHUB = "mkurman/zorai";
 const APP_HOMEPAGE = "zorai.app";
@@ -259,6 +260,12 @@ function ModelPanel() {
         <SettingRow label="Effort" description="Svarog reasoning effort.">
           <select className="zorai-input" value={agentSettings.reasoning_effort} onChange={(event) => updateAgentSetting("reasoning_effort", event.target.value as AgentSettings["reasoning_effort"])}>
             {reasoningEfforts.map((value) => <option key={value} value={value}>{value}</option>)}
+          </select>
+        </SettingRow>
+        <SettingRow label="Prompt Size" description="How much system prompt and how many tools Svarog gets. Use small or tiny for small local models. Auto uses the model's custom-auth.yaml setting, else normal.">
+          <select className="zorai-input" value={agentSettings.prompt_tier} onChange={(event) => updateAgentSetting("prompt_tier", normalizePromptTier(event.target.value))}>
+            <option value="">Auto</option>
+            {PROMPT_TIERS.map((value) => <option key={value} value={value}>{value}</option>)}
           </select>
         </SettingRow>
         <NumberRow label="Ctx Length" description="Context length override in tokens. Only used for models without a known context window." value={Number(activeProviderConfig.context_window_tokens ?? 0)} onChange={(value) => updateProviderConfig({ context_window_tokens: value || null })} min={0} max={2000000} />

@@ -21,6 +21,7 @@ pub(super) struct SendMessageRunner<'a> {
     pub(super) active_provider_id: String,
     pub(super) memory_paths: MemoryPaths,
     pub(super) base_prompt: String,
+    pub(super) prompt_tier: PromptTier,
     pub(super) operator_model_summary: Option<String>,
     pub(super) operational_context: Option<String>,
     pub(super) learned_patterns: Option<String>,

@@ -787,6 +787,7 @@ async fn list_threads_filtered_matches_user_defined_subagent_agent_name() {
         openrouter_provider_ignore: Vec::new(),
         openrouter_allow_fallbacks: None,
         huggingface_provider: None,
+        prompt_tier: None,
         created_at: 1,
     });
     let engine = AgentEngine::new_test(manager, config, root.path()).await;
@@ -875,6 +876,7 @@ async fn list_threads_filtered_matches_registry_id_without_collapsing_to_main() 
         openrouter_provider_ignore: Vec::new(),
         openrouter_allow_fallbacks: None,
         huggingface_provider: None,
+        prompt_tier: None,
         created_at: 1,
     });
     let engine = AgentEngine::new_test(manager, config.clone(), root.path()).await;
@@ -2930,6 +2932,7 @@ async fn set_sub_agent_syncs_owned_thread_execution_profiles() {
             huggingface_provider: None,
             base_url: None,
             claude_permission_mode: None,
+            prompt_tier: None,
             created_at: 1,
         })
         .await
@@ -3013,6 +3016,7 @@ async fn set_sub_agent_syncs_owned_thread_execution_profiles_for_rod_builtin_per
             huggingface_provider: None,
             base_url: None,
             claude_permission_mode: None,
+            prompt_tier: None,
             created_at: 1,
         })
         .await

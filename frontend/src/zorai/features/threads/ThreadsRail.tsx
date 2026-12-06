@@ -51,7 +51,8 @@ import {
 } from "./sessionCooperation";
 import { ZORAI_FOCUS_SEARCH_EVENT, ZORAI_RENAME_THREAD_EVENT, ZORAI_THREAD_LIST_REFRESH_EVENT, consumePendingFocusSearch, consumePendingThreadRename } from "../../shell/zoraiNavigationEvents";
 import { usePresence } from "@/hooks/usePresence";
-import { antigravityRefreshMenuItems, antigravityThreadId } from "./antigravityRefresh";
+import { antigravityThreadId } from "./antigravityRefresh";
+import { activeThreadForkExport, deleteThreadMenuItem, threadActionMenuItems, type ThreadForkExport } from "./threadContextMenus";
 import { refreshAntigravityNow } from "./useAntigravityRefresh";
 
 const THREAD_FILTER_FETCH_DEBOUNCE_MS = 1000;
@@ -584,6 +585,7 @@ const ThreadsRailBody = memo(function ThreadsRailBody({
               onOpen={() => void openListedThread(runtimeRef.current, thread)}
               onOpenSplit={(zone) => openListedThreadInSplit(runtimeRef.current, thread, zone)}
               onStartRename={() => setEditingThreadId(thread.id)}
+              forkExport={active ? activeThreadForkExport(() => runtimeRef.current, thread.daemonThreadId ?? null, runtimeRef.current.messages.length > 0) : null}
               onRename={(title) => {
                 updateThreadTitle(thread.id, title);
                 if (thread.daemonThreadId && title.trim()) {
@@ -678,6 +680,7 @@ function ThreadSessionRow({
   onRename,
   onCancelRename,
   onDelete,
+  forkExport = null,
 }: {
   thread: AgentThread;
   active: boolean;
@@ -694,6 +697,7 @@ function ThreadSessionRow({
   onRename: (title: string) => void;
   onCancelRename: () => void;
   onDelete: () => void;
+  forkExport?: ThreadForkExport | null;
 }) {
   const [draft, setDraft] = useState(thread.title);
   const [hoverAnchor, setHoverAnchor] = useState<DOMRect | null>(null);
@@ -813,6 +817,7 @@ function ThreadSessionRow({
               if (key) useThreadReadStateStore.getState().markUnread(key);
             },
             onStartRename,
+            forkExport,
             onRefreshAntigravity: refreshableThreadAction(thread),
             onDelete,
           })}
@@ -828,7 +833,7 @@ function refreshableThreadAction(thread: AgentThread): (() => void) | null {
   return threadId ? () => refreshAntigravityNow(threadId) : null;
 }
 
-export function threadRowMenuItems({ active, unread, daemonThreadId, tintItem, onOpen, onOpenSplit, onMarkUnread, onStartRename, onRefreshAntigravity = null, onDelete }: {
+export function threadRowMenuItems({ active, unread, daemonThreadId, tintItem, onOpen, onOpenSplit, onMarkUnread, onStartRename, forkExport = null, onRefreshAntigravity = null, onDelete }: {
   active: boolean;
   unread: boolean;
   daemonThreadId: string | null;
@@ -837,6 +842,7 @@ export function threadRowMenuItems({ active, unread, daemonThreadId, tintItem, o
   onOpenSplit: (zone: ThreadSplitDropZone) => void;
   onMarkUnread: () => void;
   onStartRename: () => void;
+  forkExport?: ThreadForkExport | null;
   onRefreshAntigravity?: (() => void) | null;
   onDelete: () => void;
 }): CodeToolbarMenuItem[] {
@@ -851,12 +857,15 @@ export function threadRowMenuItems({ active, unread, daemonThreadId, tintItem, o
         { key: "split-down", label: "Split Down", onSelect: () => onOpenSplit("bottom") },
       ],
     },
-    { key: "mark-unread", label: "Mark as Unread", separatorBefore: true, disabled: active || unread, onSelect: onMarkUnread },
-    { key: "rename", label: "Rename", onSelect: onStartRename },
-    tintItem,
-    ...antigravityRefreshMenuItems(onRefreshAntigravity),
-    { key: "copy-id", label: "Copy Thread ID", separatorBefore: true, disabled: !daemonThreadId, onSelect: () => { if (daemonThreadId) void navigator.clipboard?.writeText(daemonThreadId); } },
-    { key: "delete", label: "Delete…", danger: true, separatorBefore: true, onSelect: onDelete },
+    ...threadActionMenuItems({
+      daemonThreadId,
+      tintItem,
+      onRename: onStartRename,
+      markUnread: { disabled: active || unread, onSelect: onMarkUnread },
+      forkExport,
+      onRefreshAntigravity,
+    }),
+    deleteThreadMenuItem(onDelete),
   ];
 }
 

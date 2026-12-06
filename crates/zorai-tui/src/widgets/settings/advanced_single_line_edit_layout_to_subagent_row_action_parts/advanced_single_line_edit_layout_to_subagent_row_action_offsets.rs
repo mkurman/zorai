@@ -209,6 +209,7 @@ pub(crate) fn settings_row_hit(
                     r if (17..=20 + prompt_lines).contains(&r) => Some(9),
                     r if r == 21 + prompt_lines => Some(10),
                     r if r == 22 + prompt_lines => Some(11),
+                    r if r == 23 + prompt_lines => Some(12),
                     _ => None,
                 }
             } else {
@@ -217,6 +218,7 @@ pub(crate) fn settings_row_hit(
                     17 => Some(9),
                     18 => Some(10),
                     19 => Some(11),
+                    20 => Some(12),
                     _ => None,
                 }
             };

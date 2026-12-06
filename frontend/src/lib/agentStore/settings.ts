@@ -16,7 +16,11 @@ import type {
   AuthSource,
   GenerationSettings,
   Modality,
+  PromptTier,
 } from "./types.ts";
+import { normalizePromptTier } from "./types.ts";
+
+export type PromptTierSetting = PromptTier | "";
 import { EMPTY_AGENT_ALIASES, normalizeAgentAliases, PRIMARY_AGENT_NAME, type AgentAliases } from "../agentNames.ts";
 import {
   DEFAULT_CHAT_HISTORY_PAGE_SIZE,
@@ -193,6 +197,7 @@ export interface AgentSettings {
   desktop_notifications: boolean;
   claude_permission_mode: ClaudePermissionMode;
   generation_settings: GenerationSettings | null;
+  prompt_tier: PromptTierSetting;
   enable_file_operations_tool: boolean;
   enable_system_info_tool: boolean;
   enable_gateway_messaging_tool: boolean;
@@ -384,6 +389,7 @@ export const DEFAULT_AGENT_SETTINGS: AgentSettings = {
   desktop_notifications: true,
   claude_permission_mode: "",
   generation_settings: null,
+  prompt_tier: "",
   enable_file_operations_tool: true,
   enable_system_info_tool: true,
   enable_gateway_messaging_tool: true,
@@ -783,6 +789,7 @@ export type DiskAgentSettings = Partial<AgentSettings> & {
   desktop_notifications?: boolean;
   claude_permission_mode?: string | null;
   generation_settings?: GenerationSettings | null;
+  prompt_tier?: string | null;
   tier?: {
     user_override?: string | null;
   };
@@ -1193,6 +1200,7 @@ export function normalizeAgentSettingsFromSource(source: DiskAgentSettings): Age
     desktop_notifications: source.desktop_notifications ?? DEFAULT_AGENT_SETTINGS.desktop_notifications,
     claude_permission_mode: normalizeClaudePermissionMode(source.claude_permission_mode),
     generation_settings: source.generation_settings ?? null,
+    prompt_tier: normalizePromptTier(source.prompt_tier),
     enable_file_operations_tool: source.tools?.file_operations ?? DEFAULT_AGENT_SETTINGS.enable_file_operations_tool,
     enable_system_info_tool: source.tools?.system_info ?? DEFAULT_AGENT_SETTINGS.enable_system_info_tool,
     enable_gateway_messaging_tool: source.tools?.gateway_messaging ?? DEFAULT_AGENT_SETTINGS.enable_gateway_messaging_tool,

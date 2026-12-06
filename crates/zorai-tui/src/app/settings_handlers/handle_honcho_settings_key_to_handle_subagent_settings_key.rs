@@ -365,6 +365,22 @@ impl TuiModel {
                                 };
                             }
                         }
+                        crate::state::subagents::SubAgentEditorField::PromptTier => {
+                            if let Some(editor) = self.subagents.editor.as_mut() {
+                                let options = crate::state::config::PROMPT_TIER_OPTIONS;
+                                let current = editor.prompt_tier.clone().unwrap_or_default();
+                                let current_idx = options
+                                    .iter()
+                                    .position(|tier| *tier == current)
+                                    .unwrap_or(0);
+                                let next = options[(current_idx + 1) % options.len()];
+                                editor.prompt_tier = if next.is_empty() {
+                                    None
+                                } else {
+                                    Some(next.to_string())
+                                };
+                            }
+                        }
                         crate::state::subagents::SubAgentEditorField::Role => {
                             self.open_subagent_role_picker();
                         }

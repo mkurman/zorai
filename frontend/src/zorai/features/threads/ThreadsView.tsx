@@ -1,6 +1,6 @@
 import { LoadingState } from "@/components/LoadingState";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type MouseEvent, type ReactNode, type UIEvent } from "react";
-import { threadTint, tintStyle, useTintStore } from "@/zorai/features/tints/tintStore";
+import { threadTint, threadTintKey, tintMenuItem, tintStyle, useTintStore } from "@/zorai/features/tints/tintStore";
 import { shortcutCombo, shortcutMatches } from "@/zorai/features/shortcuts/appShortcuts";
 import { useSettingsStore } from "@/lib/settingsStore";
 import { MemoizedToolEventRow } from "@/components/agent-chat-panel/chat-view/ToolEventRow";
@@ -455,6 +455,7 @@ export function ThreadsView({
     hasMessages: Boolean(latestMessageId),
     inSplit: Boolean(splitPane),
     canSplit: Boolean(splitCandidateFor(runtime)),
+    tintItem: tintMenuItem(activeTint, (next) => useTintStore.getState().setThreadTint(threadTintKey(activeThread), next)),
     onRename: () => {
       useShellLayoutStore.getState().setRailOpen(true);
       requestThreadRename([activeThread.id, activeThread.daemonThreadId]);

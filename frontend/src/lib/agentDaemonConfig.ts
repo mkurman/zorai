@@ -176,6 +176,7 @@ export function buildDaemonAgentConfig(
     auth_source: authSource,
     reasoning_effort: agentSettings.reasoning_effort || "high",
     generation_settings: agentSettings.generation_settings ?? null,
+    prompt_tier: agentSettings.prompt_tier || null,
     system_prompt: agentSettings.system_prompt,
     agent_aliases: agentSettings.agent_aliases,
     subagent_disallowed_providers: agentSettings.subagent_disallowed_providers,

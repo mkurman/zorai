@@ -107,6 +107,15 @@ export function isAuxiliaryDaemonError(event: unknown): boolean {
   return candidate.message.startsWith("message_feedback:");
 }
 
+export function isOversizedDaemonReplyError(event: unknown): boolean {
+  if (!event || typeof event !== "object") return false;
+  const candidate = event as { type?: unknown; message?: unknown; thread_id?: unknown };
+  return candidate.type === "error"
+    && typeof candidate.thread_id !== "string"
+    && typeof candidate.message === "string"
+    && candidate.message.startsWith("daemon response too large for IPC");
+}
+
 export function clearRetryStatusForDaemonProgressEvent(event: unknown): void {
   if (!event || typeof event !== "object") return;
   const candidate = event as { type?: unknown; thread_id?: unknown };
@@ -510,6 +519,19 @@ export function useDaemonAgentEvents({
           break;
         }
         case "error": {
+          if (isOversizedDaemonReplyError(event)) {
+            addNotification({
+              title: "A daemon reply was too large",
+              body: String(event.message),
+              subtitle: "The active response was not interrupted.",
+              icon: "alert-triangle",
+              source: "system",
+              workspaceId: activeWorkspace?.id ?? null,
+              paneId: activePaneId ?? null,
+              panelId: activePaneId ?? null,
+            });
+            break;
+          }
           if (isAuxiliaryDaemonError(event)) {
             addNotification({
               title: "Message feedback failed",
