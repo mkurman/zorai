@@ -27,6 +27,27 @@ export function threadTurnIsActive(messages: AgentMessage[]): boolean {
   return hasStreamingAssistant || openToolCalls.size > 0;
 }
 
+export function settleSeparatedToolCall(
+  messages: AgentMessage[],
+  result: { toolCallId: string; toolStatus: "done" | "error"; content: string },
+): AgentMessage[] | null {
+  let separated = false;
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const message = messages[index];
+    if (message.role === "user") return null;
+    if (message.role !== "tool") {
+      separated = true;
+      continue;
+    }
+    if (message.toolCallId !== result.toolCallId) continue;
+    if (!separated || !isOpenToolCall(message)) return null;
+    const updated = [...messages];
+    updated[index] = { ...message, toolStatus: result.toolStatus, content: result.content };
+    return updated;
+  }
+  return null;
+}
+
 export function finalizeThreadTurnMessages(messages: AgentMessage[]): AgentMessage[] {
   return messages.map((message) => {
     if (message.role === "assistant" && message.isStreaming === true) {

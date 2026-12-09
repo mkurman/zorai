@@ -4,10 +4,10 @@ fn external_tool_message(
     role: MessageRole,
     content: String,
     tool_calls: Option<Vec<ToolCall>>,
-    call: &ToolCall,
+    call: Option<&ToolCall>,
     status: Option<&str>,
 ) -> AgentMessage {
-    let is_tool = role == MessageRole::Tool;
+    let call = call.filter(|_| role == MessageRole::Tool);
     AgentMessage {
         reasoning_tokens: None,
         thinking_ms: None,
@@ -16,9 +16,9 @@ fn external_tool_message(
         content,
         content_blocks: Vec::new(),
         tool_calls,
-        tool_call_id: is_tool.then(|| call.id.clone()),
-        tool_name: is_tool.then(|| call.function.name.clone()),
-        tool_arguments: is_tool.then(|| call.function.arguments.clone()),
+        tool_call_id: call.map(|call| call.id.clone()),
+        tool_name: call.map(|call| call.function.name.clone()),
+        tool_arguments: call.map(|call| call.function.arguments.clone()),
         tool_status: status.map(ToOwned::to_owned),
         weles_review: None,
         input_tokens: 0,
@@ -61,7 +61,7 @@ impl<'a> SendMessageRunner<'a> {
             MessageRole::Assistant,
             String::new(),
             Some(vec![call.clone()]),
-            &call,
+            Some(&call),
             None,
         );
         let _ = self.engine.event_tx.send(AgentEvent::ToolCall {
@@ -103,7 +103,7 @@ impl<'a> SendMessageRunner<'a> {
             MessageRole::Tool,
             content.clone(),
             None,
-            &call,
+            Some(&call),
             Some(if is_error { "error" } else { "done" }),
         );
         let _ = self.engine.event_tx.send(AgentEvent::ToolResult {
@@ -118,6 +118,27 @@ impl<'a> SendMessageRunner<'a> {
         let mut threads = self.engine.threads.write().await;
         if let Some(thread) = threads.get_mut(&self.tid) {
             thread.messages.push(message);
+        }
+    }
+
+    pub(super) async fn record_external_text(&mut self, text: &str) {
+        if text.trim().is_empty() {
+            return;
+        }
+        let message =
+            external_tool_message(MessageRole::Assistant, text.to_string(), None, None, None);
+        let mut threads = self.engine.threads.write().await;
+        if let Some(thread) = threads.get_mut(&self.tid) {
+            thread.messages.push(message);
+        }
+    }
+
+    pub(super) async fn close_open_external_tool_calls(&mut self) {
+        let mut ids = self.external_tool_calls.keys().cloned().collect::<Vec<_>>();
+        ids.sort();
+        for id in ids {
+            self.record_external_tool_result(id, String::new(), false)
+                .await;
         }
     }
 }

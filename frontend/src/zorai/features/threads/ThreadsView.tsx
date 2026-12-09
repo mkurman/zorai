@@ -62,7 +62,7 @@ import { CodeContextMenu } from "@/zorai/features/code/CodeToolbarMenu";
 import { handleZoraiAppCommand } from "../../shell/zoraiAppCommands";
 import { useShellLayoutStore } from "../../shell/shellLayoutStore";
 import { threadDeletionTarget } from "./threadFilterModel";
-import { quoteForComposer, threadHeaderMenuItems, wantsNativeContextMenu } from "./threadContextMenus";
+import { quoteForComposer, threadHeaderMenuItems, wantsNativeContextMenu, WHOLE_THREAD } from "./threadContextMenus";
 import { readComposerDraftInput, writeComposerDraftInput } from "./composerDraftStore";
 import { splitMessageAttachments } from "./messageAttachments";
 import { messagesFromRewindPoint, rewindIsUndoable, useThreadRewindStore } from "./threadRewind";
@@ -460,8 +460,8 @@ export function ThreadsView({
       useShellLayoutStore.getState().setRailOpen(true);
       requestThreadRename([activeThread.id, activeThread.daemonThreadId]);
     },
-    onFork: () => { if (latestMessageId) void runtime.forkThread(latestMessageId); },
-    onExport: () => { if (latestMessageId) void runtime.exportThread(latestMessageId); },
+    onFork: () => { if (latestMessageId) void runtime.forkThread(WHOLE_THREAD); },
+    onExport: () => { if (latestMessageId) void runtime.exportThread(WHOLE_THREAD); },
     onRefreshAntigravity: antigravityRefresh.refreshNow,
     onPanel: (panel) => useThreadPanelStore.getState().toggle(panel),
     onToggleContext: () => navigateZorai({ toggleContext: true }),

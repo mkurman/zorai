@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AgentMessage } from "@/lib/agentStore";
-import { finalizeThreadTurnMessages, threadTurnIsActive } from "./threadTurnState";
+import { buildDisplayItems } from "../chat-view/helpers";
+import { finalizeThreadTurnMessages, settleSeparatedToolCall, threadTurnIsActive } from "./threadTurnState";
 
 function message(partial: Partial<AgentMessage> & Pick<AgentMessage, "id" | "role">): AgentMessage {
   return {
@@ -69,5 +70,31 @@ describe("finalizeThreadTurnMessages", () => {
     expect(finalized[0]).toMatchObject({ toolStatus: "error", content: "(stopped)" });
     expect(finalized[1]).toMatchObject({ toolStatus: "done", content: "ok" });
     expect(finalized[2]?.isStreaming).toBe(false);
+  });
+});
+
+describe("settleSeparatedToolCall", () => {
+  const turn = [
+    message({ id: "user-1", role: "user", content: "train it" }),
+    message({ id: "tool-1", role: "tool", toolCallId: "call-1", toolName: "schedule", toolStatus: "requested" }),
+    message({ id: "asst-1", role: "assistant", content: "I'll check back in 5 minutes." }),
+  ];
+
+  it("closes the earlier activity block when an external agent's result arrives after it kept talking", () => {
+    const settled = settleSeparatedToolCall(turn, { toolCallId: "call-1", toolStatus: "done", content: "" });
+    expect(settled).not.toBeNull();
+    const toolLists = buildDisplayItems(settled!).filter((item) => item.type === "toolList");
+    expect(toolLists).toHaveLength(1);
+    expect(toolLists[0].type === "toolList" && toolLists[0].groups.map((group) => group.status)).toEqual(["done"]);
+    expect(threadTurnIsActive(settled!)).toBe(false);
+  });
+
+  it("leaves a result that directly follows its call to the normal append path", () => {
+    expect(settleSeparatedToolCall(turn.slice(0, 2), { toolCallId: "call-1", toolStatus: "done", content: "ok" })).toBeNull();
+  });
+
+  it("never reaches back into a previous turn", () => {
+    const later = [...turn, message({ id: "user-2", role: "user", content: "next" })];
+    expect(settleSeparatedToolCall(later, { toolCallId: "call-1", toolStatus: "done", content: "" })).toBeNull();
   });
 });

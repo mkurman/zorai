@@ -61,6 +61,18 @@
     el.dispatchEvent(new win.InputEvent('input', { bubbles: true, composed: true, inputType: 'insertReplacementText', data: value }));
   }
 
+  function paste(win, el, value) {
+    try {
+      const data = new win.DataTransfer();
+      data.setData('text/plain', value);
+      const event = new win.ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true, composed: true });
+      el.dispatchEvent(event);
+      return event.defaultPrevented;
+    } catch (_) {
+      return false;
+    }
+  }
+
   function replaceText(win, st, start, end, value) {
     const el = st.el;
     const d = el.ownerDocument;
@@ -87,11 +99,27 @@
     const sel = d.getSelection();
     sel.removeAllRanges();
     sel.addRange(range);
-    if (!exec(d, value)) {
-      range.deleteContents();
-      if (value) range.insertNode(d.createTextNode(value));
-      fireInput(win, el, value);
+    const insert = () => {
+      if (value && paste(win, el, value)) return;
+      if (!exec(d, value)) {
+        range.deleteContents();
+        if (value) range.insertNode(d.createTextNode(value));
+        fireInput(win, el, value);
+      }
+    };
+    if (!value) {
+      insert();
+      return;
     }
+    let done = false;
+    const run = () => {
+      if (done) return;
+      done = true;
+      d.removeEventListener('selectionchange', run);
+      insert();
+    };
+    d.addEventListener('selectionchange', run);
+    win.setTimeout(run, 50);
   }
 
   root.ZoraiWritingCoreDom = { isField, resolveEditable, describe, rangeFor, replaceText };

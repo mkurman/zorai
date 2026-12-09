@@ -2264,6 +2264,13 @@ async fn dispatch_tool_execution(
     (result, pending_approval)
 }
 
+fn tool_argument_keys(arguments: &str) -> String {
+    match serde_json::from_str::<serde_json::Value>(arguments) {
+        Ok(serde_json::Value::Object(map)) => map.keys().cloned().collect::<Vec<_>>().join(","),
+        _ => String::new(),
+    }
+}
+
 pub fn execute_tool<'a>(
     tool_call: &'a ToolCall,
     agent: &'a AgentEngine,
@@ -2279,10 +2286,12 @@ pub fn execute_tool<'a>(
     Box::pin(async move {
         let stripped_tool_call = without_tool_intent_argument(tool_call);
         let tool_call = stripped_tool_call.as_ref().unwrap_or(tool_call);
-        let redacted_arguments = scrub_sensitive(&tool_call.function.arguments);
+        let arguments = &tool_call.function.arguments;
         tracing::info!(
             tool = %tool_call.function.name,
-            args = %redacted_arguments,
+            arg_keys = %tool_argument_keys(arguments),
+            args_len = arguments.len(),
+            args_hash = %crate::agent::learning::traces::hash_arguments(arguments),
             "agent tool call"
         );
 
@@ -2434,4 +2443,23 @@ pub fn execute_tool<'a>(
             }
         }
     })
+}
+
+#[cfg(test)]
+mod log_privacy_tests {
+    use super::tool_argument_keys;
+
+    #[test]
+    fn tool_call_log_names_argument_keys_but_never_their_values() {
+        let keys = tool_argument_keys(r#"{"path":"notes/secret.md","content":"private diary entry"}"#);
+        assert_eq!(keys, "content,path");
+        assert!(!keys.contains("private diary entry"));
+        assert!(!keys.contains("secret.md"));
+    }
+
+    #[test]
+    fn non_object_arguments_log_no_keys_rather_than_raw_text() {
+        assert_eq!(tool_argument_keys("raw shell text with a token"), "");
+        assert_eq!(tool_argument_keys(r#"["a","b"]"#), "");
+    }
 }

@@ -338,10 +338,29 @@ function datedLogFileName(fileName, date = new Date()) {
     return `${stem}-${isoDate}.log`;
 }
 
+let electronLogsMoved = false;
+
+function moveDatedElectronLogs(dataDir, logDir) {
+    for (const name of fs.readdirSync(dataDir)) {
+        if (!/^zorai-electron-\d{4}-\d{2}-\d{2}\.log$/.test(name)) continue;
+        const target = path.join(logDir, name);
+        if (fs.existsSync(target)) continue;
+        try {
+            fs.renameSync(path.join(dataDir, name), target);
+        } catch {
+        }
+    }
+}
+
 function logToFile(level, message, details) {
     try {
-        const logDir = getZoraiDataDir();
+        const dataDir = getZoraiDataDir();
+        const logDir = path.join(dataDir, 'logs');
         fs.mkdirSync(logDir, { recursive: true });
+        if (!electronLogsMoved) {
+            electronLogsMoved = true;
+            moveDatedElectronLogs(dataDir, logDir);
+        }
         const now = new Date();
         const line = [
             now.toISOString(),

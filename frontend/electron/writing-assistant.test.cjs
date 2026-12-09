@@ -899,3 +899,42 @@ test("only the popup itself can add to the dataset, and its events are tagged as
     await env.handlers["wa-popup-record"]({ sender: env.windows[0].webContents }, accepted);
     assert.deepEqual(calls, [{ event: accepted, source: "popup" }]);
 });
+
+test("Zorai's own writing assistant waits for the boot splash to go so its button never floats over the loading screen", () => {
+    const vm = require("node:vm");
+    const { inZoraiDetachScript } = require("./main/writing-assistant/overlay-injection.cjs");
+    let splash = true;
+    const observers = [];
+    let attached = 0;
+    const window = {
+        zorai: { writingAssistantCheck() {} },
+        ZoraiWritingCore: { attach: () => { attached += 1; return { detach() {} }; } },
+        CustomEvent: class {},
+    };
+    window.globalThis = window;
+    window.window = window;
+    window.document = { documentElement: {}, getElementById: (id) => (id === "zorai-boot" && splash ? {} : null) };
+    window.MutationObserver = class {
+        constructor(fn) { this.fn = fn; this.live = false; observers.push(this); }
+        observe() { this.live = true; }
+        disconnect() { this.live = false; }
+    };
+    const mutate = () => observers.filter((o) => o.live).forEach((o) => o.fn());
+    const context = vm.createContext(window);
+
+    vm.runInContext(inZoraiAttachScript({}), context);
+    vm.runInContext(inZoraiAttachScript({}), context);
+    mutate();
+    assert.equal(attached, 0);
+    splash = false;
+    mutate();
+    assert.equal(attached, 1);
+
+    splash = true;
+    window.__zoraiWritingAssistant = null;
+    vm.runInContext(inZoraiAttachScript({}), context);
+    vm.runInContext(inZoraiDetachScript(), context);
+    splash = false;
+    mutate();
+    assert.equal(attached, 1);
+});

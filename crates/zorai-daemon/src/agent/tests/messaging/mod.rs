@@ -17,6 +17,7 @@ mod part6;
 mod part7;
 mod part8;
 mod part9;
+mod part10;
 
 fn repo_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))

@@ -74,15 +74,13 @@ export function threadActionMenuItems({ daemonThreadId, tintItem, onRename, mark
   return items;
 }
 
+export const WHOLE_THREAD = "";
+
 export function activeThreadForkExport(runtime: () => { messages: Array<{ id: string }>; forkThread: (messageId: string) => Promise<void>; exportThread: (messageId: string) => Promise<void> }, daemonThreadId: string | null, hasMessages: boolean): ThreadForkExport {
-  const latest = () => {
-    const messages = runtime().messages;
-    return messages[messages.length - 1]?.id ?? null;
-  };
   return {
     disabled: !daemonThreadId || !hasMessages,
-    onFork: () => { const id = latest(); if (id) void runtime().forkThread(id); },
-    onExport: () => { const id = latest(); if (id) void runtime().exportThread(id); },
+    onFork: () => void runtime().forkThread(WHOLE_THREAD),
+    onExport: () => void runtime().exportThread(WHOLE_THREAD),
   };
 }
 

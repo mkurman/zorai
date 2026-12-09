@@ -407,6 +407,8 @@ impl<'a> SendMessageRunner<'a> {
             std::time::Duration::from_secs(self.config.llm_stream_chunk_timeout_secs)
         });
         let mut stream_timed_out = false;
+        let mut external_stream = false;
+        let mut external_text_start = 0usize;
 
         loop {
             tokio::select! {
@@ -418,6 +420,10 @@ impl<'a> SendMessageRunner<'a> {
                             .provider_circuit_is_closed(&self.config.provider)
                             .await
                     {
+                        if external_stream {
+                            self.record_external_text(&accumulated_content[external_text_start..]).await;
+                            self.close_open_external_tool_calls().await;
+                        }
                         self.was_cancelled = true;
                         break;
                     }
@@ -578,6 +584,9 @@ impl<'a> SendMessageRunner<'a> {
                         CompletionChunk::TransportFallback { .. } => {}
                         CompletionChunk::ExternalToolCall { id, name, arguments } => {
                             self.clear_retry_status_on_progress();
+                            external_stream = true;
+                            self.record_external_text(&accumulated_content[external_text_start..]).await;
+                            external_text_start = accumulated_content.len();
                             self.record_external_tool_call(id, name, arguments).await;
                         }
                         CompletionChunk::ExternalToolResult { id, content, is_error } => {
@@ -605,8 +614,17 @@ impl<'a> SendMessageRunner<'a> {
                                 )
                                 .await;
                         }
-                        chunk @ CompletionChunk::Done { .. } => {
+                        mut chunk @ CompletionChunk::Done { .. } => {
                             self.clear_retry_status_on_progress();
+                            self.close_open_external_tool_calls().await;
+                            if external_text_start > 0 {
+                                let flushed: String = accumulated_content.drain(..external_text_start).collect();
+                                if let CompletionChunk::Done { content, .. } = &mut chunk {
+                                    if let Some(rest) = content.strip_prefix(flushed.as_str()) {
+                                        *content = rest.to_string();
+                                    }
+                                }
+                            }
                             self.engine
                                 .note_stream_progress(
                                     &self.tid,

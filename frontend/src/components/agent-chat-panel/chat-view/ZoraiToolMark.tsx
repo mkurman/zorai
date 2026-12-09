@@ -6,7 +6,6 @@ import {
   staticMarkFrame,
   type ProjectedArc,
   type ProjectedDot,
-  type ProjectedFacet,
   type ProjectedLine,
   type ProjectedMarkFrame,
 } from "./zoraiMark3d";
@@ -26,12 +25,6 @@ export type ToolMarkPresence = {
   hideAfterMs: number | null;
 };
 
-const MAX_FACETS = 6;
-const MAX_ARCS = 4;
-const MAX_LINES = 24;
-const MAX_DOTS = 10;
-const INITIAL_FRAME = staticMarkFrame();
-
 export function toolMarkPresence(active: boolean, wasPresent: boolean, reduceMotion: boolean): ToolMarkPresence {
   if (!active && !wasPresent) {
     return { present: false, shown: false, showAfterMs: null, hideAfterMs: null };
@@ -45,120 +38,111 @@ export function toolMarkPresence(active: boolean, wasPresent: boolean, reduceMot
   return { present: true, shown: false, showAfterMs: null, hideAfterMs: TOOL_MARK_LEAVE_MS };
 }
 
-function syncFacetLayer(group: SVGGElement | null, items: ProjectedFacet[]) {
-  if (!group) return;
-  const children = group.children;
-  for (let i = 0; i < children.length; i += 1) {
-    const el = children[i] as SVGPolygonElement;
-    const item = items[i];
-    if (!item) {
-      el.setAttribute("opacity", "0");
-      continue;
-    }
-    el.setAttribute("opacity", "1");
-    el.setAttribute("points", item.points);
-    el.setAttribute("fill", item.fill);
-    el.setAttribute("fill-opacity", item.fillOpacity.toFixed(3));
-    el.setAttribute("stroke", item.stroke);
-    el.setAttribute("stroke-opacity", item.strokeOpacity.toFixed(3));
+const INITIAL_FRAME = staticMarkFrame();
+const FRAME_INTERVAL_MS = 50;
+const VIEW_SIZE = 36;
+const VIEW_PAD = 6;
+const DASH = [2.2, 2.2];
+
+type ColorResolver = (value: string) => string;
+
+function colorResolver(host: Element): { color: ColorResolver; dispose: () => void } {
+  const cache = new Map<string, string>();
+  const probe = document.createElement("span");
+  probe.style.display = "none";
+  host.parentElement?.appendChild(probe);
+  const color: ColorResolver = (value) => {
+    const known = cache.get(value);
+    if (known !== undefined) return known;
+    probe.style.color = "";
+    probe.style.color = value;
+    const resolved = probe.isConnected ? getComputedStyle(probe).color : value;
+    cache.set(value, resolved);
+    return resolved;
+  };
+  return { color, dispose: () => probe.remove() };
+}
+
+function strokeLines(ctx: CanvasRenderingContext2D, items: ProjectedLine[], color: ColorResolver) {
+  for (const item of items) {
+    ctx.globalAlpha = item.opacity;
+    ctx.strokeStyle = color(item.color);
+    ctx.lineWidth = item.width;
+    ctx.setLineDash(item.dashed ? DASH : []);
+    ctx.beginPath();
+    ctx.moveTo(item.x1, item.y1);
+    ctx.lineTo(item.x2, item.y2);
+    ctx.stroke();
   }
 }
 
-function syncArcLayer(group: SVGGElement | null, items: ProjectedArc[]) {
-  if (!group) return;
-  const children = group.children;
-  for (let i = 0; i < children.length; i += 1) {
-    const el = children[i] as SVGPathElement;
-    const item = items[i];
-    if (!item) {
-      el.setAttribute("opacity", "0");
-      continue;
-    }
-    el.setAttribute("d", item.d);
-    el.setAttribute("stroke", item.color);
-    el.setAttribute("stroke-width", item.width.toFixed(2));
-    el.setAttribute("opacity", item.opacity.toFixed(3));
-    el.setAttribute("class", item.dashed ? "acp-tool-mark__arc acp-tool-mark__dashed" : "acp-tool-mark__arc");
+function strokeArcs(ctx: CanvasRenderingContext2D, items: ProjectedArc[], color: ColorResolver) {
+  for (const item of items) {
+    ctx.globalAlpha = item.opacity;
+    ctx.strokeStyle = color(item.color);
+    ctx.lineWidth = item.width;
+    ctx.setLineDash(item.dashed ? DASH : []);
+    ctx.stroke(new Path2D(item.d));
   }
 }
 
-function syncLineLayer(group: SVGGElement | null, items: ProjectedLine[]) {
-  if (!group) return;
-  const children = group.children;
-  for (let i = 0; i < children.length; i += 1) {
-    const el = children[i] as SVGLineElement;
-    const item = items[i];
-    if (!item) {
-      el.setAttribute("opacity", "0");
-      continue;
-    }
-    el.setAttribute("x1", item.x1.toFixed(2));
-    el.setAttribute("y1", item.y1.toFixed(2));
-    el.setAttribute("x2", item.x2.toFixed(2));
-    el.setAttribute("y2", item.y2.toFixed(2));
-    el.setAttribute("stroke", item.color);
-    el.setAttribute("stroke-width", item.width.toFixed(2));
-    el.setAttribute("opacity", item.opacity.toFixed(3));
-    el.setAttribute("class", item.dashed ? "acp-tool-mark__line acp-tool-mark__dashed" : "acp-tool-mark__line");
+function fillDots(ctx: CanvasRenderingContext2D, items: ProjectedDot[], color: ColorResolver) {
+  ctx.setLineDash([]);
+  for (const item of items) {
+    ctx.globalAlpha = item.opacity;
+    ctx.fillStyle = color(item.color);
+    ctx.beginPath();
+    ctx.arc(item.cx, item.cy, item.r, 0, Math.PI * 2);
+    ctx.fill();
   }
 }
 
-function syncDotLayer(group: SVGGElement | null, items: ProjectedDot[]) {
-  if (!group) return;
-  const children = group.children;
-  for (let i = 0; i < children.length; i += 1) {
-    const el = children[i] as SVGCircleElement;
-    const item = items[i];
-    if (!item) {
-      el.setAttribute("opacity", "0");
-      continue;
-    }
-    el.setAttribute("cx", item.cx.toFixed(2));
-    el.setAttribute("cy", item.cy.toFixed(2));
-    el.setAttribute("r", item.r.toFixed(2));
-    el.setAttribute("fill", item.color);
-    el.setAttribute("opacity", item.opacity.toFixed(3));
+function drawFrame(canvas: HTMLCanvasElement, frame: ProjectedMarkFrame, color: ColorResolver) {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  if (canvas.getAttribute("data-letter") !== frame.letter) canvas.setAttribute("data-letter", frame.letter);
+  const scale = canvas.width / (VIEW_SIZE + VIEW_PAD * 2);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.setTransform(scale, 0, 0, scale, VIEW_PAD * scale, VIEW_PAD * scale);
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.setLineDash([]);
+  for (const facet of frame.facets) {
+    const coords = facet.points.split(/[ ,]/).map(Number);
+    if (coords.length < 4) continue;
+    ctx.beginPath();
+    ctx.moveTo(coords[0], coords[1]);
+    for (let i = 2; i + 1 < coords.length; i += 2) ctx.lineTo(coords[i], coords[i + 1]);
+    ctx.closePath();
+    ctx.globalAlpha = facet.fillOpacity;
+    ctx.fillStyle = color(facet.fill);
+    ctx.fill();
+    ctx.globalAlpha = facet.strokeOpacity;
+    ctx.strokeStyle = color(facet.stroke);
+    ctx.lineWidth = 0.75;
+    ctx.stroke();
   }
+  strokeArcs(ctx, frame.backArcs, color);
+  strokeLines(ctx, frame.backLines, color);
+  fillDots(ctx, frame.backDots, color);
+  strokeLines(ctx, frame.frontLines, color);
+  strokeArcs(ctx, frame.frontArcs, color);
+  fillDots(ctx, frame.frontDots, color);
+  ctx.globalAlpha = 1;
 }
 
-function applyFrame(
-  svg: SVGSVGElement | null,
-  layers: {
-    facets: SVGGElement | null;
-    backArcs: SVGGElement | null;
-    backLines: SVGGElement | null;
-    backDots: SVGGElement | null;
-    frontLines: SVGGElement | null;
-    frontArcs: SVGGElement | null;
-    frontDots: SVGGElement | null;
-  },
-  frame: ProjectedMarkFrame,
-) {
-  if (svg && svg.getAttribute("data-letter") !== frame.letter) {
-    svg.setAttribute("data-letter", frame.letter);
-  }
-  syncFacetLayer(layers.facets, frame.facets);
-  syncArcLayer(layers.backArcs, frame.backArcs);
-  syncLineLayer(layers.backLines, frame.backLines);
-  syncDotLayer(layers.backDots, frame.backDots);
-  syncLineLayer(layers.frontLines, frame.frontLines);
-  syncArcLayer(layers.frontArcs, frame.frontArcs);
-  syncDotLayer(layers.frontDots, frame.frontDots);
+function sizeCanvas(canvas: HTMLCanvasElement) {
+  const px = Math.max(1, Math.round(canvas.offsetWidth * (window.devicePixelRatio || 1)));
+  if (canvas.width !== px) canvas.width = px;
+  if (canvas.height !== px) canvas.height = px;
 }
 
 export function ZoraiToolMark({ active }: { active: boolean }) {
   const presentRef = useRef(active);
   const [present, setPresent] = useState(active);
   const [shown, setShown] = useState(false);
-
-  const svgRef = useRef<SVGSVGElement | null>(null);
-  const facetsRef = useRef<SVGGElement | null>(null);
-  const backArcsRef = useRef<SVGGElement | null>(null);
-  const backLinesRef = useRef<SVGGElement | null>(null);
-  const backDotsRef = useRef<SVGGElement | null>(null);
-  const frontLinesRef = useRef<SVGGElement | null>(null);
-  const frontArcsRef = useRef<SVGGElement | null>(null);
-  const frontDotsRef = useRef<SVGGElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
     const next = toolMarkPresence(active, presentRef.current, prefersReducedMotion());
@@ -180,35 +164,54 @@ export function ZoraiToolMark({ active }: { active: boolean }) {
   }, [active]);
 
   useEffect(() => {
-    if (!present || typeof window === "undefined") return;
-    const layers = {
-      facets: facetsRef.current,
-      backArcs: backArcsRef.current,
-      backLines: backLinesRef.current,
-      backDots: backDotsRef.current,
-      frontLines: frontLinesRef.current,
-      frontArcs: frontArcsRef.current,
-      frontDots: frontDotsRef.current,
-    };
+    const canvas = canvasRef.current;
+    if (!present || !canvas || typeof window === "undefined") return;
+    sizeCanvas(canvas);
+    const { color, dispose } = colorResolver(canvas);
 
     if (prefersReducedMotion()) {
-      applyFrame(svgRef.current, layers, INITIAL_FRAME);
+      drawFrame(canvas, INITIAL_FRAME, color);
+      dispose();
       return;
     }
 
-    // Fresh randomized seed per activation so every run is uniquely choreographed
     const seed = Math.floor(Math.random() * 0xffffffff) ^ Math.floor(performance.now() * 1000);
     const timeline = createMarkTimeline(seed);
     let rafId = 0;
     const startedAt = performance.now();
+    let lastFrameAt = -Infinity;
 
     const tick = (now: number) => {
-      applyFrame(svgRef.current, layers, sampleMarkFrame(timeline, now - startedAt));
+      if (now - lastFrameAt >= FRAME_INTERVAL_MS) {
+        lastFrameAt = now;
+        drawFrame(canvas, sampleMarkFrame(timeline, now - startedAt), color);
+      }
       rafId = window.requestAnimationFrame(tick);
     };
-    rafId = window.requestAnimationFrame(tick);
-    return () => {
+    const start = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(tick);
+    };
+    const stop = () => {
       if (rafId) window.cancelAnimationFrame(rafId);
+      rafId = 0;
+    };
+    drawFrame(canvas, INITIAL_FRAME, color);
+    if (typeof IntersectionObserver === "undefined") {
+      start();
+      return () => {
+        stop();
+        dispose();
+      };
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting) start();
+      else stop();
+    });
+    observer.observe(canvas);
+    return () => {
+      observer.disconnect();
+      stop();
+      dispose();
     };
   }, [present]);
 
@@ -220,123 +223,7 @@ export function ZoraiToolMark({ active }: { active: boolean }) {
       ? "acp-tool-mark"
       : "acp-tool-mark acp-tool-mark--leave";
 
-  return (
-    <svg ref={svgRef} className={className} viewBox="0 0 36 36" data-letter={INITIAL_FRAME.letter} aria-hidden="true">
-      <g ref={facetsRef}>
-        {Array.from({ length: MAX_FACETS }, (_, idx) => {
-          const item = INITIAL_FRAME.facets[idx];
-          return (
-            <polygon
-              key={idx}
-              className="acp-tool-mark__facet"
-              points={item?.points ?? ""}
-              fill={item?.fill ?? "none"}
-              fillOpacity={item?.fillOpacity ?? 0}
-              stroke={item?.stroke ?? "none"}
-              strokeOpacity={item?.strokeOpacity ?? 0}
-              opacity={item ? 1 : 0}
-            />
-          );
-        })}
-      </g>
-      <g ref={backArcsRef}>
-        {Array.from({ length: MAX_ARCS }, (_, idx) => {
-          const item = INITIAL_FRAME.backArcs[idx];
-          return (
-            <path
-              key={idx}
-              className={item?.dashed ? "acp-tool-mark__arc acp-tool-mark__dashed" : "acp-tool-mark__arc"}
-              d={item?.d ?? ""}
-              stroke={item?.color ?? "none"}
-              strokeWidth={item?.width ?? 0}
-              opacity={item?.opacity ?? 0}
-            />
-          );
-        })}
-      </g>
-      <g ref={backLinesRef}>
-        {Array.from({ length: MAX_LINES }, (_, idx) => {
-          const item = INITIAL_FRAME.backLines[idx];
-          return (
-            <line
-              key={idx}
-              className={item?.dashed ? "acp-tool-mark__line acp-tool-mark__dashed" : "acp-tool-mark__line"}
-              x1={item?.x1 ?? 0}
-              y1={item?.y1 ?? 0}
-              x2={item?.x2 ?? 0}
-              y2={item?.y2 ?? 0}
-              stroke={item?.color ?? "none"}
-              strokeWidth={item?.width ?? 0}
-              opacity={item?.opacity ?? 0}
-            />
-          );
-        })}
-      </g>
-      <g ref={backDotsRef}>
-        {Array.from({ length: MAX_DOTS }, (_, idx) => {
-          const item = INITIAL_FRAME.backDots[idx];
-          return (
-            <circle
-              key={idx}
-              cx={item?.cx ?? 0}
-              cy={item?.cy ?? 0}
-              r={item?.r ?? 0}
-              fill={item?.color ?? "none"}
-              opacity={item?.opacity ?? 0}
-            />
-          );
-        })}
-      </g>
-      <g ref={frontLinesRef}>
-        {Array.from({ length: MAX_LINES }, (_, idx) => {
-          const item = INITIAL_FRAME.frontLines[idx];
-          return (
-            <line
-              key={idx}
-              className={item?.dashed ? "acp-tool-mark__line acp-tool-mark__dashed" : "acp-tool-mark__line"}
-              x1={item?.x1 ?? 0}
-              y1={item?.y1 ?? 0}
-              x2={item?.x2 ?? 0}
-              y2={item?.y2 ?? 0}
-              stroke={item?.color ?? "none"}
-              strokeWidth={item?.width ?? 0}
-              opacity={item?.opacity ?? 0}
-            />
-          );
-        })}
-      </g>
-      <g ref={frontArcsRef}>
-        {Array.from({ length: MAX_ARCS }, (_, idx) => {
-          const item = INITIAL_FRAME.frontArcs[idx];
-          return (
-            <path
-              key={idx}
-              className={item?.dashed ? "acp-tool-mark__arc acp-tool-mark__dashed" : "acp-tool-mark__arc"}
-              d={item?.d ?? ""}
-              stroke={item?.color ?? "none"}
-              strokeWidth={item?.width ?? 0}
-              opacity={item?.opacity ?? 0}
-            />
-          );
-        })}
-      </g>
-      <g ref={frontDotsRef}>
-        {Array.from({ length: MAX_DOTS }, (_, idx) => {
-          const item = INITIAL_FRAME.frontDots[idx];
-          return (
-            <circle
-              key={idx}
-              cx={item?.cx ?? 0}
-              cy={item?.cy ?? 0}
-              r={item?.r ?? 0}
-              fill={item?.color ?? "none"}
-              opacity={item?.opacity ?? 0}
-            />
-          );
-        })}
-      </g>
-    </svg>
-  );
+  return <canvas ref={canvasRef} className={className} data-letter={INITIAL_FRAME.letter} aria-hidden="true" />;
 }
 
 function prefersReducedMotion(): boolean {

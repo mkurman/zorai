@@ -31,6 +31,20 @@ describe("retainLiveLocalMessages", () => {
 });
 
 describe("reconcileThreadMessages", () => {
+  it("stops showing a tool as running once a later user turn proves its turn ended, while the latest turn's tool keeps running", () => {
+    const orphan = message({ id: "tool-old", role: "tool", toolCallId: "c-old", toolName: "schedule", toolStatus: "requested", createdAt: 1_000 });
+    const nextTurn = message({ id: "user-2", role: "user", content: "next", createdAt: 2_000 });
+    const running = message({ id: "tool-new", role: "tool", toolCallId: "c-new", toolName: "run_command", toolStatus: "executing", createdAt: 3_000 });
+
+    const reconciled = reconcileThreadMessages([orphan, nextTurn, running], []);
+
+    expect(reconciled.map((entry) => [entry.id, entry.toolStatus])).toEqual([
+      ["tool-old", "done"],
+      ["user-2", undefined],
+      ["tool-new", "executing"],
+    ]);
+  });
+
   it("keeps one bubble for an attachment-only send even though the daemon stores a media placeholder as its text", () => {
     const blocks = [{ type: "image" as const, data_url: "data:image/png;base64,abc" }];
     const optimistic = message({ id: "msg_1794053426000", role: "user", content: "", createdAt: 1_000, contentBlocks: blocks });
