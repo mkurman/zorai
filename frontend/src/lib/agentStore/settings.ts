@@ -180,7 +180,7 @@ export interface AgentSettings {
   enable_computer_use_tool: boolean;
   bash_timeout_seconds: number;
   enable_web_search_tool: boolean;
-  search_provider: "none" | "firecrawl" | "duckduckgo" | "exa" | "tavily" | "keenable" | "youcom";
+  search_provider: "none" | "firecrawl" | "duckduckgo" | "exa" | "tavily" | "keenable" | "youcom" | "specstream";
   duckduckgo_region: string;
   duckduckgo_safe_search: "off" | "moderate" | "strict";
   firecrawl_api_key: string;
@@ -188,6 +188,7 @@ export interface AgentSettings {
   tavily_api_key: string;
   keenable_api_key: string;
   youcom_api_key: string;
+  specstream_api_key: string;
   search_max_results: number;
   search_timeout_secs: number;
   browse_provider: "auto" | "lightpanda" | "chrome" | "none";
@@ -380,6 +381,7 @@ export const DEFAULT_AGENT_SETTINGS: AgentSettings = {
   tavily_api_key: "",
   keenable_api_key: "",
   youcom_api_key: "",
+  specstream_api_key: "",
   search_max_results: 8,
   search_timeout_secs: 20,
   browse_provider: "auto",
