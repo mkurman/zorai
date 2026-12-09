@@ -16562,7 +16562,7 @@ button.zorai-lsp-status:hover {
 .zorai-thread-composer-stack .zorai-thread-composer>.zorai-composer-workspace-context,
 .zorai-thread-composer-stack .zorai-thread-composer>.zorai-composer-queue,
 .zorai-thread-composer-stack .zorai-thread-composer>.zorai-composer-budget-notice {
-  margin: 0;
+  margin: 0 auto;
   padding: 6px 10px;
   border: 1px solid var(--zorai-border);
   border-bottom: 0;

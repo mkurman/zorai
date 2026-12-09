@@ -11,7 +11,7 @@ export type CodeEditorSettings = {
   reopenEditors: boolean; restoreViewState: boolean; maxFileSizeMb: number; preloadMonaco: boolean; cacheDocuments: number;
   performanceLogging: boolean; minimap: boolean; stickyScroll: boolean; renderWhitespace: "none" | "boundary" | "selection" | "trailing" | "all";
   lineNumbers: "on" | "off" | "relative"; bracketGuides: boolean; smoothScrolling: boolean; glyphMargin: boolean;
-  lspEnabled: boolean; diagnosticsDelayMs: number; semanticHighlighting: boolean; inlayHints: "on" | "off" | "offUnlessPressed"; inlineBlame: boolean; keymap: "default" | "vim" | "emacs"; lspCodeLens: boolean; provenanceGutter: boolean; keybindings: Record<string, string | null>;
+  lspEnabled: boolean; diagnosticsDelayMs: number; semanticHighlighting: boolean; inlayHints: "on" | "off" | "offUnlessPressed"; inlineBlame: boolean; keymap: "default" | "vim" | "emacs"; lspCodeLens: boolean; provenanceGutter: boolean; keybindings: Record<string, string | null>; searchExclude: string;
 };
 
 export const CODE_EDITOR_SETTINGS_STORE_NAME = "zorai-code-editor-settings";
@@ -23,7 +23,7 @@ export const CODE_EDITOR_DEFAULTS: Readonly<CodeEditorSettings> = Object.freeze(
   reopenEditors: true, restoreViewState: true, maxFileSizeMb: 5, preloadMonaco: true, cacheDocuments: 32,
   performanceLogging: false, minimap: true, stickyScroll: true, renderWhitespace: "selection", lineNumbers: "on",
   bracketGuides: true, smoothScrolling: true, glyphMargin: true, lspEnabled: true, diagnosticsDelayMs: 250,
-  semanticHighlighting: true, inlayHints: "on", inlineBlame: false, keymap: "default", lspCodeLens: false, provenanceGutter: false, keybindings: {},
+  semanticHighlighting: true, inlayHints: "on", inlineBlame: false, keymap: "default", lspCodeLens: false, provenanceGutter: false, keybindings: {}, searchExclude: "",
 });
 
 const number = (value: unknown, fallback: number, min: number, max: number) => typeof value === "number" && Number.isFinite(value) ? Math.min(max, Math.max(min, Math.round(value))) : fallback;
@@ -44,7 +44,7 @@ export function normalizeCodeEditorSettings(input: unknown): CodeEditorSettings 
     preloadMonaco: boolean(raw.preloadMonaco, true), cacheDocuments: number(raw.cacheDocuments, 32, 1, 200), performanceLogging: boolean(raw.performanceLogging, false),
     minimap: boolean(raw.minimap, true), stickyScroll: boolean(raw.stickyScroll, true), renderWhitespace: choice(raw.renderWhitespace, ["none", "boundary", "selection", "trailing", "all"], "selection"),
     lineNumbers: choice(raw.lineNumbers, ["on", "off", "relative"], "on"), bracketGuides: boolean(raw.bracketGuides, true), smoothScrolling: boolean(raw.smoothScrolling, true), glyphMargin: boolean(raw.glyphMargin, true),
-    lspEnabled: boolean(raw.lspEnabled, true), diagnosticsDelayMs: number(raw.diagnosticsDelayMs, 250, 0, 5000), semanticHighlighting: boolean(raw.semanticHighlighting, true), inlayHints: choice(raw.inlayHints, ["on", "off", "offUnlessPressed"], "on"), inlineBlame: boolean(raw.inlineBlame, false), keymap: choice(raw.keymap, ["default", "vim", "emacs"], "default"), lspCodeLens: boolean(raw.lspCodeLens, false), provenanceGutter: boolean(raw.provenanceGutter, false), keybindings: bindings,
+    lspEnabled: boolean(raw.lspEnabled, true), diagnosticsDelayMs: number(raw.diagnosticsDelayMs, 250, 0, 5000), semanticHighlighting: boolean(raw.semanticHighlighting, true), inlayHints: choice(raw.inlayHints, ["on", "off", "offUnlessPressed"], "on"), inlineBlame: boolean(raw.inlineBlame, false), keymap: choice(raw.keymap, ["default", "vim", "emacs"], "default"), lspCodeLens: boolean(raw.lspCodeLens, false), provenanceGutter: boolean(raw.provenanceGutter, false), keybindings: bindings, searchExclude: typeof raw.searchExclude === "string" ? raw.searchExclude : "",
   };
 }
 
@@ -52,6 +52,14 @@ type Store = { settings: CodeEditorSettings; updateSetting: <K extends keyof Cod
 const initial = (): CodeEditorSettings => ({ ...CODE_EDITOR_DEFAULTS, keybindings: {} });
 const memoryStorage = (): StateStorage => { const values = new Map<string, string>(); return { getItem: (key) => values.get(key) ?? null, setItem: (key, value) => void values.set(key, value), removeItem: (key) => void values.delete(key) }; };
 const creator = (set: (partial: Partial<Store> | ((state: Store) => Partial<Store>)) => void): Store => ({ settings: initial(), updateSetting: (key, value) => set((state: Store) => ({ settings: normalizeCodeEditorSettings({ ...state.settings, [key]: value }) })), resetSettings: () => set({ settings: initial() }) });
+export function diffEditorWrapOptions(settings: Pick<CodeEditorSettings, "wordWrap" | "wordWrapColumn">) {
+  return {
+    wordWrap: settings.wordWrap === "off" ? "off" as const : settings.wordWrap === "viewport" ? "on" as const : "bounded" as const,
+    wordWrapColumn: settings.wordWrapColumn,
+    diffWordWrap: "inherit" as const,
+  };
+}
+
 export function autoSaveTriggers(mode: CodeAutoSaveMode): { editorBlur: boolean; tabSwitch: boolean; windowBlur: boolean } {
   const focusMode = mode === "editor_focus_lost" || mode === "code_window_focus_lost";
   return { editorBlur: mode === "editor_focus_lost", tabSwitch: focusMode, windowBlur: focusMode };

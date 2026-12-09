@@ -17,7 +17,21 @@ function scriptJson(value) {
 function inZoraiAttachScript(appearance) {
     return `(() => {
     const bridge = window.zorai;
-    if (window.__zoraiWritingAssistant || !bridge?.writingAssistantCheck || !globalThis.ZoraiWritingCore) return;
+    if (window.__zoraiWritingAssistant || window.__zoraiWritingAssistantWait || !bridge?.writingAssistantCheck || !globalThis.ZoraiWritingCore) return;
+    if (document.getElementById('zorai-boot')) {
+        const wait = new MutationObserver(() => {
+            if (document.getElementById('zorai-boot')) return;
+            wait.disconnect();
+            window.__zoraiWritingAssistantWait = null;
+            attach();
+        });
+        wait.observe(document.documentElement, { childList: true, subtree: true });
+        window.__zoraiWritingAssistantWait = wait;
+        return;
+    }
+    attach();
+    function attach() {
+    if (window.__zoraiWritingAssistant) return;
     window.__zoraiWritingAssistant = globalThis.ZoraiWritingCore.attach({
         check: (text) => bridge.writingAssistantCheck(text),
         rewrite: (text, instruction) => bridge.writingAssistantRewrite(text, instruction),
@@ -29,11 +43,14 @@ function inZoraiAttachScript(appearance) {
         turnOff: () => bridge.writingAssistantUpdate({ enabled: false }),
         openSettings: () => window.dispatchEvent(new CustomEvent('zorai-navigate', { detail: { view: 'settings', settingsTab: 'writing' } })),
     });
+    }
 })();`;
 }
 
 function inZoraiDetachScript() {
     return `(() => {
+    window.__zoraiWritingAssistantWait?.disconnect?.();
+    window.__zoraiWritingAssistantWait = null;
     window.__zoraiWritingAssistant?.detach?.();
     window.__zoraiWritingAssistant = null;
 })();`;

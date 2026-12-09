@@ -124,7 +124,7 @@
       win.addEventListener('pointercancel', endDrag, true);
     });
     function onDragMove(e) {
-      if (!drag || e.pointerId !== drag.id) return;
+      if (!drag || !(e.buttons & 1)) return;
       const dx = e.clientX - drag.x;
       const dy = e.clientY - drag.y;
       if (!drag.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
@@ -143,13 +143,14 @@
       win.removeEventListener('pointercancel', endDrag, true);
     }
     function endDrag(e) {
-      if (!drag || e.pointerId !== drag.id) return;
+      if (!drag) return;
       stopTracking();
       const moved = drag.moved;
+      const id = drag.id;
       drag = null;
       fab.classList.remove('dragging');
       try {
-        fab.releasePointerCapture(e.pointerId);
+        fab.releasePointerCapture(id);
       } catch (_) {}
       if (!moved || !anchor) return;
       suppressClick = true;

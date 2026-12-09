@@ -66,6 +66,7 @@ import {
   getWorkspaceFiles,
   invalidateWorkspaceFileIndex,
 } from "@/zorai/features/code/workspaceFileIndex";
+import { addSearchExclude, isSearchExcluded, mergeSearchExcludes, removeSearchExclude, searchExcludeMatcher } from "@/zorai/features/code/codeSearchExclude";
 import { autoSaveTriggers, codeSettingsCommandPatch, codeSettingsToggleState, useCodeEditorSettingsStore } from "@/zorai/features/code/codeEditorSettingsStore";
 import { createFileTab } from "@/zorai/features/code/codeEditorTabs";
 import { CodeLargeFileGate, CodeUnsupportedFileNotice, fileTooLargeBytes, isBinaryFileError } from "@/zorai/features/code/CodeLargeFileGate";
@@ -1387,12 +1388,13 @@ export function WorkspaceWorkbench({ openedRoot }: { openedRoot?: string | null 
   const searchProjectFiles = useCallback(async (query: string, options: { caseSensitive: boolean; wholeWord: boolean; regex: boolean; include: string; exclude: string; maxResults: number; useIgnoreFiles: boolean; fresh?: boolean; streamId?: string }) => {
     if (!searchRoot || !bridge?.workspaceSearch) return [];
     const extra = extraRootsKey ? extraRootsKey.split("\n") : [];
+    options = { ...options, exclude: mergeSearchExcludes(options.exclude, userEditorSettings.searchExclude) };
     const [primary, ...others] = await Promise.all([
       bridge.workspaceSearch(searchRoot, query, options),
       ...extra.map((root) => bridge.workspaceSearch!(root, query, { ...options, streamId: undefined }).then((hits) => hits.map((hit) => ({ ...hit, path: `${root.replace(/[\\/]+$/, "")}/${hit.path}` })), () => [])),
     ]);
     return [...primary, ...others.flat()];
-  }, [bridge, searchRoot, extraRootsKey]);
+  }, [bridge, searchRoot, extraRootsKey, userEditorSettings.searchExclude]);
   const replaceProjectFiles = useCallback(async (query: string, replacement: string, options: { caseSensitive: boolean; wholeWord: boolean; regex: boolean }, targets: Array<{ path: string; line?: number; column?: number }>) => {
     if (!searchRoot || !bridge?.workspaceReplace) throw new Error("Replace needs the desktop app.");
     const extra = extraRootsKey ? extraRootsKey.split("\n") : [];
@@ -1734,9 +1736,10 @@ export function WorkspaceWorkbench({ openedRoot }: { openedRoot?: string | null 
     // Indexed files are the authoritative file list for Quick Open; fall back to
     // shallow root entries until the background walk completes.
     const baseFiles = indexedFiles ?? shallow;
-    const merged = new Set<string>([...(context?.openFiles ?? []), ...baseFiles, ...shallow]);
+    const excluded = searchExcludeMatcher(userEditorSettings.searchExclude);
+    const merged = new Set<string>([...(context?.openFiles ?? []), ...(excluded ? [...baseFiles, ...shallow].filter((path) => !excluded(path)) : [...baseFiles, ...shallow])]);
     return [...merged];
-  }, [context?.openFiles, rootEntries, indexedFiles]);
+  }, [context?.openFiles, rootEntries, indexedFiles, userEditorSettings.searchExclude]);
 
   const closeEditor = useCallback((threadId: string, path: string) => {
     const root = context?.root ?? "";
@@ -1927,6 +1930,15 @@ export function WorkspaceWorkbench({ openedRoot }: { openedRoot?: string | null 
       rename: (path) => openPathDialog("rename", path, path),
       remove: (path, isDirectory) => void deleteWorkspacePath(path, isDirectory),
       refresh: () => void refreshRoot(),
+      searchExclusion: (path) => {
+        const patterns = useCodeEditorSettingsStore.getState().settings.searchExclude;
+        if (!isSearchExcluded(patterns, path)) return "included";
+        return removeSearchExclude(patterns, path) !== addSearchExclude(patterns, "") ? "excluded" : "excluded-by-parent";
+      },
+      setSearchExcluded: (path, excluded) => {
+        const store = useCodeEditorSettingsStore.getState();
+        store.updateSetting("searchExclude", excluded ? addSearchExclude(store.settings.searchExclude, path) : removeSearchExclude(store.settings.searchExclude, path));
+      },
     });
   };
 
@@ -2170,7 +2182,7 @@ export function WorkspaceWorkbench({ openedRoot }: { openedRoot?: string | null 
                   </details>
                   </>
                 ) : null}
-                <WorkspaceSourceControlChanges status={gitStatus} onOpen={(path) => openFile(path, undefined, "diff")} onReview={reviewHunks} onAction={runGitAction} onBulkAction={runBulkGitAction} onRefresh={() => refreshGitOnly(context?.root)} />
+                <WorkspaceSourceControlChanges status={gitStatus} onOpen={(path) => openFile(path, undefined, "diff")} onReview={reviewHunks} onAction={runGitAction} onBulkAction={runBulkGitAction} onRefresh={() => refreshGitOnly(context?.root)} onContextMenu={(path, isDirectory, x, y) => setExplorerMenu({ entry: { name: path.split(/[\\/]/).pop() ?? path, path, isDirectory, isSymbolicLink: false, sizeBytes: null, modifiedAt: null }, x, y })} />
                 <ExtraRootSourceControl roots={context.extraRoots ?? []} refreshToken={gitStatus} onOpen={(absolutePath) => void openExternalFile(absolutePath)} onReview={(absolutePath) => void openExternalFile(absolutePath)} />
                 {gitOverview?.isRepository && bridge?.agentSpawnSubagent ? (
                   <AgentReviewPanel

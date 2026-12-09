@@ -97,7 +97,7 @@ impl AgentEngine {
             platform = %msg.platform,
             sender = %msg.sender,
             channel = %msg.channel,
-            content = %msg.content,
+            content_len = msg.content.len(),
             message_id = ?msg.message_id,
             "gateway: incoming message"
         );

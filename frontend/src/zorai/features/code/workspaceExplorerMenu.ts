@@ -12,6 +12,8 @@ export type WorkspaceExplorerMenuActions = {
   rename: (path: string) => void;
   remove: (path: string, isDirectory: boolean) => void;
   refresh: () => void;
+  searchExclusion?: (path: string) => "excluded" | "excluded-by-parent" | "included";
+  setSearchExcluded?: (path: string, excluded: boolean) => void;
 };
 
 export const EXPLORER_RENAME_KEY = "F2";
@@ -37,6 +39,12 @@ export function workspaceExplorerMenuItems(root: string, entry: ZoraiWorkspaceEn
   items.push({ key: "terminal", label: "Open in Integrated Terminal", onSelect: () => actions.openTerminal(absolute(directory)) });
   if (isFile) {
     items.push({ key: "attach", label: actions.isAttached(path) ? "Remove File from Agent Context" : "Add File to Agent Context", separatorBefore: true, onSelect: () => actions.toggleAttached(path) });
+  }
+  if (entry?.isDirectory && actions.searchExclusion && actions.setSearchExcluded) {
+    const state = actions.searchExclusion(path);
+    items.push(state === "included"
+      ? { key: "search-exclude", label: "Exclude from Searching", separatorBefore: true, onSelect: () => actions.setSearchExcluded!(path, true) }
+      : { key: "search-include", label: "Include in Searching", separatorBefore: true, disabled: state === "excluded-by-parent", onSelect: () => actions.setSearchExcluded!(path, false) });
   }
   items.push(
     { key: "copy-path", label: "Copy Path", separatorBefore: true, onSelect: () => actions.copy(absolute(path)) },

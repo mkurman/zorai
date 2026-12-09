@@ -56,6 +56,7 @@ export function CodeSettingsView({ tab: controlledTab, onTabChange }: { tab?: Co
       <ToggleSetting label="Restore cursor and scroll" checked={settings.restoreViewState} onChange={(value) => set("restoreViewState", value)} />
       <ToggleSetting label="Trim trailing whitespace on save" checked={settings.trimTrailingWhitespaceOnSave} onChange={(value) => set("trimTrailingWhitespaceOnSave", value)} />
       <ToggleSetting label="Ensure final newline on save" checked={settings.finalNewlineOnSave} onChange={(value) => set("finalNewlineOnSave", value)} />
+      <TextSetting label="Exclude from search (comma-separated globs)" value={settings.searchExclude} onChange={(value) => set("searchExclude", value)} />
     </SettingSection> : null}
     {tab === "performance" ? <SettingSection title="Performance and Large Files" description="Large files open through a reduced-mode safety gate.">
       <NumberSetting label="Maximum editable size (MB)" value={settings.maxFileSizeMb} min={1} max={100} onChange={(value) => set("maxFileSizeMb", value)} />

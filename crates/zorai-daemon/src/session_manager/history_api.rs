@@ -116,13 +116,10 @@ impl SessionManager {
             .history
             .list_messages_with_deleted(thread_id, None)
             .await?;
-        let cut = messages
-            .iter()
-            .position(|message| message.id == message_id)
-            .ok_or_else(|| {
-                anyhow::anyhow!("message {message_id} not found in thread {thread_id}")
-            })?;
-        messages.truncate(cut.saturating_add(1));
+        if !message_id.is_empty() {
+            let cut = message_cut_index(&messages, thread_id, message_id)?;
+            messages.truncate(cut.saturating_add(1));
+        }
         let exported_at = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map(|elapsed| elapsed.as_millis().min(u128::from(u64::MAX)) as u64)
@@ -131,7 +128,7 @@ impl SessionManager {
             "schema": "zorai.thread-export",
             "version": 1,
             "exported_at": exported_at,
-            "exported_through_message_id": message_id,
+            "exported_through_message_id": messages.last().map(|message| message.id.as_str()),
             "thread": thread,
             "messages": messages,
         });
@@ -154,12 +151,14 @@ impl SessionManager {
             .await?
             .ok_or_else(|| anyhow::anyhow!("thread {thread_id} not found"))?;
         let messages = self.history.list_messages(thread_id, None).await?;
-        let cut = messages
-            .iter()
-            .position(|message| message.id == message_id)
-            .ok_or_else(|| {
-                anyhow::anyhow!("message {message_id} not found in thread {thread_id}")
-            })?;
+        let cut = if message_id.is_empty() {
+            messages
+                .len()
+                .checked_sub(1)
+                .ok_or_else(|| anyhow::anyhow!("thread {thread_id} has no messages to fork"))?
+        } else {
+            message_cut_index(&messages, thread_id, message_id)?
+        };
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map(|elapsed| elapsed.as_millis().min(u128::from(u64::MAX)) as u64)
@@ -414,4 +413,15 @@ impl SessionManager {
         .await;
         result
     }
+}
+
+fn message_cut_index(
+    messages: &[AgentDbMessage],
+    thread_id: &str,
+    message_id: &str,
+) -> Result<usize> {
+    messages
+        .iter()
+        .position(|message| message.id == message_id)
+        .ok_or_else(|| anyhow::anyhow!("message {message_id} not found in thread {thread_id}"))
 }

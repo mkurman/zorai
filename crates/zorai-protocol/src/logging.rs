@@ -43,9 +43,11 @@ pub struct DailyLogWriter {
 
 impl DailyLogWriter {
     pub fn new(file_name: &str) -> io::Result<Self> {
-        Self::new_in_directory_with_clock(ensure_zorai_data_dir()?, file_name, || {
-            Utc::now().date_naive()
-        })
+        let data_dir = ensure_zorai_data_dir()?;
+        let log_dir = data_dir.join("logs");
+        std::fs::create_dir_all(&log_dir)?;
+        move_dated_logs(&data_dir, &log_dir, file_name);
+        Self::new_in_directory_with_clock(log_dir, file_name, || Utc::now().date_naive())
     }
 
     pub fn new_in_directory(directory: impl AsRef<Path>, file_name: &str) -> io::Result<Self> {
@@ -114,6 +116,30 @@ impl Write for DailyLogWriter {
             .map_err(|_| io::Error::other("log writer mutex poisoned"))?;
         self.rotate_if_needed(&mut state)?;
         state.file.flush()
+    }
+}
+
+fn move_dated_logs(from: &Path, to: &Path, file_name: &str) {
+    let prefix = format!("{}-", normalize_log_stem(file_name));
+    let Ok(entries) = std::fs::read_dir(from) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let Some(name) = name.to_str() else {
+            continue;
+        };
+        let is_dated_log = name
+            .strip_prefix(&prefix)
+            .and_then(|rest| rest.strip_suffix(".log"))
+            .is_some_and(|date| NaiveDate::parse_from_str(date, "%Y-%m-%d").is_ok());
+        if !is_dated_log || !entry.file_type().is_ok_and(|kind| kind.is_file()) {
+            continue;
+        }
+        let target = to.join(name);
+        if !target.exists() {
+            let _ = std::fs::rename(entry.path(), target);
+        }
     }
 }
 
@@ -189,6 +215,39 @@ mod tests {
         let path = dated_log_file_path(dir, "zorai-gateway.log", date);
 
         assert_eq!(path, dir.join("zorai-gateway-2026-04-02.log"));
+    }
+
+    #[test]
+    fn existing_dated_logs_move_out_of_the_data_dir_root_without_touching_other_files() {
+        let root = tempfile::tempdir().expect("tempdir");
+        let logs = root.path().join("logs");
+        std::fs::create_dir_all(&logs).expect("logs dir");
+        for name in [
+            "zorai-daemon-2026-04-02.log",
+            "zorai-daemon-notes.log",
+            "zorai-gateway-2026-04-02.log",
+            "settings.json",
+        ] {
+            std::fs::write(root.path().join(name), name).expect("seed");
+        }
+        std::fs::write(root.path().join("zorai-daemon-2026-04-03.log"), "root").expect("seed");
+        std::fs::write(logs.join("zorai-daemon-2026-04-03.log"), "already moved").expect("seed");
+
+        move_dated_logs(root.path(), &logs, "zorai-daemon.log");
+
+        assert_eq!(
+            std::fs::read_to_string(logs.join("zorai-daemon-2026-04-02.log")).expect("moved"),
+            "zorai-daemon-2026-04-02.log"
+        );
+        assert_eq!(
+            std::fs::read_to_string(logs.join("zorai-daemon-2026-04-03.log")).expect("kept"),
+            "already moved",
+            "a log already in logs/ must never be overwritten by a stale root copy"
+        );
+        assert!(root.path().join("zorai-daemon-2026-04-03.log").exists());
+        assert!(root.path().join("zorai-daemon-notes.log").exists());
+        assert!(root.path().join("zorai-gateway-2026-04-02.log").exists());
+        assert!(root.path().join("settings.json").exists());
     }
 
     #[cfg(unix)]

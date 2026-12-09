@@ -34,7 +34,7 @@ import {
   handleTodoUpdateEvent,
   handleWorkspaceCommand,
 } from "./daemonEventHandlers";
-import { finalizeStreamingAssistantMessages } from "./threadTurnState";
+import { finalizeStreamingAssistantMessages, settleSeparatedToolCall } from "./threadTurnState";
 import { useNextReplyStore } from "@/lib/nextReplyStore";
 import { completeThreadStopBarrier, hasThreadStopBarrier } from "./threadStopBarrier";
 import {
@@ -447,19 +447,28 @@ export function useDaemonAgentEvents({
         }
         case "tool_result": {
           if (!tid) break;
-          addMessage(tid, {
-            role: "tool",
-            content: event.content,
-            toolName: event.name,
+          const settled = settleSeparatedToolCall(useAgentStore.getState().getThreadMessages(tid), {
             toolCallId: event.call_id,
             toolStatus: event.is_error ? "error" : "done",
-            welesReview: event.weles_review || undefined,
-            inputTokens: 0,
-            outputTokens: 0,
-            totalTokens: 0,
-            isCompactionSummary: false,
+            content: event.content || "",
           });
-          if (typeof event.message_id === "string" && event.message_id.length > 0) {
+          if (settled) {
+            useAgentStore.setState((state) => ({ messages: { ...state.messages, [tid]: settled } }));
+          } else {
+            addMessage(tid, {
+              role: "tool",
+              content: event.content,
+              toolName: event.name,
+              toolCallId: event.call_id,
+              toolStatus: event.is_error ? "error" : "done",
+              welesReview: event.weles_review || undefined,
+              inputTokens: 0,
+              outputTokens: 0,
+              totalTokens: 0,
+              isCompactionSummary: false,
+            });
+          }
+          if (!settled && typeof event.message_id === "string" && event.message_id.length > 0) {
             replaceMessageIdAtTail(
               tid,
               event.message_id,

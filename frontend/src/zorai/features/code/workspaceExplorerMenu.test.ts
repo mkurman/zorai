@@ -59,4 +59,28 @@ describe("workspaceExplorerMenuItems", () => {
     expect(items.find((item) => item.key === "rename")?.shortcut).toBe(EXPLORER_RENAME_KEY);
     expect(items.find((item) => item.key === "delete")?.shortcut).toBe(EXPLORER_DELETE_KEY);
   });
+
+  it("toggles a folder between Exclude from Searching and Include in Searching", () => {
+    const spy = actions();
+    const setSearchExcluded = vi.fn();
+    const included = workspaceExplorerMenuItems("/repo", folder, { ...spy, searchExclusion: () => "included", setSearchExcluded });
+    expect(included.some((item) => item.key === "search-include")).toBe(false);
+    select(included, "search-exclude");
+    expect(setSearchExcluded).toHaveBeenCalledWith("src", true);
+
+    const excluded = workspaceExplorerMenuItems("/repo", folder, { ...spy, searchExclusion: () => "excluded", setSearchExcluded });
+    expect(excluded.some((item) => item.key === "search-exclude")).toBe(false);
+    select(excluded, "search-include");
+    expect(setSearchExcluded).toHaveBeenLastCalledWith("src", false);
+  });
+
+  it("disables Include when a parent pattern excludes the folder, since removing nothing would mislead", () => {
+    const items = workspaceExplorerMenuItems("/repo", folder, { ...actions(), searchExclusion: () => "excluded-by-parent", setSearchExcluded: vi.fn() });
+    expect(items.find((item) => item.key === "search-include")?.disabled).toBe(true);
+  });
+
+  it("never offers search exclusion for files", () => {
+    const items = workspaceExplorerMenuItems("/repo", file, { ...actions(), searchExclusion: () => "included", setSearchExcluded: vi.fn() });
+    expect(items.some((item) => item.key.startsWith("search-"))).toBe(false);
+  });
 });

@@ -16,7 +16,7 @@ import { applyMonacoGuiTheme, readGuiMonoFontFamily, resolveMonacoFontFamily, su
 import { monaco } from "@/lib/monacoEnvironment";
 import { BUILT_IN_SERVICE_BY_LANGUAGE, suppressBuiltInLanguageService } from "@/lib/monacoBuiltInSuppression";
 import type { OnMount } from "@monaco-editor/react";
-import { useCodeEditorSettingsStore, type CodeEditorSettings } from "@/zorai/features/code/codeEditorSettingsStore";
+import { diffEditorWrapOptions, useCodeEditorSettingsStore, type CodeEditorSettings } from "@/zorai/features/code/codeEditorSettingsStore";
 import { formatCodeText, prettierParserForLanguage } from "@/zorai/features/code/codeFormatter";
 import { monacoModelPath } from "@/zorai/features/code/codeLanguages";
 import { registerCodeEditorActions } from "@/zorai/features/code/codeEditorActions";
@@ -701,6 +701,14 @@ export function WorkspaceDiffEditor({ original, modified, language, readOnly = t
             language={language || "plaintext"}
             theme={ZORAI_MONACO_THEME}
             onMount={(diffEditor, monacoApi) => {
+              const originalEditor = diffEditor.getOriginalEditor();
+              const restoreOriginalWrap = () => {
+                if (originalEditor.getOption(monacoApi.editor.EditorOption.glyphMargin) && originalEditor.getRawOptions().wordWrapOverride2 === "off") {
+                  originalEditor.updateOptions({ wordWrapOverride2: "inherit" });
+                }
+              };
+              originalEditor.onDidChangeConfiguration(restoreOriginalWrap);
+              restoreOriginalWrap();
               const modifiedEditor = diffEditor.getModifiedEditor();
               modifiedEditorRef.current = modifiedEditor;
               modifiedEditor.onDidChangeModelContent(() => {
@@ -720,6 +728,7 @@ export function WorkspaceDiffEditor({ original, modified, language, readOnly = t
               fontFamily: editorFontFamily(settings),
               fontSize: settings.fontSize,
               lineHeight: settings.lineHeight,
+              ...diffEditorWrapOptions(settings),
             }}
           />
         </div>

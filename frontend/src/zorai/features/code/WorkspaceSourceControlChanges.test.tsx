@@ -53,6 +53,15 @@ describe("WorkspaceSourceControlChanges", () => {
     expect(onAction).toHaveBeenNthCalledWith(2, "discard", unstaged.path);
   });
 
+  it("right-click on a changed file opens the app menu for that path instead of the browser's default menu", () => {
+    const onContextMenu = vi.fn();
+    const element = WorkspaceGitChangeRow({ entry: unstaged, staged: false, onOpen: noop, onReview: noop, onAction: noop, onContextMenu });
+    const event = { preventDefault: vi.fn(), stopPropagation: vi.fn(), clientX: 12, clientY: 34 };
+    element.props.onContextMenu(event);
+    expect(event.preventDefault).toHaveBeenCalled();
+    expect(onContextMenu).toHaveBeenCalledWith(unstaged.path, false, 12, 34);
+  });
+
   it("does not offer discard for untracked files", () => {
     const html = renderToStaticMarkup(<WorkspaceGitChangeRow entry={untracked} staged={false} onOpen={noop} onReview={noop} onAction={noop} />);
     expect(html).not.toContain("Discard changes");

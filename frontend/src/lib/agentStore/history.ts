@@ -352,15 +352,20 @@ export function buildHydratedRemoteMessage(
 export function canonicalizeHydratedToolCalls(messages: AgentMessage[]): AgentMessage[] {
   const canonicalized = canonicalizeStandaloneToolRows(messages);
   let turnStandaloneCallIds = new Set<string>();
+  let laterUserTurn = false;
 
   for (let index = canonicalized.length - 1; index >= 0; index -= 1) {
     const message = canonicalized[index];
     if (message.role === "user") {
       turnStandaloneCallIds = new Set<string>();
+      laterUserTurn = true;
       continue;
     }
     if (message.role === "tool" && typeof message.toolCallId === "string") {
       turnStandaloneCallIds.add(message.toolCallId);
+      if (laterUserTurn && (message.toolStatus === "requested" || message.toolStatus === "executing")) {
+        canonicalized[index] = { ...message, toolStatus: "done" };
+      }
       continue;
     }
     if (message.role !== "assistant" || !Array.isArray(message.toolCalls)) continue;

@@ -1,10 +1,14 @@
-import { useState, type CSSProperties } from "react";
+import { useState, type CSSProperties, type MouseEvent } from "react";
 import { CodeFileIcon, CodeFolderChevron } from "./CodeFileIcon";
 import { buildGitChangeTree, type GitChangeTreeNode } from "./gitChangeTree";
 
 export type WorkspaceGitAction = "stage" | "unstage" | "discard";
 
-export function WorkspaceGitChangeRow({ entry, staged, onOpen, onReview, onAction, showParent = true, style }: {
+type ChangeContextMenu = (path: string, isDirectory: boolean, x: number, y: number) => void;
+
+const contextMenuHandler = (onContextMenu: ChangeContextMenu | undefined, path: string, isDirectory: boolean) => onContextMenu ? (event: MouseEvent) => { event.preventDefault(); event.stopPropagation(); onContextMenu(path, isDirectory, event.clientX, event.clientY); } : undefined;
+
+export function WorkspaceGitChangeRow({ entry, staged, onOpen, onReview, onAction, onContextMenu, showParent = true, style }: {
   entry: ZoraiWorkspaceGitStatus;
   staged: boolean;
   showParent?: boolean;
@@ -12,11 +16,12 @@ export function WorkspaceGitChangeRow({ entry, staged, onOpen, onReview, onActio
   onOpen: (path: string) => Promise<void>;
   onReview: (path: string, staged: boolean) => Promise<void>;
   onAction: (action: WorkspaceGitAction, path: string) => Promise<void>;
+  onContextMenu?: ChangeContextMenu;
 }) {
   const status = staged ? entry.indexStatus : entry.worktreeStatus || entry.indexStatus;
   const statusCode = status.trim() || "?";
   const parent = entry.path.split(/[\\/]/).slice(0, -1).join("/");
-  return <div className="zorai-workspace-change-row" style={style}>
+  return <div className="zorai-workspace-change-row" style={style} onContextMenu={contextMenuHandler(onContextMenu, entry.path, false)}>
     <button type="button" className="zorai-workspace-change-path" title={entry.path} onClick={() => void onOpen(entry.path)}><CodeFileIcon path={entry.path} /><span><strong>{entry.path.split(/[\\/]/).pop()}</strong>{parent && showParent ? <small>{parent}</small> : null}</span><em data-status={statusCode}>{statusCode}</em></button>
     <span className="zorai-workspace-change-actions">
       <button type="button" title="Review hunks" aria-label={`Review hunks for ${entry.path}`} onClick={() => void onReview(entry.path, staged)}><ChangeActionIcon d="M3 4h4M3 8h10M3 12h7M10.5 2.5v3M9 4h3" /></button>
@@ -44,15 +49,17 @@ type RowHandlers = {
   onOpen: (path: string) => Promise<void>;
   onReview: (path: string, staged: boolean) => Promise<void>;
   onAction: (action: WorkspaceGitAction, path: string) => Promise<void>;
+  onContextMenu?: ChangeContextMenu;
 };
 
-export function WorkspaceSourceControlChanges({ status, onOpen, onReview, onAction, onBulkAction, onRefresh, presentation = "auto" }: {
+export function WorkspaceSourceControlChanges({ status, onOpen, onReview, onAction, onBulkAction, onRefresh, onContextMenu, presentation = "auto" }: {
   status: ZoraiWorkspaceGitStatus[];
   onOpen: (path: string) => Promise<void>;
   onReview: (path: string, staged: boolean) => Promise<void>;
   onAction: (action: WorkspaceGitAction, path: string) => Promise<void>;
   onBulkAction: (action: "stage" | "unstage", entries: ZoraiWorkspaceGitStatus[]) => Promise<void>;
   onRefresh?: () => Promise<void>;
+  onContextMenu?: ChangeContextMenu;
   presentation?: WorkspaceSourceControlPresentation;
 }) {
   const [view, setView] = useState<WorkspaceChangesView>(readChangesView);
@@ -63,7 +70,7 @@ export function WorkspaceSourceControlChanges({ status, onOpen, onReview, onActi
   const staged = status.filter((entry) => entry.indexStatus.trim() && entry.indexStatus !== "?");
   const unstaged = status.filter((entry) => entry.worktreeStatus.trim() || entry.indexStatus === "?");
   if (staged.length === 0 && unstaged.length === 0) return null;
-  const handlers = { onOpen, onReview, onAction };
+  const handlers = { onOpen, onReview, onAction, onContextMenu };
   const toggleView = () => {
     const next = view === "list" ? "tree" : "list";
     setView(next);
@@ -146,7 +153,7 @@ function GitChangeTree({ nodes, staged, depth, collapsed, onToggle, handlers }: 
       const key = `${staged ? "staged" : "change"}:${node.path}`;
       const open = !collapsed.has(key);
       return <div key={key} className="zorai-workspace-change-folder-group">
-        <button type="button" className="zorai-workspace-change-folder" style={{ paddingLeft: 7 + depth * 12 }} aria-expanded={open} title={node.path} onClick={() => onToggle(key)}>
+        <button type="button" className="zorai-workspace-change-folder" style={{ paddingLeft: 7 + depth * 12 }} aria-expanded={open} title={node.path} onClick={() => onToggle(key)} onContextMenu={contextMenuHandler(handlers.onContextMenu, node.path, true)}>
           <CodeFolderChevron expanded={open} />
           <span>{node.name}</span>
         </button>

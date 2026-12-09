@@ -749,3 +749,87 @@ async fn allow_for_session_at_highest_stops_asking_for_routine_commands_in_that_
         "the waiver is scoped to the approved session, got {elsewhere:?}"
     );
 }
+
+async fn seed_export_thread(manager: &SessionManager, thread_id: &str) {
+    manager
+        .history
+        .create_thread(&zorai_protocol::AgentDbThread {
+            id: thread_id.to_string(),
+            workspace_id: None,
+            surface_id: None,
+            pane_id: None,
+            agent_name: None,
+            title: "export".to_string(),
+            created_at: 1,
+            updated_at: 1,
+            message_count: 0,
+            total_tokens: 0,
+            last_preview: String::new(),
+            metadata_json: None,
+        })
+        .await
+        .expect("seed thread");
+    for (index, role) in ["user", "assistant", "tool"].into_iter().enumerate() {
+        manager
+            .add_agent_message(&zorai_protocol::AgentDbMessage {
+                reasoning_tokens: None,
+                thinking_ms: None,
+                id: format!("{thread_id}-m{index}"),
+                thread_id: thread_id.to_string(),
+                created_at: index as i64 + 1,
+                role: role.to_string(),
+                content: String::new(),
+                provider: None,
+                model: None,
+                input_tokens: None,
+                output_tokens: None,
+                total_tokens: None,
+                cost_usd: None,
+                reasoning: None,
+                tool_calls_json: None,
+                metadata_json: None,
+            })
+            .await
+            .expect("seed message");
+    }
+}
+
+#[tokio::test]
+async fn whole_thread_export_and_fork_do_not_depend_on_a_ui_local_message_id() {
+    let root = tempfile::tempdir().expect("tempdir");
+    let manager = SessionManager::new_test(root.path()).await;
+    seed_export_thread(&manager, "thread-export").await;
+
+    let missing = manager
+        .export_agent_thread("thread-export", "msg_448")
+        .await
+        .expect_err("an id the daemon never stored must still be rejected for a cut-off export");
+    assert!(missing.to_string().contains("msg_448"));
+
+    let path = manager
+        .export_agent_thread("thread-export", "")
+        .await
+        .expect("whole-thread export needs no message id, because the UI may only hold local ids");
+    let exported: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(path).expect("read export")).expect("json");
+    assert_eq!(exported["messages"].as_array().map(Vec::len), Some(3));
+    assert_eq!(exported["exported_through_message_id"], "thread-export-m2");
+
+    let cut = manager
+        .export_agent_thread("thread-export", "thread-export-m1")
+        .await
+        .expect("cut-off export");
+    let cut: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(cut).expect("read export")).expect("json");
+    assert_eq!(cut["messages"].as_array().map(Vec::len), Some(2));
+
+    let (fork_id, _) = manager
+        .fork_agent_thread("thread-export", "")
+        .await
+        .expect("whole-thread fork needs no message id");
+    let forked = manager
+        .list_agent_messages(&fork_id, None)
+        .await
+        .expect("forked messages");
+    assert_eq!(forked.len(), 3);
+}

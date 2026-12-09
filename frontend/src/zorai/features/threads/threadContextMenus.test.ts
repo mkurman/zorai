@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { messageMenuItems, quoteForComposer, tabStripMenuItems, threadActionMenuItems, threadHeaderMenuItems, wantsNativeContextMenu } from "./threadContextMenus";
+import { activeThreadForkExport, messageMenuItems, quoteForComposer, tabStripMenuItems, threadActionMenuItems, threadHeaderMenuItems, wantsNativeContextMenu, WHOLE_THREAD } from "./threadContextMenus";
 import { threadRowMenuItems } from "./ThreadsRail";
 
 const noop = () => {};
@@ -158,5 +158,21 @@ describe("thread actions are the same wherever a thread is right-clicked", () =>
   it("only offers fork and export where the thread's messages are loaded", () => {
     expect(threadActionMenuItems({ daemonThreadId: "d1", tintItem, onRename: noop }).map((item) => item.key)).not.toContain("fork");
     expect(threadActionMenuItems({ daemonThreadId: "d1", tintItem, onRename: noop, forkExport }).map((item) => item.key)).toEqual(expect.arrayContaining(["fork", "export"]));
+  });
+});
+
+describe("activeThreadForkExport", () => {
+  it("exports and forks the whole thread instead of a UI-local message id the daemon never stored", () => {
+    const runtime = { messages: [{ id: "msg_448" }], forkThread: vi.fn(async () => {}), exportThread: vi.fn(async () => {}) };
+    const actions = activeThreadForkExport(() => runtime, "thread_1", true);
+    actions.onExport();
+    actions.onFork();
+    expect(runtime.exportThread).toHaveBeenCalledWith(WHOLE_THREAD);
+    expect(runtime.forkThread).toHaveBeenCalledWith(WHOLE_THREAD);
+    expect(runtime.exportThread).not.toHaveBeenCalledWith("msg_448");
+  });
+
+  it("stays disabled for threads the daemon does not own yet", () => {
+    expect(activeThreadForkExport(() => ({ messages: [], forkThread: vi.fn(), exportThread: vi.fn() }), null, true).disabled).toBe(true);
   });
 });
