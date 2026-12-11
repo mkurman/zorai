@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { create } from "zustand";
 import { useAgentStore, type AgentThread } from "@/lib/agentStore";
 import { getBridge } from "@/lib/bridge";
+import { ZORAI_THREAD_FORCE_RELOAD_EVENT } from "@/zorai/shell/zoraiNavigationEvents";
 import {
   ANTIGRAVITY_CHECKING_DELAY_MS,
   ANTIGRAVITY_CHECKING_NOTE,
@@ -29,6 +30,12 @@ const useAntigravityNotes = create<AntigravityNotesState>((set) => ({
     return { notes };
   }),
 }));
+
+export function reloadThreadAfterAntigravityChange(threadId: string, result: AntigravityRefreshResult): boolean {
+  if (!result.applied && result.status !== "replaced") return false;
+  window.dispatchEvent(new CustomEvent(ZORAI_THREAD_FORCE_RELOAD_EVENT, { detail: { daemonThreadId: threadId } }));
+  return true;
+}
 
 const fadeTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
@@ -60,6 +67,7 @@ export async function runAntigravityRefresh(threadId: string, manual: boolean): 
   settled = true;
   clearTimeout(checking);
   if (!manual && result.status === "busy") releaseAutoRefresh(threadId);
+  reloadThreadAfterAntigravityChange(threadId, result);
   showNote(threadId, antigravityNoteFor(result, manual));
 }
 
@@ -82,6 +90,7 @@ async function runAntigravityAction(threadId: string, mode: "import_copy" | "rep
     applied: false,
     error: error instanceof Error ? error.message : String(error),
   }));
+  reloadThreadAfterAntigravityChange(threadId, result);
   showNote(threadId, antigravityActionNoteFor(mode, result));
   return result;
 }

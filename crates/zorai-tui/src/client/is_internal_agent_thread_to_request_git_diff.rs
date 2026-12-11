@@ -79,7 +79,12 @@ impl DaemonClient {
             offset: Some(0),
             include_internal: true,
             agent_filter,
-        })
+        })?;
+        self.send(ClientMessage::AgentListUserPinnedThreads)
+    }
+
+    pub fn set_thread_user_pinned(&self, thread_id: String, pinned: bool) -> Result<()> {
+        self.send(ClientMessage::AgentSetThreadUserPinned { thread_id, pinned })
     }
 
     pub fn search_threads(&self, query: String) -> Result<()> {

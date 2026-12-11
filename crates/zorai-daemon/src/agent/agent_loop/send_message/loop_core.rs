@@ -151,45 +151,12 @@ impl<'a> SendMessageRunner<'a> {
         )
     }
 
-    async fn prepare_request(&mut self) -> Result<PreparedLlmRequest> {
-        let compaction_inserted = self
-            .engine
-            .maybe_persist_compaction_artifact(
-                &self.tid,
-                self.task_id,
-                &self.config,
-                &self.provider_config,
-            )
-            .await?;
-        if compaction_inserted {
-            self.engine.clear_thread_continuation_state(&self.tid).await;
-            self.recorded_compaction_provenance = true;
-        }
-        let threads = self.engine.threads.read().await;
-        let thread = match threads.get(&self.tid) {
-            Some(thread) => thread,
-            None => {
-                drop(threads);
-                self.engine
-                    .finish_stream_cancellation(&self.tid, self.stream_generation)
-                    .await;
-                anyhow::bail!("thread not found");
-            }
-        };
-        // Avoid cloning the entire AgentThread (which duplicates the full Vec<AgentMessage>)
-        // on every LLM loop. Hold the read guard and only clone messages when we must patch
-        // the last user message content. This cuts per-turn heap churn from O(thread len)
-        // to O(1) in the common case (stored == llm content).
+    fn patched_thread_messages<'t>(
+        &'t self,
+        thread: &AgentThread,
+    ) -> (Option<Vec<AgentMessage>>, Option<&'t str>) {
         let needs_patch =
             self.llm_user_content != self.stored_user_content && !self.reuse_existing_user_message;
-        // Megathread warning — surfaces unbounded growth before it hits 13 GB again.
-        if thread.messages.len() > 2048 && self.loop_count <= 2 {
-            tracing::warn!(
-                thread_id = %self.tid,
-                thread_messages = thread.messages.len(),
-                "large in-memory thread (consider windowed hydration)"
-            );
-        }
         // Materialize patched messages only if needed.
         let reused_prompt_preceding_index = if self.reuse_existing_user_message {
             self.reused_prompt_preceding_message_id
@@ -229,6 +196,106 @@ impl<'a> SendMessageRunner<'a> {
         } else {
             None
         };
+        (patched_messages, reused_user_message)
+    }
+
+    async fn thread_self_compaction_prepared(&self) -> Option<PreparedLlmRequest> {
+        if self.config.compaction.strategy != CompactionStrategy::ThreadModel
+            || crate::agent::types::provider_uses_local_subscription_cli(&self.config.provider)
+        {
+            return None;
+        }
+        let threads = self.engine.threads.read().await;
+        let thread = threads.get(&self.tid)?;
+        let (window_start, _) =
+            crate::agent::compaction::active_compaction_window(&thread.messages);
+        let window = &thread.messages[window_start..];
+        if crate::agent::compaction::compaction_candidate(
+            window,
+            &self.config,
+            &self.provider_config,
+        )
+        .is_none()
+        {
+            return None;
+        }
+        let (patched_messages, reused_user_message) = self.patched_thread_messages(thread);
+        Some(match patched_messages {
+            Some(ref messages) => crate::agent::compaction::prepare_llm_request_from_messages(
+                messages.as_slice(),
+                thread,
+                &self.config,
+                &self.provider_config,
+                reused_user_message,
+            ),
+            None => prepare_llm_request_with_reused_user_message(
+                thread,
+                &self.config,
+                &self.provider_config,
+                reused_user_message,
+            ),
+        })
+    }
+
+    async fn prepare_request(&mut self) -> Result<PreparedLlmRequest> {
+        let compaction_inserted = match self.thread_self_compaction_prepared().await {
+            Some(prepared) => {
+                let request = crate::agent::compaction::ThreadSelfCompactionRequest {
+                    provider_id: &self.config.provider,
+                    provider_config: &self.provider_config,
+                    system_prompt: &self.system_prompt,
+                    tools: &self.tools,
+                    prepared,
+                };
+                self.engine
+                    .maybe_persist_compaction_artifact_in_thread(
+                        &self.tid,
+                        self.task_id,
+                        &self.config,
+                        &self.provider_config,
+                        &request,
+                    )
+                    .await?
+            }
+            None => {
+                self.engine
+                    .maybe_persist_compaction_artifact(
+                        &self.tid,
+                        self.task_id,
+                        &self.config,
+                        &self.provider_config,
+                    )
+                    .await?
+            }
+        };
+        if compaction_inserted {
+            self.engine.clear_thread_continuation_state(&self.tid).await;
+            self.recorded_compaction_provenance = true;
+        }
+        let threads = self.engine.threads.read().await;
+        let thread = match threads.get(&self.tid) {
+            Some(thread) => thread,
+            None => {
+                drop(threads);
+                self.engine
+                    .finish_stream_cancellation(&self.tid, self.stream_generation)
+                    .await;
+                anyhow::bail!("thread not found");
+            }
+        };
+        // Avoid cloning the entire AgentThread (which duplicates the full Vec<AgentMessage>)
+        // on every LLM loop. Hold the read guard and only clone messages when we must patch
+        // the last user message content. This cuts per-turn heap churn from O(thread len)
+        // to O(1) in the common case (stored == llm content).
+        // Megathread warning — surfaces unbounded growth before it hits 13 GB again.
+        if thread.messages.len() > 2048 && self.loop_count <= 2 {
+            tracing::warn!(
+                thread_id = %self.tid,
+                thread_messages = thread.messages.len(),
+                "large in-memory thread (consider windowed hydration)"
+            );
+        }
+        let (patched_messages, reused_user_message) = self.patched_thread_messages(thread);
         let effective_messages: &[AgentMessage] = patched_messages
             .as_deref()
             .unwrap_or(thread.messages.as_slice());

@@ -167,6 +167,10 @@ fn bridge_event_from_daemon_message(message: &DaemonMessage) -> Option<serde_jso
                 "error": error,
             },
         })),
+        DaemonMessage::AgentUserPinnedThreads { thread_ids } => Some(serde_json::json!({
+            "type": "user-pinned-threads",
+            "data": thread_ids,
+        })),
         DaemonMessage::AgentUiColors { colors_json } => Some(serde_json::json!({
             "type": "ui-colors",
             "data": serde_json::from_str::<serde_json::Value>(colors_json).unwrap_or_default(),

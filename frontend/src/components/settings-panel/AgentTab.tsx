@@ -1173,6 +1173,7 @@ export function AgentTab({
                         <option value="heuristic">Heuristic</option>
                         <option value="weles">WELES</option>
                         <option value="custom_model">Custom model</option>
+                        <option value="thread_model">Thread's own model</option>
                     </select>
                 </SettingRow>
                 <SettingRow label="Heuristic Max Context Messages">

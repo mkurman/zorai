@@ -119,6 +119,7 @@ fn goal_run_thread_ids_route_plain_threads_to_goals_tab() {
     let subagents = make_subagents(Vec::new());
     let tasks = make_tasks_with_goal_thread("thread-existing-goal");
     let mut modal = ModalState::new();
+    modal.set_thread_picker_tab(ThreadPickerTab::Swarog);
 
     let labels = tab_specs_for_tasks(&chat, &subagents, &tasks)
         .into_iter()

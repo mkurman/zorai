@@ -63,6 +63,7 @@ import { handleZoraiAppCommand } from "../../shell/zoraiAppCommands";
 import { useShellLayoutStore } from "../../shell/shellLayoutStore";
 import { threadDeletionTarget } from "./threadFilterModel";
 import { quoteForComposer, threadHeaderMenuItems, wantsNativeContextMenu, WHOLE_THREAD } from "./threadContextMenus";
+import { threadPinMenuItems } from "./pinnedThreads";
 import { readComposerDraftInput, writeComposerDraftInput } from "./composerDraftStore";
 import { splitMessageAttachments } from "./messageAttachments";
 import { messagesFromRewindPoint, rewindIsUndoable, useThreadRewindStore } from "./threadRewind";
@@ -517,7 +518,7 @@ export function ThreadsView({
           ]}
         />
       ) : null}
-      {headerMenu ? <CodeContextMenu x={headerMenu.x} y={headerMenu.y} label={`Actions for ${activeThread.title}`} onClose={closeHeaderMenu} items={headerMenuItems()} /> : null}
+      {headerMenu ? <CodeContextMenu x={headerMenu.x} y={headerMenu.y} label={`Actions for ${activeThread.title}`} onClose={closeHeaderMenu} items={[...threadPinMenuItems(activeThread), ...headerMenuItems()]} /> : null}
       {variant === "full" ? <ParticipantStrip thread={runtime.activeThread} onOpen={() => useThreadPanelStore.getState().toggle("participants")} /> : null}
 
       <div className="zorai-thread-chat">

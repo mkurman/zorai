@@ -294,6 +294,20 @@ function registerAgentIpcHandlers(ipcMain, runtime, options = {}) {
             return { error: err?.message || String(err) };
         }
     });
+    ipcMain.handle('agent-list-user-pinned-threads', async () => {
+        try {
+            return await sendAgentQuery({ type: 'list-user-pinned-threads' }, 'user-pinned-threads', 15000);
+        } catch (err) {
+            return { error: err?.message || String(err) };
+        }
+    });
+    ipcMain.handle('agent-set-thread-user-pinned', async (_event, threadId, pinned) => {
+        try {
+            return await sendAgentQuery({ type: 'set-thread-user-pinned', thread_id: threadId, pinned: Boolean(pinned) }, 'user-pinned-threads', 15000);
+        } catch (err) {
+            return { error: err?.message || String(err) };
+        }
+    });
     ipcMain.handle('agent-get-memory-files', async (_event, agentId) => {
         try {
             return await sendAgentQuery({ type: 'get-memory-files', agent_id: agentId }, 'memory-files', 15000);

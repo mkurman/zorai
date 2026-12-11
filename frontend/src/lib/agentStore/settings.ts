@@ -41,7 +41,7 @@ export function normalizeModelModalities(value: unknown): Record<string, Modalit
   return result;
 }
 
-export type CompactionStrategy = "heuristic" | "weles" | "custom_model";
+export type CompactionStrategy = "heuristic" | "weles" | "custom_model" | "thread_model";
 export type AutoThreadTitleMode = "off" | "rarog" | "weles";
 export const CLAUDE_PERMISSION_MODES = ["", "default", "acceptEdits", "plan", "bypassPermissions", "dontAsk"] as const;
 export type ClaudePermissionMode = (typeof CLAUDE_PERMISSION_MODES)[number];

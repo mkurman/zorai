@@ -725,6 +725,7 @@ describe("frontend GitHub Copilot provider routing", () => {
       "gemini-3.1-flash-lite",
       "gemini-3.1-pro-preview",
       "gemini-3-flash-preview",
+      "gemini-nano-banana-3",
       "gemini-nano-banana-2.1",
       "gemini-3.1-flash-image",
       "gemini-3.1-flash-lite-image",

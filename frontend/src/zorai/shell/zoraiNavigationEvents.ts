@@ -6,6 +6,7 @@ export const ZORAI_NAVIGATE_EVENT = "zorai-navigate";
 export const ZORAI_FOCUS_SEARCH_EVENT = "zorai-focus-search";
 export const ZORAI_THREAD_LIST_REFRESH_EVENT = "zorai-thread-list-refresh";
 export const ZORAI_RENAME_THREAD_EVENT = "zorai-rename-thread";
+export const ZORAI_THREAD_FORCE_RELOAD_EVENT = "zorai-thread-force-reload";
 
 export type ZoraiReturnTarget = {
   view: ZoraiViewId;

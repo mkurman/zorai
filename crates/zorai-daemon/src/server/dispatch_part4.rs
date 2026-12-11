@@ -87,6 +87,8 @@ pub(crate) async fn dispatch_part4(
             | ClientMessage::AgentListThreadOperations { .. }
             | ClientMessage::AgentListUiColors
             | ClientMessage::AgentSetUiColor { .. }
+            | ClientMessage::AgentListUserPinnedThreads
+            | ClientMessage::AgentSetThreadUserPinned { .. }
             | ClientMessage::AgentGetMemoryFiles { .. }
             | ClientMessage::AgentSaveMemoryFile { .. }
             | ClientMessage::AgentGenerateCommitMessage { .. }
@@ -2165,6 +2167,26 @@ pub(crate) async fn dispatch_part4(
             send_ui_colors(agent, framed).await?;
         }
 
+        ClientMessage::AgentListUserPinnedThreads => {
+            send_user_pinned_threads(agent, framed).await?;
+        }
+
+        ClientMessage::AgentSetThreadUserPinned { thread_id, pinned } => {
+            if let Err(error) = agent
+                .history
+                .set_thread_user_pinned(&thread_id, pinned)
+                .await
+            {
+                framed
+                    .send(DaemonMessage::Error {
+                        message: format!("Could not save thread pin: {error}"),
+                    })
+                    .await?;
+                return Ok(true);
+            }
+            send_user_pinned_threads(agent, framed).await?;
+        }
+
         ClientMessage::AgentGetMemoryFiles { agent_id } => {
             let result = agent.operator_memory_files(&agent_id).await;
             send_memory_files(framed, &agent_id, result).await?;
@@ -2643,6 +2665,24 @@ async fn send_memory_files(
         .send(DaemonMessage::AgentMemoryFiles {
             result_json: value.to_string(),
         })
+        .await?;
+    Ok(())
+}
+
+async fn send_user_pinned_threads(
+    agent: &Arc<AgentEngine>,
+    framed: &mut ConnectionWriter,
+) -> Result<()> {
+    let thread_ids = agent
+        .history
+        .list_user_pinned_threads()
+        .await
+        .unwrap_or_else(|error| {
+            tracing::warn!(%error, "failed to list pinned threads");
+            Vec::new()
+        });
+    framed
+        .send(DaemonMessage::AgentUserPinnedThreads { thread_ids })
         .await?;
     Ok(())
 }

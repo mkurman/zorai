@@ -351,6 +351,7 @@ pub(super) fn known_models_for_provider_auth(
             ("gemini-3.1-flash-lite", "Gemini 3.1 Flash-Lite", 1_048_576),
             ("gemini-3.1-pro-preview", "Gemini 3.1 Pro", 1_048_576),
             ("gemini-3-flash-preview", "Gemini 3 Flash", 1_048_576),
+            ("gemini-nano-banana-3", "Nano Banana 3", 1_048_576),
             ("gemini-nano-banana-2.1", "Nano Banana 2.1", 1_048_576),
             ("gemini-3.1-flash-image", "Nano Banana 2", 1_048_576),
             (

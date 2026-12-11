@@ -63,7 +63,7 @@ export interface ContextCompactionSettings {
   compact_threshold_pct: number;
   keep_recent_on_compact: number;
   compaction?: {
-    strategy?: "heuristic" | "weles" | "custom_model";
+    strategy?: "heuristic" | "weles" | "custom_model" | "thread_model";
     weles?: {
       provider?: string;
       model?: string;

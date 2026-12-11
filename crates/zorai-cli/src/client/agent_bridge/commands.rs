@@ -335,6 +335,16 @@ where
         AgentBridgeCommand::ListUiColors => {
             framed.send(ClientMessage::AgentListUiColors).await?;
         }
+        AgentBridgeCommand::ListUserPinnedThreads => {
+            framed
+                .send(ClientMessage::AgentListUserPinnedThreads)
+                .await?;
+        }
+        AgentBridgeCommand::SetThreadUserPinned { thread_id, pinned } => {
+            framed
+                .send(ClientMessage::AgentSetThreadUserPinned { thread_id, pinned })
+                .await?;
+        }
         AgentBridgeCommand::GetMemoryFiles { agent_id } => {
             framed
                 .send(ClientMessage::AgentGetMemoryFiles { agent_id })

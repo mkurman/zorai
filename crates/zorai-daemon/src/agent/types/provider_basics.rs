@@ -551,6 +551,12 @@ pub const GEMINI_MODELS: &[ModelDefinition] = &[
         modalities: MULTIMODAL,
     },
     ModelDefinition {
+        id: "gemini-nano-banana-3",
+        name: "Nano Banana 3",
+        context_window: 1_048_576,
+        modalities: TEXT_IMAGE,
+    },
+    ModelDefinition {
         id: "gemini-nano-banana-2.1",
         name: "Nano Banana 2.1",
         context_window: 1_048_576,

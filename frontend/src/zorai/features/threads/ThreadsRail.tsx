@@ -37,6 +37,8 @@ import {
 } from "./threadSearchModel";
 import { fetchGatewayChats, gatewayLinkedThreadIds } from "./gatewayChatModel";
 import { isThreadLoading, useThreadLoadingStore } from "./threadLoadingStore";
+import { NewThreadSplitButton } from "./NewThreadSplitButton";
+import { pinnedThreadKey, setThreadPinned, splitPinnedThreads, syncPinnedThreads, usePinnedThreadStore } from "./pinnedThreads";
 import { useThreadRailTabStore } from "./threadRailTabStore";
 import { useAgentDisplayName } from "@/lib/useAgentDisplayName";
 import { threadReadKey, useThreadReadStateStore } from "./threadReadStateStore";
@@ -184,6 +186,19 @@ const ThreadsRailBody = memo(function ThreadsRailBody({
     () => resolveThreadCreationAgent(tab, subAgents),
     [subAgents, tab],
   );
+  const newThreadAgents = useMemo(() => {
+    const seen = new Set<string>();
+    return threadTabs.flatMap((item) => {
+      const agent = item.id === "all" ? null : resolveThreadCreationAgent(item.id, subAgents);
+      if (!agent || seen.has(agent.id)) return [];
+      seen.add(agent.id);
+      return [{ ...agent, label: item.label }];
+    });
+  }, [subAgents, threadTabs]);
+  const currentNewThreadAgent = useMemo(() => {
+    const agent = threadCreationAgent ?? { id: "swarog", name: "Svarog" };
+    return newThreadAgents.find((item) => item.id === agent.id) ?? { ...agent, label: agentDisplayName(agent.name) };
+  }, [agentDisplayName, newThreadAgents, threadCreationAgent]);
   const importSource = personaImportSource(threadCreationAgent, subAgents, mainProvider, conciergeProvider);
   const claudeImportPersona = importSource ? threadCreationAgent : null;
   const spawnedWorkerIds = useMemo(() => workerThreadIds(runs), [runs]);
@@ -193,6 +208,33 @@ const ThreadsRailBody = memo(function ThreadsRailBody({
       : displayedThreads.filter((thread) => !isWorkerThread(thread, spawnedWorkerIds)),
     [displayedThreads, spawnedWorkerIds, tab],
   );
+  const pinnedIds = usePinnedThreadStore((state) => state.ids);
+  const pinnedSplit = useMemo(() => {
+    const tabThreads = filterThreads(sourceThreads, {
+      tab,
+      dateFilter: "all",
+      fromDate: "",
+      toDate: "",
+      goalThreadIds: goalThreadIdSet,
+      subAgents,
+      gatewayThreadIds,
+    });
+    const visibleTabThreads = tab === "internal" ? tabThreads : tabThreads.filter((thread) => !isWorkerThread(thread, spawnedWorkerIds));
+    return splitPinnedThreads(visibleTabThreads, listedThreads, pinnedIds);
+  }, [gatewayThreadIds, goalThreadIdSet, listedThreads, pinnedIds, sourceThreads, spawnedWorkerIds, subAgents, tab]);
+  const pinnedThreads = pinnedSplit.pinned;
+  const restThreads = pinnedSplit.rest;
+
+  useEffect(() => {
+    const sync = () => void syncPinnedThreads();
+    sync();
+    window.addEventListener("focus", sync);
+    window.addEventListener(ZORAI_THREAD_LIST_REFRESH_EVENT, sync);
+    return () => {
+      window.removeEventListener("focus", sync);
+      window.removeEventListener(ZORAI_THREAD_LIST_REFRESH_EVENT, sync);
+    };
+  }, []);
 
   useEffect(() => {
     void refreshSubAgents();
@@ -339,25 +381,72 @@ const ThreadsRailBody = memo(function ThreadsRailBody({
     return () => window.removeEventListener(ZORAI_THREAD_LIST_REFRESH_EVENT, onRefresh);
   }, [refreshGatewayThreadIds, refreshSelectedTab]);
 
+  const renderThreadRow = (thread: AgentThread) => {
+    const pinnedKey = pinnedThreadKey(thread);
+    const loading = isThreadLoading(threadLoadingByThreadId, thread.id, thread.daemonThreadId);
+    const active = thread.id === runtime.activeThreadId || thread.daemonThreadId === runtime.activeThread?.daemonThreadId;
+    const working = threadIsWorking(
+      thread,
+      runs,
+      runtime.isStreamingResponse ? runtime.activeThreadId : null,
+    );
+    const readKey = threadReadKey(thread);
+    const unread = threadIsUnread(thread, readKey ? lastReadAtByThread[readKey] ?? null : null, Boolean(active));
+    const workers = workerCountForThread(thread, runs);
+    const needsAction = Boolean(thread.daemonThreadId && threadIdsNeedingAction.has(thread.daemonThreadId));
+    return (
+      <ThreadSessionRow
+        thread={thread}
+        active={Boolean(active)}
+        loading={loading}
+        working={working}
+        needsAction={needsAction}
+        unread={unread}
+        workers={workers}
+        activity={sessionActivityLabel(thread.updatedAt, now)}
+        editing={editingThreadId === thread.id}
+        onOpen={() => void openListedThread(runtimeRef.current, thread)}
+        onOpenSplit={(zone) => openListedThreadInSplit(runtimeRef.current, thread, zone)}
+        onStartRename={() => setEditingThreadId(thread.id)}
+        pinned={pinnedKey !== null && pinnedIds.includes(pinnedKey)}
+        onTogglePin={pinnedKey ? () => setThreadPinned(pinnedKey, !pinnedIds.includes(pinnedKey)) : null}
+        forkExport={active ? activeThreadForkExport(() => runtimeRef.current, thread.daemonThreadId ?? null, runtimeRef.current.messages.length > 0) : null}
+        onRename={(title) => {
+          updateThreadTitle(thread.id, title);
+          if (thread.daemonThreadId && title.trim()) {
+            void getBridge()?.agentRenameThread?.(thread.daemonThreadId, title.trim());
+          }
+          setEditingThreadId(null);
+        }}
+        onCancelRename={() => setEditingThreadId(null)}
+        onDelete={() => {
+          if (!window.confirm(`Delete “${thread.title}”?`)) return;
+          const target = threadDeletionTarget(thread, storeThreads);
+          if (target.storeThreadId) deleteThread(target.storeThreadId);
+          if (target.daemonThreadId) void getBridge()?.agentDeleteThread?.(target.daemonThreadId);
+          setDaemonFilteredThreads((current) => current?.filter((item) => item.id !== thread.id) ?? null);
+        }}
+      />
+    );
+  };
+
   return (
     <div className="zorai-rail-stack">
       <div className="zorai-rail-actions">
-        <button
-          type="button"
-          className="zorai-rail-new-thread"
-          onClick={() => {
+        <NewThreadSplitButton
+          icon={<ThreadRowIcon kind="new" />}
+          current={currentNewThreadAgent}
+          agents={newThreadAgents}
+          onStart={(agent) => {
             runtime.createThread({
               workspaceId: runtime.activeWorkspace?.id ?? null,
-              agentId: threadCreationAgent?.id ?? null,
-              agentName: threadCreationAgent?.name ?? null,
+              agentId: agent.id,
+              agentName: agent.name,
             });
             runtime.setChatBackView("threads");
             runtime.setView("chat");
           }}
-        >
-          <ThreadRowIcon kind="new" />
-          New thread
-        </button>
+        />
       </div>
       <div className="zorai-thread-section">
         <button
@@ -550,61 +639,31 @@ const ThreadsRailBody = memo(function ThreadsRailBody({
       <div className="zorai-thread-list" aria-busy={loadingTab !== null}>
         {loadingTab && daemonFilteredThreads === null ? (
           <ThreadListSkeleton />
-        ) : listedThreads.length === 0 ? (
+        ) : listedThreads.length === 0 && pinnedThreads.length === 0 ? (
           <div className="zorai-empty">
             No threads match this search.
             {claudeImportPersona ? <span className="zorai-thread-empty-import"><ClaudeImportButton source={importSource!} persona={claudeImportPersona} /> Import from {importSourceLabel(importSource!)}</span> : null}
           </div>
-        ) : listedThreads.map((thread, index) => {
-          const group = threadDateGroupLabel(thread.updatedAt, now);
-          const groupStarts = index === 0 || threadDateGroupLabel(listedThreads[index - 1].updatedAt, now) !== group;
-          const loading = isThreadLoading(threadLoadingByThreadId, thread.id, thread.daemonThreadId);
-          const active = thread.id === runtime.activeThreadId || thread.daemonThreadId === runtime.activeThread?.daemonThreadId;
-          const working = threadIsWorking(
-            thread,
-            runs,
-            runtime.isStreamingResponse ? runtime.activeThreadId : null,
-          );
-          const readKey = threadReadKey(thread);
-          const unread = threadIsUnread(thread, readKey ? lastReadAtByThread[readKey] ?? null : null, Boolean(active));
-          const workers = workerCountForThread(thread, runs);
-          const needsAction = Boolean(thread.daemonThreadId && threadIdsNeedingAction.has(thread.daemonThreadId));
-          return (
-            <Fragment key={thread.daemonThreadId ?? thread.id}>
-            {groupStarts ? <div className="zorai-thread-group-label">{group}{index === 0 && claudeImportPersona ? <ClaudeImportButton source={importSource!} persona={claudeImportPersona} /> : null}</div> : null}
-            <ThreadSessionRow
-              thread={thread}
-              active={Boolean(active)}
-              loading={loading}
-              working={working}
-              needsAction={needsAction}
-              unread={unread}
-              workers={workers}
-              activity={sessionActivityLabel(thread.updatedAt, now)}
-              editing={editingThreadId === thread.id}
-              onOpen={() => void openListedThread(runtimeRef.current, thread)}
-              onOpenSplit={(zone) => openListedThreadInSplit(runtimeRef.current, thread, zone)}
-              onStartRename={() => setEditingThreadId(thread.id)}
-              forkExport={active ? activeThreadForkExport(() => runtimeRef.current, thread.daemonThreadId ?? null, runtimeRef.current.messages.length > 0) : null}
-              onRename={(title) => {
-                updateThreadTitle(thread.id, title);
-                if (thread.daemonThreadId && title.trim()) {
-                  void getBridge()?.agentRenameThread?.(thread.daemonThreadId, title.trim());
-                }
-                setEditingThreadId(null);
-              }}
-              onCancelRename={() => setEditingThreadId(null)}
-              onDelete={() => {
-                if (!window.confirm(`Delete “${thread.title}”?`)) return;
-                const target = threadDeletionTarget(thread, storeThreads);
-                if (target.storeThreadId) deleteThread(target.storeThreadId);
-                if (target.daemonThreadId) void getBridge()?.agentDeleteThread?.(target.daemonThreadId);
-                setDaemonFilteredThreads((current) => current?.filter((item) => item.id !== thread.id) ?? null);
-              }}
-            />
-            </Fragment>
-          );
-        })}
+        ) : (
+          <>
+          {pinnedThreads.length > 0 ? (
+            <div className="zorai-thread-pinned" aria-label="Pinned threads">
+              <div className="zorai-thread-group-label">Pinned</div>
+              {pinnedThreads.map((thread) => <Fragment key={thread.daemonThreadId ?? thread.id}>{renderThreadRow(thread)}</Fragment>)}
+            </div>
+          ) : null}
+          {restThreads.map((thread, index) => {
+            const group = threadDateGroupLabel(thread.updatedAt, now);
+            const groupStarts = index === 0 || threadDateGroupLabel(restThreads[index - 1].updatedAt, now) !== group;
+            return (
+              <Fragment key={thread.daemonThreadId ?? thread.id}>
+                {groupStarts ? <div className="zorai-thread-group-label">{group}{index === 0 && claudeImportPersona ? <ClaudeImportButton source={importSource!} persona={claudeImportPersona} /> : null}</div> : null}
+                {renderThreadRow(thread)}
+              </Fragment>
+            );
+          })}
+          </>
+        )}
       </div>
       )}
     </div>
@@ -680,6 +739,8 @@ function ThreadSessionRow({
   onRename,
   onCancelRename,
   onDelete,
+  pinned,
+  onTogglePin,
   forkExport = null,
 }: {
   thread: AgentThread;
@@ -697,6 +758,8 @@ function ThreadSessionRow({
   onRename: (title: string) => void;
   onCancelRename: () => void;
   onDelete: () => void;
+  pinned: boolean;
+  onTogglePin: (() => void) | null;
   forkExport?: ThreadForkExport | null;
 }) {
   const [draft, setDraft] = useState(thread.title);
@@ -795,6 +858,7 @@ function ThreadSessionRow({
       {editing ? null : (
         <span className="zorai-thread-row__actions">
           {importedSession(thread.daemonThreadId) ? <ClaudeSessionRefreshButton {...importedSession(thread.daemonThreadId)!} title={thread.title} /> : null}
+          {onTogglePin ? <button type="button" className={["zorai-thread-row__action", pinned ? "zorai-thread-row__action--pinned" : ""].filter(Boolean).join(" ")} aria-label={`${pinned ? "Unpin" : "Pin"} ${thread.title}`} aria-pressed={pinned} title={pinned ? "Unpin" : "Pin"} onClick={onTogglePin}><ThreadRowIcon kind="pin" /></button> : null}
           <button type="button" className="zorai-thread-row__action" aria-label={`Rename ${thread.title}`} title="Rename" onClick={onStartRename}><ThreadRowIcon kind="rename" /></button>
           <button type="button" className="zorai-thread-row__action zorai-thread-row__action--danger" aria-label={`Delete ${thread.title}`} title="Delete" onClick={onDelete}><ThreadRowIcon kind="delete" /></button>
         </span>
@@ -819,6 +883,8 @@ function ThreadSessionRow({
             onStartRename,
             forkExport,
             onRefreshAntigravity: refreshableThreadAction(thread),
+            pinned,
+            onTogglePin,
             onDelete,
           })}
         />
@@ -833,7 +899,7 @@ function refreshableThreadAction(thread: AgentThread): (() => void) | null {
   return threadId ? () => refreshAntigravityNow(threadId) : null;
 }
 
-export function threadRowMenuItems({ active, unread, daemonThreadId, tintItem, onOpen, onOpenSplit, onMarkUnread, onStartRename, forkExport = null, onRefreshAntigravity = null, onDelete }: {
+export function threadRowMenuItems({ active, unread, daemonThreadId, tintItem, onOpen, onOpenSplit, onMarkUnread, onStartRename, forkExport = null, onRefreshAntigravity = null, pinned = false, onTogglePin = null, onDelete }: {
   active: boolean;
   unread: boolean;
   daemonThreadId: string | null;
@@ -844,6 +910,8 @@ export function threadRowMenuItems({ active, unread, daemonThreadId, tintItem, o
   onStartRename: () => void;
   forkExport?: ThreadForkExport | null;
   onRefreshAntigravity?: (() => void) | null;
+  pinned?: boolean;
+  onTogglePin?: (() => void) | null;
   onDelete: () => void;
 }): CodeToolbarMenuItem[] {
   return [
@@ -857,6 +925,7 @@ export function threadRowMenuItems({ active, unread, daemonThreadId, tintItem, o
         { key: "split-down", label: "Split Down", onSelect: () => onOpenSplit("bottom") },
       ],
     },
+    ...(onTogglePin ? [{ key: "pin", label: pinned ? "Unpin" : "Pin", onSelect: onTogglePin }] : []),
     ...threadActionMenuItems({
       daemonThreadId,
       tintItem,
@@ -886,7 +955,7 @@ function goalThreadIds(goalRuns: ReturnType<typeof useAgentChatPanelRuntime>["go
   return ids;
 }
 
-function ThreadRowIcon({ kind }: { kind: "rename" | "delete" | "new" | "filter" | "search" }) {
+function ThreadRowIcon({ kind }: { kind: "rename" | "delete" | "pin" | "new" | "filter" | "search" }) {
   if (kind === "new" || kind === "filter" || kind === "search") {
     return (
       <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -908,7 +977,12 @@ function ThreadRowIcon({ kind }: { kind: "rename" | "delete" | "new" | "filter" 
   }
   return (
     <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {kind === "rename" ? (
+      {kind === "pin" ? (
+        <>
+          <path d="M12 17v5" />
+          <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1z" />
+        </>
+      ) : kind === "rename" ? (
         <>
           <path d="M12 20h9" />
           <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />

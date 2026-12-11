@@ -409,7 +409,7 @@ pub(crate) async fn run_antigravity_acp(
                 .await;
         }
         if !config.model.trim().is_empty() {
-            connection.request("session/set_model", serde_json::json!({ "sessionId": session_id, "modelId": config.model.trim() }), false, &mut ignored).await?;
+            set_model(&mut connection, &session_id, config.model.trim()).await?;
         }
         if let Err(error) = connection.request("session/set_mode", serde_json::json!({ "sessionId": session_id, "modeId": launch.mode }), false, &mut ignored).await {
             tracing::warn!(mode = launch.mode, %error, "Antigravity refused the session mode; continuing in its current mode");
@@ -471,6 +471,34 @@ pub(crate) async fn run_antigravity_acp(
         }))
         .await;
     Ok(())
+}
+
+async fn set_model(
+    connection: &mut AcpConnection<'_>,
+    session_id: &str,
+    model: &str,
+) -> Result<()> {
+    let mut ignored = String::new();
+    match connection
+        .request(
+            "session/set_model",
+            serde_json::json!({ "sessionId": session_id, "modelId": model }),
+            false,
+            &mut ignored,
+        )
+        .await
+    {
+        Ok(_) => Ok(()),
+        Err(error) if error.to_string().contains("Unknown model ID") => {
+            Err(UpstreamFailureError::new(
+                UpstreamFailureClass::TemporaryUpstream,
+                error.to_string(),
+                serde_json::json!({ "provider": "antigravity-cli", "stage": "session/set_model" }),
+            )
+            .into())
+        }
+        Err(error) => Err(error),
+    }
 }
 
 #[cfg(test)]
@@ -539,5 +567,33 @@ mod cancel_tests {
         assert!(antigravity_session_lock("s-other").try_lock().is_ok());
         drop(first);
         assert!(second.try_lock().is_ok());
+    }
+    #[tokio::test]
+    async fn unknown_model_from_agy_is_retried_because_agy_reports_it_while_its_model_list_is_still_offline(
+    ) {
+        let (_child, stdin, lines) = fake_agy(
+            r#"read req; echo '{"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Unknown model ID: gemini-4-neon-high"}}'; sleep 30"#,
+        );
+        let (tx, _rx) = mpsc::channel(4);
+        let mut connection = AcpConnection {
+            stdin,
+            lines,
+            next_id: 0,
+            policy: AcpPermissionPolicy::RejectAll,
+            tx: &tx,
+            recorded: None,
+        };
+        let error = set_model(&mut connection, "s1", "gemini-4-neon-high")
+            .await
+            .expect_err("agy rejected the model");
+        let analysis = analyze_retry_failure(&error);
+        assert!(
+            analysis.is_temporary_upstream,
+            "an offline agy must not turn a valid model into a hard failure"
+        );
+        assert_eq!(
+            error.to_string(),
+            "Antigravity session/set_model failed: Unknown model ID: gemini-4-neon-high"
+        );
     }
 }

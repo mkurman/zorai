@@ -491,3 +491,19 @@ fn build_config_patch_value_pins_inherited_rarog_and_weles_when_main_provider_ch
     assert_eq!(json["builtin_sub_agents"]["weles"]["provider"], "openai");
     assert_eq!(json["builtin_sub_agents"]["weles"]["model"], "gpt-4.1");
 }
+
+#[test]
+fn thread_model_compaction_survives_config_reload_and_is_reachable_by_cycling() {
+    let mut model = make_model();
+    model.apply_config_json(&serde_json::json!({
+        "provider": PROVIDER_ID_OPENAI,
+        "compaction": { "strategy": "thread_model" }
+    }));
+    assert_eq!(model.config.compaction_strategy, "thread_model");
+
+    model.config.compaction_strategy = "custom_model".to_string();
+    model.cycle_compaction_strategy();
+    assert_eq!(model.config.compaction_strategy, "thread_model");
+    model.cycle_compaction_strategy();
+    assert_eq!(model.config.compaction_strategy, "heuristic");
+}

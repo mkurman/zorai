@@ -50,6 +50,7 @@ pub enum ModalKind {
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum ThreadPickerTab {
+    All,
     Swarog,
     Rarog,
     Weles,
@@ -63,7 +64,7 @@ pub enum ThreadPickerTab {
 
 impl Default for ThreadPickerTab {
     fn default() -> Self {
-        Self::Swarog
+        Self::All
     }
 }
 
@@ -74,7 +75,7 @@ impl ThreadPickerTab {
 
     pub fn agent_id(&self) -> Option<&str> {
         match self {
-            Self::Swarog => Some(zorai_protocol::AGENT_ID_SWAROG),
+            Self::All | Self::Swarog => Some(zorai_protocol::AGENT_ID_SWAROG),
             Self::Rarog => Some(zorai_protocol::AGENT_ID_RAROG),
             Self::Weles => Some("weles"),
             Self::Agent(agent_id) => Some(agent_id.as_str()),
@@ -96,9 +97,12 @@ impl ThreadPickerTab {
             Self::Rarog => Some("rarog".to_string()),
             Self::Weles => Some("weles".to_string()),
             Self::Agent(agent_id) => Some(agent_id.clone()),
-            Self::Goals | Self::Workspace | Self::Playgrounds | Self::Internal | Self::Gateway => {
-                None
-            }
+            Self::All
+            | Self::Goals
+            | Self::Workspace
+            | Self::Playgrounds
+            | Self::Internal
+            | Self::Gateway => None,
         }
     }
 }
@@ -195,7 +199,7 @@ impl ModalState {
             filtered_indices: filtered,
             picker_cursor: 0,
             picker_item_count: None,
-            thread_picker_tab: ThreadPickerTab::Swarog,
+            thread_picker_tab: ThreadPickerTab::All,
             thread_search: None,
             whatsapp_link: WhatsAppLinkState::default(),
         }
@@ -381,7 +385,7 @@ impl ModalState {
                 self.picker_item_count = None;
                 self.thread_search = None;
                 if kind == ModalKind::ThreadPicker {
-                    self.thread_picker_tab = ThreadPickerTab::Swarog;
+                    self.thread_picker_tab = ThreadPickerTab::All;
                 } else if kind == ModalKind::RolePicker {
                     self.picker_item_count =
                         Some(crate::state::subagents::role_picker_item_count());

@@ -47,7 +47,8 @@ impl DaemonClient {
             | DaemonMessage::AgentWorkspaceTaskDeleted { .. }
             | DaemonMessage::AgentWorkspaceNoticeList { .. }
             | DaemonMessage::AgentWorkspaceError { .. }
-            | DaemonMessage::AgentPromptQueue { .. }) => {
+            | DaemonMessage::AgentPromptQueue { .. }
+            | DaemonMessage::AgentUserPinnedThreads { .. }) => {
                 Self::handle_thread_workspace_daemon_messages(
                     message,
                     event_tx,

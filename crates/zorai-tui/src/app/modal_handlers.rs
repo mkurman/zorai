@@ -1995,6 +1995,12 @@ impl TuiModel {
                     });
                 }
             }
+            KeyCode::Char('p')
+                if modifiers.contains(KeyModifiers::CONTROL)
+                    && kind == modal::ModalKind::ThreadPicker =>
+            {
+                self.toggle_selected_thread_picker_pin();
+            }
             KeyCode::Char('s')
                 if modifiers.contains(KeyModifiers::CONTROL)
                     && kind == modal::ModalKind::ThreadPicker =>

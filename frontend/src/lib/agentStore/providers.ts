@@ -115,6 +115,7 @@ const GEMINI_MODELS: ModelDefinition[] = [
   { id: "gemini-3.1-flash-lite", name: "Gemini 3.1 Flash-Lite", contextWindow: 1_048_576, modalities: M_MULTI },
   { id: "gemini-3.1-pro-preview", name: "Gemini 3.1 Pro", contextWindow: 1_048_576, modalities: M_MULTI },
   { id: "gemini-3-flash-preview", name: "Gemini 3 Flash", contextWindow: 1_048_576, modalities: M_MULTI },
+  { id: "gemini-nano-banana-3", name: "Nano Banana 3", contextWindow: 1_048_576, modalities: M_TI },
   { id: "gemini-nano-banana-2.1", name: "Nano Banana 2.1", contextWindow: 1_048_576, modalities: M_TI },
   { id: "gemini-3.1-flash-image", name: "Nano Banana 2", contextWindow: 1_048_576, modalities: M_TI },
   { id: "gemini-3.1-flash-lite-image", name: "Nano Banana 2 Lite", contextWindow: 1_048_576, modalities: M_TI },

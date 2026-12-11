@@ -5,6 +5,7 @@ import { useAgentChatPanelRuntime } from "@/components/agent-chat-panel/runtime/
 import { useAgentStore, type AgentThread } from "@/lib/agentStore";
 import { openThreadTarget, splitCandidateFor } from "./openThreadTarget";
 import { activeThreadForkExport, deleteThreadMenuItem, tabStripMenuItems, threadActionMenuItems } from "./threadContextMenus";
+import { threadPinMenuItems } from "./pinnedThreads";
 import { antigravityThreadId } from "./antigravityRefresh";
 import { refreshAntigravityNow } from "./useAntigravityRefresh";
 import { neighborSessionId, sessionCloseFollowUp, useOpenSessionTabs } from "./openSessionTabs";
@@ -269,7 +270,7 @@ export function ThreadSessionTabs({ includeSession, onLastSessionClosed, onNewSe
     const readKey = threadReadKey(thread);
     const unread = threadIsUnread(thread, readKey ? lastReadAtByThread[readKey] ?? null : null, active);
     const refreshId = antigravityThreadId(thread);
-    return threadActionMenuItems({
+    return [...threadPinMenuItems(thread), ...threadActionMenuItems({
       daemonThreadId: thread.daemonThreadId ?? null,
       tintItem: tintMenuItem(threadTint(threadTints, thread), (next) => useTintStore.getState().setThreadTint(threadTintKey(thread), next)),
       onRename: () => {
@@ -279,7 +280,7 @@ export function ThreadSessionTabs({ includeSession, onLastSessionClosed, onNewSe
       markUnread: { disabled: active || unread, onSelect: () => { if (readKey) useThreadReadStateStore.getState().markUnread(readKey); } },
       forkExport: active ? activeThreadForkExport(() => runtime, thread.daemonThreadId ?? null, runtime.messages.length > 0) : null,
       onRefreshAntigravity: refreshId ? () => refreshAntigravityNow(refreshId) : null,
-    });
+    })];
   };
   const deleteTabThread = (thread: AgentThread) => {
     if (!window.confirm(`Delete “${thread.title}”?`)) return;

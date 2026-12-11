@@ -104,6 +104,7 @@ pub enum ClientEvent {
     },
 
     ThreadList(Vec<AgentThread>),
+    UserPinnedThreads(Vec<String>),
     ThreadDetail(Option<AgentThread>),
     ThreadCreated {
         thread_id: String,

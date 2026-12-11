@@ -241,7 +241,7 @@ pub(crate) fn effective_compaction_window_tokens(
 ) -> usize {
     let primary_context_window = primary_context_window_tokens(config, provider_config);
     match config.compaction.strategy {
-        CompactionStrategy::Heuristic => primary_context_window,
+        CompactionStrategy::Heuristic | CompactionStrategy::ThreadModel => primary_context_window,
         CompactionStrategy::Weles => {
             let (provider_id, model_id) = resolved_weles_compaction_model(config);
             model_context_window(&provider_id, &model_id, primary_context_window as u32) as usize
@@ -271,6 +271,7 @@ pub(crate) fn compaction_visible_strategy_label(strategy: CompactionStrategy) ->
         CompactionStrategy::Heuristic => HEURISTIC_COMPACTION_VISIBLE_TEXT,
         CompactionStrategy::Weles => "model generated",
         CompactionStrategy::CustomModel => "custom model generated",
+        CompactionStrategy::ThreadModel => "thread model generated",
     }
 }
 
@@ -316,7 +317,7 @@ pub(crate) fn strategy_target_cap_tokens(
 ) -> Option<usize> {
     let threshold_pct = threshold_pct.clamp(1, 100) as usize;
     match config.compaction.strategy {
-        CompactionStrategy::Heuristic => None,
+        CompactionStrategy::Heuristic | CompactionStrategy::ThreadModel => None,
         CompactionStrategy::Weles => {
             let (provider_id, model_id) = resolved_weles_compaction_model(config);
             Some(

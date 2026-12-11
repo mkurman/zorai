@@ -324,7 +324,10 @@ pub(super) enum ThreadPickerSidebarRow {
 
 fn sidebar_group(tab: &ThreadPickerTab) -> &'static str {
     match tab {
-        ThreadPickerTab::Swarog | ThreadPickerTab::Rarog | ThreadPickerTab::Weles => "AGENTS",
+        ThreadPickerTab::All
+        | ThreadPickerTab::Swarog
+        | ThreadPickerTab::Rarog
+        | ThreadPickerTab::Weles => "AGENTS",
         ThreadPickerTab::Agent(_) => "SUB-AGENTS",
         ThreadPickerTab::Goals
         | ThreadPickerTab::Workspace
@@ -377,6 +380,10 @@ pub(super) fn sidebar_scroll(
 
 pub(super) fn fixed_tab_specs() -> Vec<ThreadPickerTabSpec> {
     vec![
+        ThreadPickerTabSpec {
+            tab: ThreadPickerTab::All,
+            label: "[All]".to_string(),
+        },
         ThreadPickerTabSpec {
             tab: ThreadPickerTab::Swarog,
             label: format!(
@@ -584,6 +591,7 @@ pub(crate) fn resolve_thread_picker_tab(
 ) -> Option<ThreadPickerTab> {
     let normalized = agent_alias.trim().to_ascii_lowercase();
     let fixed = match normalized.as_str() {
+        "all" => Some(ThreadPickerTab::All),
         "svarog" | "swarog" | "main" => Some(ThreadPickerTab::Swarog),
         "rarog" | "concierge" => Some(ThreadPickerTab::Rarog),
         "weles" => Some(ThreadPickerTab::Weles),

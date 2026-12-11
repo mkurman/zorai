@@ -69,6 +69,7 @@ pub struct ChatState {
     copied_message_feedback: Option<CopiedMessageFeedback>,
     forking_message_feedback: Option<CopiedMessageFeedback>,
     gateway_linked_thread_ids: std::collections::HashSet<String>,
+    user_pinned_thread_ids: Vec<String>,
 }
 
 fn merge_message_pair(
@@ -915,6 +916,7 @@ impl ChatState {
             copied_message_feedback: None,
             forking_message_feedback: None,
             gateway_linked_thread_ids: std::collections::HashSet::new(),
+            user_pinned_thread_ids: Vec::new(),
         }
     }
 
@@ -951,6 +953,20 @@ impl ChatState {
 
     pub fn is_gateway_linked_thread(&self, thread_id: &str) -> bool {
         self.gateway_linked_thread_ids.contains(thread_id)
+    }
+
+    pub fn set_user_pinned_thread_ids(&mut self, thread_ids: Vec<String>) {
+        self.user_pinned_thread_ids = thread_ids;
+    }
+
+    pub fn user_pinned_thread_ids(&self) -> &[String] {
+        &self.user_pinned_thread_ids
+    }
+
+    pub fn user_pinned_rank(&self, thread_id: &str) -> Option<usize> {
+        self.user_pinned_thread_ids
+            .iter()
+            .position(|id| id == thread_id)
     }
 
     pub fn local_deleted_message_count_for_thread(&self, thread_id: &str) -> usize {

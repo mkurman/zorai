@@ -135,10 +135,12 @@ pub(super) fn filtered_threads_inner<'a>(
             .collect();
     }
     let query = modal.command_query();
-    chat.threads()
+    let mut threads = chat
+        .threads()
         .iter()
         .filter(|thread| !is_hidden_handoff_thread(thread))
         .filter(|thread| match modal.thread_picker_tab() {
+            ThreadPickerTab::All => !is_internal_thread(thread),
             ThreadPickerTab::Swarog => {
                 !is_rarog_thread(thread)
                     && !is_internal_thread(thread)
@@ -169,7 +171,9 @@ pub(super) fn filtered_threads_inner<'a>(
             ),
         })
         .filter(|thread| thread_matches_query(thread, query, goal_index, workspace_index))
-        .collect()
+        .collect::<Vec<_>>();
+    threads.sort_by_key(|thread| chat.user_pinned_rank(&thread.id).unwrap_or(usize::MAX));
+    threads
 }
 
 #[cfg(test)]
@@ -517,6 +521,11 @@ pub fn render_for_workspace(
                             Some(&goal_index),
                             Some(&workspace_index),
                         );
+                        let display_title = if chat.user_pinned_rank(&thread.id).is_some() {
+                            format!("\u{1f4cc} {display_title}")
+                        } else {
+                            display_title
+                        };
                         let max_title = inner_w.saturating_sub(28).saturating_sub(
                             unicode_width::UnicodeWidthStr::width(status_label.as_str()),
                         );
@@ -580,6 +589,8 @@ pub fn render_for_workspace(
         hints.push(Span::styled(" delete  ", theme.fg_dim));
         hints.push(Span::styled("Ctrl+S", theme.fg_active));
         hints.push(Span::styled(" stop/resume  ", theme.fg_dim));
+        hints.push(Span::styled("Ctrl+P", theme.fg_active));
+        hints.push(Span::styled(" pin  ", theme.fg_dim));
     }
     hints.push(Span::styled("Shift+R", theme.fg_active));
     hints.push(Span::styled(" refresh  ", theme.fg_dim));
@@ -610,11 +621,13 @@ fn filtered_thread_indices(
     workspace_index: &WorkspaceThreadIndex,
     query: &str,
 ) -> Vec<usize> {
-    chat.threads()
+    let mut indices = chat
+        .threads()
         .iter()
         .enumerate()
         .filter(|(_, thread)| !is_hidden_handoff_thread(thread))
         .filter(|(_, thread)| match modal.thread_picker_tab() {
+            ThreadPickerTab::All => !is_internal_thread(thread),
             ThreadPickerTab::Swarog => {
                 !is_rarog_thread(thread)
                     && !is_internal_thread(thread)
@@ -650,7 +663,12 @@ fn filtered_thread_indices(
             thread_matches_query(thread, query, Some(goal_index), Some(workspace_index))
         })
         .map(|(index, _)| index)
-        .collect()
+        .collect::<Vec<_>>();
+    indices.sort_by_key(|index| {
+        chat.user_pinned_rank(&chat.threads()[*index].id)
+            .unwrap_or(usize::MAX)
+    });
+    indices
 }
 
 pub(super) fn thread_search_status_line(

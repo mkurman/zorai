@@ -1055,6 +1055,11 @@ pub(super) fn extended_schema_sql() -> &'static str {
                 PRIMARY KEY (kind, key)
             );
 
+            CREATE TABLE IF NOT EXISTS user_pinned_threads (
+                thread_id  TEXT PRIMARY KEY,
+                pinned_at  INTEGER NOT NULL
+            );
+
             CREATE TABLE IF NOT EXISTS discoverable_guideline_documents (
                 relative_path  TEXT PRIMARY KEY,
                 excerpt        TEXT NOT NULL,

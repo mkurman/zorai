@@ -18,6 +18,8 @@ const AGENT_QUERY_RESPONSE_TYPES = [
   'file-preview',
   'data-query-result',
   'memory-files',
+  'ui-colors',
+  'user-pinned-threads',
   'goal-run-started',
   'goal-run-list',
   'goal-run-detail',
