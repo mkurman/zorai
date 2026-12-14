@@ -119,6 +119,27 @@ describe("thread filters", () => {
     }).map((item) => item.id)).toEqual(["svarog-thread"]);
   });
 
+  it("shows every agent's and subagent's threads under All but keeps internal agent DMs out", () => {
+    const threads = [
+      thread({ id: "svarog-thread", agent_name: "Svarog" }),
+      thread({ id: "neon-thread", agent_name: "neon4" }),
+      thread({ id: "concierge", agent_name: "Rarog", title: "Concierge" }),
+      thread({ id: "dm:rarog:svarog", daemonThreadId: "dm:rarog:svarog", title: "Internal DM · Rarog ↔ Svarog" }),
+    ];
+    expect(filterThreads(threads, {
+      tab: "all",
+      dateFilter: "all",
+      fromDate: "",
+      toDate: "",
+      goalThreadIds: new Set(),
+    }).map((item) => item.id)).toEqual(["svarog-thread", "neon-thread", "concierge"]);
+    expect(daemonAgentFilterForThreadTab("all")).toBeNull();
+  });
+
+  it("starts a new thread from All as Svarog", () => {
+    expect(resolveThreadCreationAgent("all", [])).toEqual({ id: "swarog", name: "Svarog" });
+  });
+
   it("keeps older sessions visible until the operator narrows the date filter", () => {
     expect(DEFAULT_THREAD_DATE_FILTER).toBe("7d");
     const recent = thread({ id: "recent", updatedAt: Date.now() });
@@ -281,6 +302,7 @@ describe("thread filters", () => {
     );
 
     expect(tabs.filter((tab) => !tab.id.startsWith("agent:")).map((tab) => tab.id)).toEqual([
+      "all",
       "svarog",
       "rarog",
       "leszy",

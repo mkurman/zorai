@@ -87,6 +87,9 @@ fn thread_picker_right_arrow_switches_to_rarog_tab() {
     model
         .modal
         .reduce(modal::ModalAction::Push(modal::ModalKind::ThreadPicker));
+    model
+        .modal
+        .set_thread_picker_tab(modal::ThreadPickerTab::Swarog);
 
     let quit = model.handle_key_modal(
         KeyCode::Right,
@@ -107,6 +110,9 @@ fn thread_picker_agent_tab_switch_debounces_refresh_until_deadline() {
     model
         .modal
         .reduce(modal::ModalAction::Push(modal::ModalKind::ThreadPicker));
+    model
+        .modal
+        .set_thread_picker_tab(modal::ThreadPickerTab::Swarog);
 
     let quit = model.handle_key_modal(
         KeyCode::Right,
@@ -156,6 +162,9 @@ fn thread_picker_agent_tab_switch_only_refreshes_latest_selection() {
     model
         .modal
         .reduce(modal::ModalAction::Push(modal::ModalKind::ThreadPicker));
+    model
+        .modal
+        .set_thread_picker_tab(modal::ThreadPickerTab::Swarog);
 
     assert!(!model.handle_key_modal(
         KeyCode::Right,
@@ -203,6 +212,9 @@ fn thread_picker_gateway_tab_switch_requests_unfiltered_refresh() {
     model
         .modal
         .reduce(modal::ModalAction::Push(modal::ModalKind::ThreadPicker));
+    model
+        .modal
+        .set_thread_picker_tab(modal::ThreadPickerTab::Swarog);
 
     for _ in 0..7 {
         assert!(!model.handle_key_modal(
@@ -260,6 +272,9 @@ fn thread_picker_left_right_cycles_all_sources() {
     model
         .modal
         .reduce(modal::ModalAction::Push(modal::ModalKind::ThreadPicker));
+    model
+        .modal
+        .set_thread_picker_tab(modal::ThreadPickerTab::Swarog);
 
     let quit = model.handle_key_modal(
         KeyCode::Right,
@@ -795,4 +810,88 @@ fn thread_picker_ctrl_s_busy_thread_requires_confirmation_before_stop() {
         daemon_rx.try_recv().expect("expected stop-stream command"),
         DaemonCommand::StopStream { thread_id } if thread_id == "thread-1"
     ));
+}
+
+fn next_pin_command(
+    daemon_rx: &mut tokio::sync::mpsc::UnboundedReceiver<DaemonCommand>,
+) -> (String, bool) {
+    loop {
+        match daemon_rx.try_recv() {
+            Ok(DaemonCommand::SetThreadUserPinned { thread_id, pinned }) => {
+                return (thread_id, pinned)
+            }
+            Ok(_) => continue,
+            Err(_) => panic!("expected the pin to be saved in the daemon"),
+        }
+    }
+}
+
+#[test]
+fn thread_picker_ctrl_p_pins_the_selected_thread_to_the_top_and_keeps_it_selected() {
+    let (mut model, mut daemon_rx) = make_model();
+    model.chat.reduce(chat::ChatAction::ThreadListReceived(vec![
+        chat::AgentThread {
+            id: "thread-new".into(),
+            agent_name: Some("Svarog".into()),
+            title: "Newer".into(),
+            updated_at: 2,
+            ..Default::default()
+        },
+        chat::AgentThread {
+            id: "thread-old".into(),
+            agent_name: Some("Svarog".into()),
+            title: "Older".into(),
+            updated_at: 1,
+            ..Default::default()
+        },
+    ]));
+    model
+        .modal
+        .reduce(modal::ModalAction::Push(modal::ModalKind::ThreadPicker));
+    model.sync_thread_picker_item_count();
+    let old_row = widgets::thread_picker::filtered_threads_for_workspace(
+        &model.chat,
+        &model.modal,
+        &model.subagents,
+        &model.tasks,
+        &model.workspace,
+    )
+    .iter()
+    .position(|thread| thread.id == "thread-old")
+    .expect("older thread listed")
+        + 1;
+    model.modal.set_picker_cursor(old_row);
+
+    model.handle_key_modal(
+        KeyCode::Char('p'),
+        KeyModifiers::CONTROL,
+        modal::ModalKind::ThreadPicker,
+    );
+
+    assert_eq!(
+        next_pin_command(&mut daemon_rx),
+        ("thread-old".to_string(), true)
+    );
+    assert_eq!(
+        model
+            .selected_thread_picker_thread()
+            .map(|thread| thread.id.as_str()),
+        Some("thread-old"),
+        "the pinned thread jumps to the top and the cursor follows it"
+    );
+    assert_eq!(model.modal.picker_cursor(), 1);
+
+    model.handle_key_modal(
+        KeyCode::Char('p'),
+        KeyModifiers::CONTROL,
+        modal::ModalKind::ThreadPicker,
+    );
+    assert_eq!(
+        next_pin_command(&mut daemon_rx),
+        ("thread-old".to_string(), false)
+    );
+
+    model.handle_client_event(ClientEvent::UserPinnedThreads(vec!["thread-new".into()]));
+    assert_eq!(model.chat.user_pinned_rank("thread-new"), Some(0));
+    assert_eq!(model.chat.user_pinned_rank("thread-old"), None);
 }

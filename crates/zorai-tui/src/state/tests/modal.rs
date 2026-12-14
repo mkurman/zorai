@@ -272,13 +272,13 @@ fn command_palette_navigation_ignores_stale_picker_item_count_override() {
 }
 
 #[test]
-fn thread_picker_push_resets_to_swarog_tab() {
+fn thread_picker_push_resets_to_all_tab_so_every_agents_threads_show_first() {
     let mut state = ModalState::new();
     state.set_thread_picker_tab(ThreadPickerTab::Internal);
 
     state.reduce(ModalAction::Push(ModalKind::ThreadPicker));
 
-    assert_eq!(state.thread_picker_tab(), ThreadPickerTab::Swarog);
+    assert_eq!(state.thread_picker_tab(), ThreadPickerTab::All);
 }
 
 #[test]

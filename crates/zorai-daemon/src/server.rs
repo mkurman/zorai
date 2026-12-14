@@ -258,6 +258,8 @@ fn client_message_variant_name(msg: &ClientMessage) -> &'static str {
         AgentCodeComplete { .. } => "AgentCodeComplete",
         AgentRewriteText { .. } => "AgentRewriteText",
         AgentRefreshAntigravityThread { .. } => "AgentRefreshAntigravityThread",
+        AgentListUserPinnedThreads => "AgentListUserPinnedThreads",
+        AgentSetThreadUserPinned { .. } => "AgentSetThreadUserPinned",
         AgentListProjectRules { .. } => "AgentListProjectRules",
         AgentHandoffThread { .. } => "AgentHandoffThread",
         AgentHeartbeatGetItems => "AgentHeartbeatGetItems",

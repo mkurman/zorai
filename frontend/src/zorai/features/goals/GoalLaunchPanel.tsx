@@ -15,7 +15,7 @@ type GoalLaunchPanelProps = {
 
 const MAIN_ROLE_ID = "svarog";
 const personaRoles = ["swarozyc", "radogost", "domowoj", "swietowit", "perun", "mokosh", "dazhbog", "rod", "kikimora", "bannik", "ovinnik", "dziad"];
-const reasoningOptions = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
+const reasoningOptions = ["none", "minimal", "low", "medium", "high", "xhigh", "max", "persistent"];
 
 export function GoalLaunchPanel({
   runtime,

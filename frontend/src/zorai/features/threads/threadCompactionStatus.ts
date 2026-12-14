@@ -95,7 +95,7 @@ export function compactionArtifactFromNotice(details: unknown): {
   id: string;
   content: string;
   payload: string;
-  strategy: "heuristic" | "weles" | "custom_model" | undefined;
+  strategy: "heuristic" | "weles" | "custom_model" | "thread_model" | undefined;
 } | null {
   const parsed = typeof details === "string"
     ? (() => {
@@ -113,6 +113,7 @@ export function compactionArtifactFromNotice(details: unknown): {
   const strategy = record.artifact_strategy === "heuristic"
     || record.artifact_strategy === "weles"
     || record.artifact_strategy === "custom_model"
+    || record.artifact_strategy === "thread_model"
     ? record.artifact_strategy
     : undefined;
   return {

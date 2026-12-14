@@ -232,6 +232,7 @@ fn workspace_threads_route_to_workspace_tab() {
     workspace_task.thread_id = Some("workspace-thread:one".to_string());
     let workspace = make_workspace(vec![workspace_task]);
     let mut modal = ModalState::new();
+    modal.set_thread_picker_tab(ThreadPickerTab::Swarog);
 
     let labels = tab_specs_for_workspace(&chat, &subagents, &tasks, &workspace)
         .into_iter()
@@ -347,7 +348,8 @@ fn filtered_threads_default_to_swarog_and_exclude_rarog_threads() {
             ..Default::default()
         },
     ]);
-    let modal = ModalState::new();
+    let mut modal = ModalState::new();
+    modal.set_thread_picker_tab(ThreadPickerTab::Swarog);
 
     let threads = filtered_threads(&chat, &modal, &make_subagents(Vec::new()));
 
@@ -361,9 +363,9 @@ fn tab_specs_include_playgrounds_tab() {
     let subagents = make_subagents(Vec::new());
     let tabs = tab_specs(&chat, &subagents);
 
-    assert_eq!(tabs.len(), 8);
-    assert_eq!(tabs[3].label, "[Goals]");
-    assert_eq!(tabs[4].label, "[Workspace]");
+    assert_eq!(tabs.len(), 9);
+    assert_eq!(tabs[4].label, "[Goals]");
+    assert_eq!(tabs[5].label, "[Workspace]");
     assert!(
         tabs.iter()
             .any(|spec| spec.label.as_str() == "[Playgrounds]"),
@@ -439,6 +441,7 @@ fn gateway_tab_is_inserted_after_internal_and_before_subagents() {
     assert_eq!(
         labels,
         vec![
+            "[All]".to_string(),
             "[Svarog]".to_string(),
             "[Rarog]".to_string(),
             "[Weles]".to_string(),
@@ -603,7 +606,8 @@ fn filtered_threads_default_tab_excludes_playground_threads() {
             ..Default::default()
         },
     ]);
-    let modal = ModalState::new();
+    let mut modal = ModalState::new();
+    modal.set_thread_picker_tab(ThreadPickerTab::Swarog);
 
     let threads = filtered_threads(&chat, &modal, &make_subagents(Vec::new()));
 
@@ -654,10 +658,59 @@ fn filtered_threads_swarog_tab_excludes_dynamic_subagent_threads() {
         },
     ]);
     let subagents = make_subagents(vec![sample_subagent("domowoj", "Domowoj", false)]);
-    let modal = ModalState::new();
+    let mut modal = ModalState::new();
+    modal.set_thread_picker_tab(ThreadPickerTab::Swarog);
 
     let threads = filtered_threads(&chat, &modal, &subagents);
 
     assert_eq!(threads.len(), 1);
     assert_eq!(threads[0].id, "thread-svarog");
+}
+
+#[test]
+fn all_tab_lists_every_agents_threads_but_keeps_internal_agent_dms_out() {
+    let chat = make_chat(vec![
+        AgentThread {
+            id: "thread-svarog".into(),
+            agent_name: Some("Svarog".into()),
+            title: "Root planning".into(),
+            ..Default::default()
+        },
+        AgentThread {
+            id: "thread-domowoj".into(),
+            agent_name: Some("Domowoj".into()),
+            title: "Sub-agent work".into(),
+            ..Default::default()
+        },
+        AgentThread {
+            id: "concierge".into(),
+            agent_name: Some("Rarog".into()),
+            title: "Concierge".into(),
+            ..Default::default()
+        },
+        AgentThread {
+            id: "dm:rarog:swarog".into(),
+            title: "Internal DM · Rarog ↔ Svarog".into(),
+            ..Default::default()
+        },
+    ]);
+    let subagents = make_subagents(vec![sample_subagent("domowoj", "Domowoj", false)]);
+    let modal = ModalState::new();
+
+    assert_eq!(modal.thread_picker_tab(), ThreadPickerTab::All);
+    let ids = filtered_threads(&chat, &modal, &subagents)
+        .into_iter()
+        .map(|thread| thread.id.as_str())
+        .collect::<Vec<_>>();
+    assert_eq!(ids, vec!["thread-svarog", "thread-domowoj", "concierge"]);
+    assert_eq!(tab_specs(&chat, &subagents)[0].label, "[All]");
+}
+
+#[test]
+fn all_tab_starts_new_threads_as_svarog_and_refreshes_every_agent() {
+    assert_eq!(
+        ThreadPickerTab::All.agent_id(),
+        Some(zorai_protocol::AGENT_ID_SWAROG)
+    );
+    assert_eq!(ThreadPickerTab::All.agent_filter(), None);
 }

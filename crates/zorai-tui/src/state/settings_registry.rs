@@ -487,6 +487,7 @@ const COMPACTION_PAGE: SettingsPageSpec = SettingsPageSpec {
         section!("Strategy settings", note c => match c.compaction_strategy.as_str() {
             "weles" => Some("WELES compaction provider and model are set in the Weles tab.".to_string()),
             "custom_model" => None,
+            "thread_model" => Some("Each thread's own model compacts its session inside the same cached conversation.".to_string()),
             _ => Some("Heuristic compaction uses the built-in rule based summary path.".to_string()),
         }, [
             field!(Picker, "compaction_custom_provider", "Custom provider", c => c.compaction_custom_provider.as_str(), if c => c.compaction_strategy == "custom_model"),

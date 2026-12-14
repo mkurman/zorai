@@ -41,7 +41,7 @@ export function normalizeModelModalities(value: unknown): Record<string, Modalit
   return result;
 }
 
-export type CompactionStrategy = "heuristic" | "weles" | "custom_model";
+export type CompactionStrategy = "heuristic" | "weles" | "custom_model" | "thread_model";
 export type AutoThreadTitleMode = "off" | "rarog" | "weles";
 export const CLAUDE_PERMISSION_MODES = ["", "default", "acceptEdits", "plan", "bypassPermissions", "dontAsk"] as const;
 export type ClaudePermissionMode = (typeof CLAUDE_PERMISSION_MODES)[number];
@@ -288,7 +288,7 @@ export interface AgentSettings {
   next_reply_model: string;
   next_reply_reasoning_effort: string;
   next_reply_context_messages: number;
-  reasoning_effort: "none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
+  reasoning_effort: "none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max" | "persistent";
   auto_compact_context: boolean;
   max_context_messages: number;
   react_chat_history_page_size: number;

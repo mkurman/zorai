@@ -1,11 +1,12 @@
 import { isGatewayAgentThread, isInternalAgentThread } from "@/lib/agentStore/history";
 import type { AgentThread, SubAgentDefinition } from "@/lib/agentStore";
 
-export type ThreadFilterTab = "svarog" | "rarog" | "leszy" | "weles" | "goals" | "workspace" | "playgrounds" | "internal" | "gateway" | `agent:${string}`;
+export type ThreadFilterTab = "all" | "svarog" | "rarog" | "leszy" | "weles" | "goals" | "workspace" | "playgrounds" | "internal" | "gateway" | `agent:${string}`;
 export type DateFilterId = "all" | "today" | "7d" | "30d" | "custom";
 export const DEFAULT_THREAD_DATE_FILTER: DateFilterId = "7d";
 
 export const fixedThreadTabs: Array<{ id: ThreadFilterTab; label: string }> = [
+  { id: "all", label: "All" },
   { id: "svarog", label: "Svarog" },
   { id: "rarog", label: "Rarog" },
   { id: "leszy", label: "Leszy" },
@@ -208,7 +209,7 @@ export function resolveThreadCreationAgent(
   tab: ThreadFilterTab,
   subAgents: SubAgentDefinition[],
 ): { id: string; name: string } | null {
-  if (tab === "svarog") return { id: "swarog", name: "Svarog" };
+  if (tab === "all" || tab === "svarog") return { id: "swarog", name: "Svarog" };
   if (tab === "rarog") return { id: "rarog", name: "Rarog" };
   if (tab === "weles") return { id: "weles", name: "Weles" };
   if (tab === "leszy") return { id: "leszy", name: "Leszy" };
@@ -251,6 +252,7 @@ function matchesThreadTab(
   gatewayThreadIds?: Set<string>,
 ): boolean {
   const flags = threadTabFlags(thread, goalThreadIds);
+  if (tab === "all") return !flags.isInternal;
   if (tab === "goals") return flags.isGoal;
   if (tab === "workspace") return flags.isWorkspace;
   if (tab === "weles") return flags.isWeles;

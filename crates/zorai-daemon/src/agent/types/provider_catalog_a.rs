@@ -14,6 +14,12 @@ pub const OPENAI_MODELS: &[ModelDefinition] = &[
         modalities: TEXT_IMAGE,
     },
     ModelDefinition {
+        id: "gpt-6.3-astra",
+        name: "GPT-6.3 Astra",
+        context_window: 1_050_000,
+        modalities: TEXT_IMAGE,
+    },
+    ModelDefinition {
         id: "gpt-6.2-astra",
         name: "GPT-6.2 Astra",
         context_window: 1_050_000,

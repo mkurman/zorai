@@ -444,6 +444,11 @@ impl DaemonClient {
                     .send(ClientEvent::PromptQueue { thread_id, prompts })
                     .await;
             }
+            DaemonMessage::AgentUserPinnedThreads { thread_ids } => {
+                let _ = event_tx
+                    .send(ClientEvent::UserPinnedThreads(thread_ids))
+                    .await;
+            }
             _ => unreachable!("thread/workspace daemon message dispatch should be exhaustive"),
         }
     }

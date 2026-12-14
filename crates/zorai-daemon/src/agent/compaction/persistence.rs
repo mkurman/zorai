@@ -13,6 +13,26 @@ impl AgentEngine {
             task_id,
             config,
             provider_config,
+            None,
+            CompactionCandidateMode::Automatic,
+        )
+        .await
+    }
+
+    pub(crate) async fn maybe_persist_compaction_artifact_in_thread(
+        &self,
+        thread_id: &str,
+        task_id: Option<&str>,
+        config: &AgentConfig,
+        provider_config: &ProviderConfig,
+        self_compaction: &ThreadSelfCompactionRequest<'_>,
+    ) -> Result<bool> {
+        self.persist_compaction_artifact_with_mode(
+            thread_id,
+            task_id,
+            config,
+            provider_config,
+            Some(self_compaction),
             CompactionCandidateMode::Automatic,
         )
         .await
@@ -30,6 +50,7 @@ impl AgentEngine {
             task_id,
             config,
             provider_config,
+            None,
             CompactionCandidateMode::Forced,
         )
         .await
@@ -41,6 +62,7 @@ impl AgentEngine {
         task_id: Option<&str>,
         config: &AgentConfig,
         provider_config: &ProviderConfig,
+        self_compaction: Option<&ThreadSelfCompactionRequest<'_>>,
         mode: CompactionCandidateMode,
     ) -> Result<bool> {
         let (window_messages, window_start, message_count) = {
@@ -83,6 +105,9 @@ impl AgentEngine {
                 pre_compaction_total_tokens,
                 effective_context_window_tokens,
                 config,
+                provider_config,
+                self_compaction,
+                window_messages.len().saturating_sub(source_end),
                 structural_memory.as_ref(),
                 compaction_scope.as_ref(),
                 mode,

@@ -7,8 +7,8 @@ export function effortTickIndex(effort: string): number {
 }
 
 export function effortFillRatio(effort: string): number {
-  const last = threadReasoningEfforts().length - 1;
-  return last <= 0 ? 0 : effortTickIndex(effort) / last;
+  const last = threadReasoningEfforts().indexOf("max");
+  return last <= 0 ? 0 : Math.min(1, effortTickIndex(effort) / last);
 }
 
 export function effortNeedleAngle(effort: string): number {

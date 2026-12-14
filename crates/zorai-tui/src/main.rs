@@ -713,6 +713,13 @@ fn start_daemon_bridge(
                                     client.refresh_threads_for_agent(agent_filter),
                                 );
                             }
+                            DaemonCommand::SetThreadUserPinned { thread_id, pinned } => {
+                                forward_bridge_command_result(
+                                    &daemon_event_tx,
+                                    "set thread pin",
+                                    client.set_thread_user_pinned(thread_id, pinned),
+                                );
+                            }
                             DaemonCommand::SearchThreads { query } => {
                                 forward_bridge_command_result(
                                     &daemon_event_tx,

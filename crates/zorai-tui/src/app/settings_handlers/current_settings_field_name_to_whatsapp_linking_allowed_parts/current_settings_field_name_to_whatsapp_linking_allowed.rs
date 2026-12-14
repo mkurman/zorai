@@ -78,6 +78,7 @@ impl TuiModel {
         self.config.compaction_strategy = match self.config.compaction_strategy.as_str() {
             "heuristic" => "weles".to_string(),
             "weles" => "custom_model".to_string(),
+            "custom_model" => "thread_model".to_string(),
             _ => "heuristic".to_string(),
         };
         self.clamp_settings_cursor();

@@ -28,10 +28,20 @@ export function persistedThreadRailState(state: ThreadRailTabState) {
   };
 }
 
+export function migrateThreadRailState(persisted: Partial<ThreadRailTabState>, version: number): Partial<ThreadRailTabState> {
+  if (version >= 2) return persisted;
+  const favorites = persisted.favorites ?? fixedThreadTabs.map((item) => item.id);
+  return {
+    ...persisted,
+    tab: "all",
+    favorites: ["all", ...favorites.filter((id) => id !== "all")],
+  };
+}
+
 export const useThreadRailTabStore = create<ThreadRailTabState>()(
   persist(
     (set) => ({
-      tab: "svarog",
+      tab: "all",
       favorites: fixedThreadTabs.map((item) => item.id),
       filtersOpen: false,
       dateFilter: DEFAULT_THREAD_DATE_FILTER,
@@ -50,7 +60,8 @@ export const useThreadRailTabStore = create<ThreadRailTabState>()(
     }),
     {
       name: "zorai-thread-rail-tabs",
-      version: 1,
+      version: 2,
+      migrate: (persisted, version) => migrateThreadRailState(persisted as Partial<ThreadRailTabState>, version) as ThreadRailTabState,
       storage: createJSONStorage(() => localStorage),
       partialize: persistedThreadRailState,
     },

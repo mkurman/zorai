@@ -93,7 +93,7 @@ export type RemoteAgentMessageRecord = {
   thinking_ms?: number | null;
   timestamp?: number | null;
   message_kind?: "normal" | "compaction_artifact";
-  compaction_strategy?: "heuristic" | "weles" | "custom_model" | null;
+  compaction_strategy?: "heuristic" | "weles" | "custom_model" | "thread_model" | null;
   compaction_payload?: string | null;
   pinned_for_compaction?: boolean | null;
   feedback?: "up" | "down" | null;
@@ -813,6 +813,7 @@ export function deserializeMessage(message: AgentDbMessageRecord): AgentMessage 
       metadata.compactionStrategy === "heuristic"
         || metadata.compactionStrategy === "weles"
         || metadata.compactionStrategy === "custom_model"
+        || metadata.compactionStrategy === "thread_model"
         ? metadata.compactionStrategy
         : undefined,
     compactionPayload:

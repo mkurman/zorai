@@ -13,6 +13,7 @@ impl TuiModel {
         self.config.compaction_strategy = match compaction_strategy {
             "weles" => "weles".to_string(),
             "custom_model" => "custom_model".to_string(),
+            "thread_model" => "thread_model".to_string(),
             _ => "heuristic".to_string(),
         };
 

@@ -41,6 +41,9 @@ impl AgentEngine {
         pre_compaction_total_tokens: usize,
         effective_context_window_tokens: usize,
         config: &AgentConfig,
+        thread_provider_config: &ProviderConfig,
+        self_compaction: Option<&ThreadSelfCompactionRequest<'_>>,
+        kept_recent_messages: usize,
         structural_memory: Option<&ThreadStructuralMemory>,
         scope: Option<&CompactionScopeSnapshot>,
         mode: CompactionCandidateMode,
@@ -121,6 +124,66 @@ impl AgentEngine {
                     mode,
                 )
                 .await?
+            }
+            CompactionStrategy::ThreadModel => {
+                if let Some(request) = self_compaction {
+                    tracing::info!(
+                        thread_id,
+                        provider_id = request.provider_id,
+                        model = %request.provider_config.model,
+                        "compaction asking the thread's model to compact its own session"
+                    );
+                    let llm_result = self
+                        .run_thread_self_compaction(request, kept_recent_messages, target_tokens)
+                        .await;
+                    self.finish_llm_compaction_or_fallback(
+                        llm_result,
+                        CompactionStrategy::ThreadModel,
+                        "Thread-model",
+                        request.provider_id,
+                        request.provider_config,
+                        thread_id,
+                        messages,
+                        target_tokens,
+                        structural_memory,
+                        scope,
+                        &mut strategy_used,
+                        &mut fallback_notice,
+                        &mut structural_refs,
+                        mode,
+                    )
+                    .await?
+                } else {
+                    let (provider_id, provider_config) = match self
+                        .thread_profile_compaction_provider(thread_id, config)
+                        .await?
+                    {
+                        Some(resolved) => resolved,
+                        None => (config.provider.clone(), thread_provider_config.clone()),
+                    };
+                    tracing::info!(
+                        thread_id,
+                        provider_id,
+                        model = %provider_config.model,
+                        "compaction LLM request starting with the thread's model"
+                    );
+                    self.compact_with_llm_or_fallback(
+                        CompactionStrategy::ThreadModel,
+                        "Thread-model",
+                        &provider_id,
+                        &provider_config,
+                        thread_id,
+                        messages,
+                        target_tokens,
+                        structural_memory,
+                        scope,
+                        &mut strategy_used,
+                        &mut fallback_notice,
+                        &mut structural_refs,
+                        mode,
+                    )
+                    .await?
+                }
             }
         };
 
@@ -331,6 +394,43 @@ impl AgentEngine {
         let llm_result = self
             .run_llm_compaction(provider_id, provider_config, messages, target_tokens, scope)
             .await;
+        self.finish_llm_compaction_or_fallback(
+            llm_result,
+            strategy,
+            strategy_label,
+            provider_id,
+            provider_config,
+            thread_id,
+            messages,
+            target_tokens,
+            structural_memory,
+            scope,
+            strategy_used,
+            fallback_notice,
+            structural_refs,
+            mode,
+        )
+        .await
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    async fn finish_llm_compaction_or_fallback(
+        &self,
+        llm_result: Result<String>,
+        strategy: CompactionStrategy,
+        strategy_label: &'static str,
+        provider_id: &str,
+        provider_config: &ProviderConfig,
+        thread_id: &str,
+        messages: &[AgentMessage],
+        target_tokens: usize,
+        structural_memory: Option<&ThreadStructuralMemory>,
+        scope: Option<&CompactionScopeSnapshot>,
+        strategy_used: &mut CompactionStrategy,
+        fallback_notice: &mut Option<String>,
+        structural_refs: &mut Vec<String>,
+        mode: CompactionCandidateMode,
+    ) -> Result<String> {
         let failure_source: anyhow::Error = match llm_result {
             Ok(payload) if !payload.trim().is_empty() => {
                 return Ok(ensure_payload_scope_markers(payload, scope));
@@ -540,7 +640,7 @@ impl AgentEngine {
         );
         self.check_circuit_breaker(provider_id).await?;
 
-        let mut stream = send_completion_request(
+        let stream = send_completion_request(
             &self.http_client,
             provider_id,
             provider_config,
@@ -552,6 +652,14 @@ impl AgentEngine {
             None,
             RetryStrategy::DurableRateLimited,
         );
+        self.collect_compaction_stream(provider_id, stream).await
+    }
+
+    pub(crate) async fn collect_compaction_stream(
+        &self,
+        provider_id: &str,
+        mut stream: crate::agent::llm_client::CompletionStream,
+    ) -> Result<String> {
         let mut content = String::new();
         let mut reasoning = String::new();
         while let Some(chunk) = stream.next().await {

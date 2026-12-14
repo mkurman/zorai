@@ -362,6 +362,7 @@ pub enum CompactionStrategy {
     Heuristic,
     Weles,
     CustomModel,
+    ThreadModel,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]

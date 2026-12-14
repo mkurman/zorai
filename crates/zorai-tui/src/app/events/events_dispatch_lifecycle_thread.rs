@@ -55,6 +55,11 @@ impl TuiModel {
                 self.handle_thread_list_event(threads);
                 None
             }
+            ClientEvent::UserPinnedThreads(thread_ids) => {
+                self.chat.set_user_pinned_thread_ids(thread_ids);
+                self.sync_open_thread_picker();
+                None
+            }
             ClientEvent::ThreadDetail(Some(thread)) => {
                 if !self.deleted_thread_ids.contains(&thread.id) {
                     self.missing_runtime_thread_ids.remove(&thread.id);

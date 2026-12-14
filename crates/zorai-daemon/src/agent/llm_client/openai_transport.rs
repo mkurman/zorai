@@ -115,7 +115,35 @@ pub(crate) fn normalize_reasoning_effort(effort: &str) -> Option<String> {
         "medium" => Some("medium".to_string()),
         "high" => Some("high".to_string()),
         "xhigh" => Some("xhigh".to_string()),
+        "persistent" => Some("high".to_string()),
         other => Some(other.to_string()),
+    }
+}
+
+pub(crate) fn persistent_reasoning_requested(
+    provider: &str,
+    config: &ProviderConfig,
+    codex_auth: bool,
+) -> bool {
+    provider == PROVIDER_ID_OPENAI
+        && !codex_auth
+        && config
+            .reasoning_effort
+            .trim()
+            .eq_ignore_ascii_case("persistent")
+}
+
+pub(crate) fn apply_persistent_reasoning(body: &mut serde_json::Value) {
+    body["reasoning"] = serde_json::json!({
+        "experimental": { "persistent": { "deadline": "24h" } }
+    });
+    body["background"] = serde_json::json!(true);
+    body["store"] = serde_json::json!(true);
+    body["stream"] = serde_json::json!(false);
+    let clock = serde_json::json!({ "type": "clock" });
+    match body.get_mut("tools").and_then(|tools| tools.as_array_mut()) {
+        Some(tools) => tools.push(clock),
+        None => body["tools"] = serde_json::json!([clock]),
     }
 }
 
@@ -147,6 +175,9 @@ pub(crate) fn build_openai_responses_body(
     }
     if let Some(top_p) = config.top_p {
         body["top_p"] = serde_json::json!(top_p);
+    }
+    if persistent_reasoning_requested(provider, config, codex_auth) {
+        apply_persistent_reasoning(&mut body);
     }
     body
 }

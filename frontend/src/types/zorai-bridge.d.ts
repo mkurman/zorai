@@ -326,7 +326,7 @@ declare global {
     type ZoraiWritingAssistantRewrite = {
         provider: string;
         model: string;
-        effort: "" | "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
+        effort: "" | "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max" | "persistent";
     };
 
     type ZoraiWritingAssistantAppearance = {
@@ -1017,6 +1017,8 @@ declare global {
         agentListThreadOperations?: (threadId: string) => Promise<{ thread_id: string; operations: ZoraiThreadOperation[]; error?: string }>;
         agentListUiColors?: () => Promise<ZoraiUiColors>;
         agentSetUiColor?: (kind: "thread" | "root", key: string, color: string | null) => Promise<ZoraiUiColors>;
+        agentListUserPinnedThreads?: () => Promise<string[] | { error: string }>;
+        agentSetThreadUserPinned?: (threadId: string, pinned: boolean) => Promise<string[] | { error: string }>;
         agentGetMemoryFiles?: (agentId: string) => Promise<unknown>;
         agentSaveMemoryFile?: (agentId: string, target: "soul" | "memory" | "user", content: string) => Promise<unknown>;
         agentGenerateCommitMessage?: (diff: string, recentSubjects: string[]) => Promise<{ message: string; error?: string | null }>;

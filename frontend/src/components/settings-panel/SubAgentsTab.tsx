@@ -403,6 +403,7 @@ export function SubAgentsTab({ fixedAgentId }: { fixedAgentId?: string } = {}) {
                             <option value="high">High</option>
                             <option value="xhigh">Extra High</option>
                             <option value="max">Max</option>
+                            <option value="persistent">Persistent</option>
                         </select>
                     </Field>
                     <Field label="Prompt Size">

@@ -272,6 +272,7 @@ export function ChatComposer({
               <option value="high">high</option>
               <option value="xhigh">xhigh</option>
               <option value="max">max</option>
+              <option value="persistent">persistent</option>
             </select>
           </div>
           <div className="acp-composer__effort">

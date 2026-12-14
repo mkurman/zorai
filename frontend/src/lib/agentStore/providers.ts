@@ -26,6 +26,7 @@ const M_TA: Modality[] = ["text", "audio"];
 const OPENAI_API_MODELS: ModelDefinition[] = [
   { id: "gpt-5.5", name: "GPT-5.5", contextWindow: 1_000_000, modalities: M_MULTI },
   { id: "gpt-6-astra", name: "GPT-6 Astra", contextWindow: 1_050_000, modalities: M_TI },
+  { id: "gpt-6.3-astra", name: "GPT-6.3 Astra", contextWindow: 1_050_000, modalities: M_TI },
   { id: "gpt-6.2-astra", name: "GPT-6.2 Astra", contextWindow: 1_050_000, modalities: M_TI },
   { id: "gpt-6.2-sol", name: "GPT-6.2 Sol", contextWindow: 1_050_000, modalities: M_TI },
   { id: "gpt-5.6-sol", name: "GPT-5.6 Sol", contextWindow: 1_000_000, modalities: M_TI },
@@ -115,6 +116,7 @@ const GEMINI_MODELS: ModelDefinition[] = [
   { id: "gemini-3.1-flash-lite", name: "Gemini 3.1 Flash-Lite", contextWindow: 1_048_576, modalities: M_MULTI },
   { id: "gemini-3.1-pro-preview", name: "Gemini 3.1 Pro", contextWindow: 1_048_576, modalities: M_MULTI },
   { id: "gemini-3-flash-preview", name: "Gemini 3 Flash", contextWindow: 1_048_576, modalities: M_MULTI },
+  { id: "gemini-nano-banana-3", name: "Nano Banana 3", contextWindow: 1_048_576, modalities: M_TI },
   { id: "gemini-nano-banana-2.1", name: "Nano Banana 2.1", contextWindow: 1_048_576, modalities: M_TI },
   { id: "gemini-3.1-flash-image", name: "Nano Banana 2", contextWindow: 1_048_576, modalities: M_TI },
   { id: "gemini-3.1-flash-lite-image", name: "Nano Banana 2 Lite", contextWindow: 1_048_576, modalities: M_TI },

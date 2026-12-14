@@ -232,6 +232,7 @@ impl TuiModel {
             "high" => 4,
             "xhigh" => 5,
             "max" => 6,
+            "persistent" => 7,
             _ => 0,
         }
     }
@@ -282,7 +283,7 @@ impl TuiModel {
     }
 
     pub(crate) fn sync_effort_picker_cursor_to_current(&mut self) {
-        self.modal.set_picker_item_count(7);
+        self.modal.set_picker_item_count(8);
         let current = self.effort_picker_current_value();
         let cursor = Self::effort_picker_index(current.as_deref());
         self.modal

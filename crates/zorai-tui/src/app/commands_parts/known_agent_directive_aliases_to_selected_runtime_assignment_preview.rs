@@ -423,6 +423,47 @@ impl TuiModel {
         })
     }
 
+    pub(crate) fn toggle_selected_thread_picker_pin(&mut self) {
+        let Some(thread_id) = self
+            .selected_thread_picker_thread()
+            .map(|thread| thread.id.clone())
+        else {
+            return;
+        };
+        let pinned = self.chat.user_pinned_rank(&thread_id).is_none();
+        let mut thread_ids = self
+            .chat
+            .user_pinned_thread_ids()
+            .iter()
+            .filter(|id| **id != thread_id)
+            .cloned()
+            .collect::<Vec<_>>();
+        if pinned {
+            thread_ids.insert(0, thread_id.clone());
+        }
+        self.chat.set_user_pinned_thread_ids(thread_ids);
+        self.sync_thread_picker_item_count();
+        if let Some(position) = widgets::thread_picker::filtered_threads_for_workspace(
+            &self.chat,
+            &self.modal,
+            &self.subagents,
+            &self.tasks,
+            &self.workspace,
+        )
+        .iter()
+        .position(|thread| thread.id == thread_id)
+        {
+            self.modal.set_picker_cursor(position + 1);
+        }
+        self.status_line = if pinned {
+            "Thread pinned"
+        } else {
+            "Thread unpinned"
+        }
+        .to_string();
+        self.send_daemon_command(DaemonCommand::SetThreadUserPinned { thread_id, pinned });
+    }
+
     pub(crate) fn selected_thread_picker_confirm_action(&self) -> Option<PendingConfirmAction> {
         let thread = self.selected_thread_picker_thread()?;
         let title = widgets::thread_picker::thread_display_title_for_workspace(

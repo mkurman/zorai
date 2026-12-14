@@ -15,6 +15,12 @@ describe("thread effort gauge", () => {
     expect(effortNeedleAngle("max")).toBe(90);
   });
 
+  it("pins persistent reasoning at the far tick because it runs past any fixed budget", () => {
+    expect(effortFillRatio("persistent")).toBe(1);
+    expect(effortNeedleAngle("persistent")).toBe(90);
+    expect(effortTickIndex("persistent")).toBeGreaterThan(effortTickIndex("max"));
+  });
+
   it("falls back to medium when a thread has no explicit effort yet", () => {
     expect(effortTickIndex("medium")).toBeGreaterThan(0);
     expect(effortTickIndex("not-a-level")).toBe(effortTickIndex("medium"));

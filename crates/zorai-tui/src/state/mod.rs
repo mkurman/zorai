@@ -40,6 +40,10 @@ pub enum DaemonCommand {
     RefreshThreadsForAgent {
         agent_filter: Option<String>,
     },
+    SetThreadUserPinned {
+        thread_id: String,
+        pinned: bool,
+    },
     SearchThreads {
         query: String,
     },

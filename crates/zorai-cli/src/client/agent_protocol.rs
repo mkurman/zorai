@@ -109,6 +109,11 @@ pub(super) enum AgentBridgeCommand {
         thread_id: String,
     },
     ListUiColors,
+    ListUserPinnedThreads,
+    SetThreadUserPinned {
+        thread_id: String,
+        pinned: bool,
+    },
     GetMemoryFiles {
         agent_id: String,
     },

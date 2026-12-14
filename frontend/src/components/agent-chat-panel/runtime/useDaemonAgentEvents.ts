@@ -34,7 +34,8 @@ import {
   handleTodoUpdateEvent,
   handleWorkspaceCommand,
 } from "./daemonEventHandlers";
-import { finalizeStreamingAssistantMessages, settleSeparatedToolCall } from "./threadTurnState";
+import { finalizeStreamingAssistantMessages, finalizeThreadTurnMessages, settleSeparatedToolCall } from "./threadTurnState";
+import { ZORAI_THREAD_FORCE_RELOAD_EVENT } from "@/zorai/shell/zoraiNavigationEvents";
 import { useNextReplyStore } from "@/lib/nextReplyStore";
 import { completeThreadStopBarrier, hasThreadStopBarrier } from "./threadStopBarrier";
 import {
@@ -320,6 +321,28 @@ export function useDaemonAgentEvents({
         setDaemonTodosByThread,
       });
     };
+
+    const forceThreadReload = (event: Event) => {
+      const daemonThreadId = (event as CustomEvent<{ daemonThreadId?: string }>).detail?.daemonThreadId;
+      if (!daemonThreadId) return;
+      const store = useAgentStore.getState();
+      const localThreadId = store.threads.find((thread) => thread.daemonThreadId === daemonThreadId)?.id;
+      if (localThreadId) {
+        consumeDeferredThreadReload(localThreadId);
+        useAgentStore.setState((state) => ({
+          messages: {
+            ...state.messages,
+            [localThreadId]: finalizeThreadTurnMessages(state.messages[localThreadId] ?? []),
+          },
+        }));
+      }
+      void refreshDaemonThreadMessagesIntoLocalState({
+        daemonThreadId,
+        setThreadTodos,
+        setDaemonTodosByThread,
+      });
+    };
+    window.addEventListener(ZORAI_THREAD_FORCE_RELOAD_EVENT, forceThreadReload);
 
     const unsubscribe = zorai.onAgentEvent((event: any) => {
       if (!event?.type) return;
@@ -722,6 +745,7 @@ export function useDaemonAgentEvents({
         window.clearTimeout(streamFlushTimer);
       }
       pendingStreamDeltas.clear();
+      window.removeEventListener(ZORAI_THREAD_FORCE_RELOAD_EVENT, forceThreadReload);
       if (typeof unsubscribe === "function") {
         unsubscribe();
       }

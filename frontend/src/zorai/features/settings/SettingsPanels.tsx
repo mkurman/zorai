@@ -99,7 +99,7 @@ type ToggleSetting = {
 };
 
 const authSources: AuthSource[] = ["api_key", "chatgpt_subscription", "github_copilot"];
-const reasoningEfforts: AgentSettings["reasoning_effort"][] = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
+const reasoningEfforts: AgentSettings["reasoning_effort"][] = ["none", "minimal", "low", "medium", "high", "xhigh", "max", "persistent"];
 export const conciergeReasoningEffortOptions: Array<{ value: AgentSettings["reasoning_effort"]; label: string }> = [
   { value: "none", label: "No" },
   { value: "minimal", label: "minimal" },
@@ -108,8 +108,9 @@ export const conciergeReasoningEffortOptions: Array<{ value: AgentSettings["reas
   { value: "high", label: "high" },
   { value: "xhigh", label: "xhigh" },
   { value: "max", label: "max" },
+  { value: "persistent", label: "persistent" },
 ];
-const APP_VERSION = "1.1.34";
+const APP_VERSION = "1.1.35";
 const APP_AUTHOR = "Mariusz Kurman";
 const APP_GITHUB = "mkurman/zorai";
 const APP_HOMEPAGE = "zorai.app";
@@ -1452,6 +1453,7 @@ function CompactionPanel() {
             <option value="heuristic">Heuristic</option>
             <option value="weles">WELES</option>
             <option value="custom_model">LLM provider</option>
+            <option value="thread_model">Thread's own model</option>
           </select>
         </SettingRow>
         <NumberRow label="Compact Thres %" description="Token-budget threshold that triggers compaction." value={agentSettings.compact_threshold_pct} onChange={(value) => updateAgentSetting("compact_threshold_pct", value)} min={1} max={100} />
@@ -1509,6 +1511,7 @@ function CompactionPanel() {
             <NumberRow label="Custom Ctx Tok" description="Context window for custom-model compaction." value={compaction.custom_model.context_window_tokens} onChange={(value) => updateCompactionCustom({ context_window_tokens: value })} min={1000} max={2000000} />
           </>
         ) : null}
+        {compaction.strategy === "thread_model" ? <p className="zorai-empty-state">Each thread's own model compacts its session inside the same cached conversation, so the history is not sent again to a separate model.</p> : null}
         {compaction.strategy === "heuristic" ? <p className="zorai-empty-state">Heuristic compaction uses the message limit and token threshold above.</p> : null}
       </Panel>
     </SettingsGrid>

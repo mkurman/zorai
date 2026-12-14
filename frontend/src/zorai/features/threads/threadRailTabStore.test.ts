@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { fixedThreadTabs } from "./threadFilterModel";
-import { persistedThreadRailState, useThreadRailTabStore } from "./threadRailTabStore";
+import { migrateThreadRailState, persistedThreadRailState, useThreadRailTabStore } from "./threadRailTabStore";
 
 beforeEach(() => {
   useThreadRailTabStore.setState({ tab: "svarog", favorites: fixedThreadTabs.map((item) => item.id) });
@@ -31,5 +31,16 @@ describe("thread list filters remembered across restarts", () => {
     store.setToDate("2026-11-18");
     const saved = persistedThreadRailState(useThreadRailTabStore.getState());
     expect(saved).toMatchObject({ tab: "rarog", filtersOpen: true, dateFilter: "custom", fromDate: "2026-11-01", toDate: "2026-11-18" });
+  });
+});
+
+describe("All tab rollout", () => {
+  it("moves saved rails onto All and pins it leftmost without dropping the user's favorites", () => {
+    const migrated = migrateThreadRailState({ tab: "agent:neon4", favorites: ["svarog", "agent:neon4"], dateFilter: "30d" }, 1);
+    expect(migrated).toMatchObject({ tab: "all", favorites: ["all", "svarog", "agent:neon4"], dateFilter: "30d" });
+  });
+
+  it("leaves rails saved after the rollout alone so a later pick of another tab sticks", () => {
+    expect(migrateThreadRailState({ tab: "rarog", favorites: ["rarog"] }, 2)).toEqual({ tab: "rarog", favorites: ["rarog"] });
   });
 });

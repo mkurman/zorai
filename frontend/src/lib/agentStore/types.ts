@@ -308,7 +308,7 @@ export interface AgentMessage {
   tps?: number;
   isCompactionSummary: boolean;
   messageKind?: "normal" | "compaction_artifact";
-  compactionStrategy?: "heuristic" | "weles" | "custom_model";
+  compactionStrategy?: "heuristic" | "weles" | "custom_model" | "thread_model";
   compactionPayload?: string;
   pinnedForCompaction?: boolean;
   isStreaming?: boolean;

@@ -18,6 +18,7 @@ mod local_cli_recap;
 mod persistence;
 mod request;
 mod rule_based;
+mod self_compaction;
 
 #[cfg(test)]
 pub(crate) use artifact::CompactionLlmFailureWithCapacity;
@@ -28,7 +29,10 @@ pub(crate) use core::*;
 pub(crate) use llm_compaction::*;
 pub(crate) use request::*;
 pub(crate) use rule_based::*;
+pub(crate) use self_compaction::*;
 
 #[cfg(test)]
 #[path = "compaction/tests.rs"]
 mod tests;
+#[cfg(test)]
+mod self_compaction_tests;

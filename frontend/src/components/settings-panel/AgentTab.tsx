@@ -940,6 +940,7 @@ export function AgentTab({
                             <option value="high">High</option>
                             <option value="xhigh">Extra High</option>
                             <option value="max">Max</option>
+                            <option value="persistent">Persistent</option>
                         </select>
                     </SettingRow>
             </Section>
@@ -1173,6 +1174,7 @@ export function AgentTab({
                         <option value="heuristic">Heuristic</option>
                         <option value="weles">WELES</option>
                         <option value="custom_model">Custom model</option>
+                        <option value="thread_model">Thread's own model</option>
                     </select>
                 </SettingRow>
                 <SettingRow label="Heuristic Max Context Messages">
@@ -1361,6 +1363,7 @@ export function AgentTab({
                                 <option value="high">high</option>
                                 <option value="xhigh">xhigh</option>
                                 <option value="max">max</option>
+                                <option value="persistent">persistent</option>
                             </select>
                         </SettingRow>
                         <SettingRow label="WELES Transport">
@@ -1486,6 +1489,7 @@ export function AgentTab({
                                 <option value="high">high</option>
                                 <option value="xhigh">xhigh</option>
                                 <option value="max">max</option>
+                                <option value="persistent">persistent</option>
                             </select>
                         </SettingRow>
                         <SettingRow label="Custom Context Window">

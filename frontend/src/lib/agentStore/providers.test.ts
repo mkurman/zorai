@@ -470,6 +470,7 @@ describe("frontend curated media provider catalog", () => {
     ]);
     expect(getProviderModels("openai").map((model) => model.id)).toEqual(expect.arrayContaining([
       "gpt-6-astra",
+      "gpt-6.3-astra",
       "gpt-6.2-astra",
       "gpt-6.2-sol",
       "gpt-5.6-sol",
@@ -725,6 +726,7 @@ describe("frontend GitHub Copilot provider routing", () => {
       "gemini-3.1-flash-lite",
       "gemini-3.1-pro-preview",
       "gemini-3-flash-preview",
+      "gemini-nano-banana-3",
       "gemini-nano-banana-2.1",
       "gemini-3.1-flash-image",
       "gemini-3.1-flash-lite-image",

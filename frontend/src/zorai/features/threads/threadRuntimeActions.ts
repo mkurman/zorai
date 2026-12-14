@@ -20,7 +20,7 @@ import { RAROG_AGENT_ID } from "./threadOwner";
 
 export const MIN_CONTEXT_WINDOW_TOKENS = 1_000;
 export const MAX_CONTEXT_WINDOW_TOKENS = 2_000_000;
-const REASONING_EFFORTS = ["none", "minimal", "low", "medium", "high", "xhigh", "max"] as const;
+const REASONING_EFFORTS = ["none", "minimal", "low", "medium", "high", "xhigh", "max", "persistent"] as const;
 
 export type ThreadReasoningEffort = (typeof REASONING_EFFORTS)[number];
 export type ThreadManagedSecurityLevel = (typeof MANAGED_SECURITY_LEVELS)[number];

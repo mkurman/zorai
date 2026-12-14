@@ -321,7 +321,7 @@ fn canonical_openai_responses_terminal_response(
     })
 }
 
-fn responses_stream_failure_message(err: &anyhow::Error) -> String {
+pub(crate) fn responses_stream_failure_message(err: &anyhow::Error) -> String {
     upstream_failure_error(err)
         .map(|failure| failure.operator_message())
         .unwrap_or_else(|| err.to_string())
@@ -384,7 +384,7 @@ fn pending_tool_call_entry(
         })
 }
 
-fn apply_openai_responses_function_call_item(
+pub(crate) fn apply_openai_responses_function_call_item(
     pending_tool_calls: &mut HashMap<u32, PendingToolCall>,
     output_index: u32,
     item: &serde_json::Value,
@@ -416,7 +416,7 @@ fn openai_responses_sse_data_line<'a>(line: &'a str, remaining: &mut String) -> 
     }
 }
 
-async fn emit_openai_responses_terminal_chunk(
+pub(crate) async fn emit_openai_responses_terminal_chunk(
     tx: &mpsc::Sender<Result<CompletionChunk>>,
     response_id: Option<String>,
     total_content: &str,
