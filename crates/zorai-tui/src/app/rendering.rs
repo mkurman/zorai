@@ -156,6 +156,7 @@ fn render_runtime_effort_picker(
         ("high", "High"),
         ("xhigh", "Extra High"),
         ("max", "Max"),
+        ("persistent", "Persistent"),
     ];
     let cursor = modal.picker_cursor();
     let current = current_effort.unwrap_or("");

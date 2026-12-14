@@ -294,9 +294,11 @@ function ThreadSplitPane({ thread, focused, grow, onClose }: { thread: AgentThre
       ref={paneRef}
       data-split-pane={thread.id}
       onPointerDownCapture={(event) => {
+        if (!event.currentTarget.contains(event.target as Node)) return;
         if (!focused && !(event.target as Element).closest(".zorai-thread-split__close")) runtime.openThread(thread.id, { reuseLoaded: true });
       }}
-      onFocusCapture={() => {
+      onFocusCapture={(event) => {
+        if (!event.currentTarget.contains(event.target as Node)) return;
         if (!focused) runtime.openThread(thread.id, { reuseLoaded: true });
       }}
     >

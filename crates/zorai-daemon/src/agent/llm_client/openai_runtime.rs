@@ -838,6 +838,10 @@ pub(crate) async fn run_openai_responses(
     apply_openrouter_session_id(provider, opencode_session_id, &mut body);
     apply_xai_prompt_cache_key(provider, opencode_session_id, &mut body);
 
+    let background = body
+        .get("background")
+        .and_then(|value| value.as_bool())
+        .unwrap_or(false);
     let uses_chatgpt_subscription = codex_auth.is_some();
     let req = if let Some(codex_auth) = codex_auth {
         let req = maybe_force_connection_close(
@@ -922,6 +926,19 @@ pub(crate) async fn run_openai_responses(
                 }))
                 .await;
         }
+    }
+
+    if background {
+        return poll_openai_background_response(
+            client,
+            provider,
+            config,
+            copilot_initiator,
+            &url,
+            response,
+            tx,
+        )
+        .await;
     }
 
     parse_openai_responses_sse(response, provider, tx).await

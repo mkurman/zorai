@@ -99,7 +99,7 @@ type ToggleSetting = {
 };
 
 const authSources: AuthSource[] = ["api_key", "chatgpt_subscription", "github_copilot"];
-const reasoningEfforts: AgentSettings["reasoning_effort"][] = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
+const reasoningEfforts: AgentSettings["reasoning_effort"][] = ["none", "minimal", "low", "medium", "high", "xhigh", "max", "persistent"];
 export const conciergeReasoningEffortOptions: Array<{ value: AgentSettings["reasoning_effort"]; label: string }> = [
   { value: "none", label: "No" },
   { value: "minimal", label: "minimal" },
@@ -108,6 +108,7 @@ export const conciergeReasoningEffortOptions: Array<{ value: AgentSettings["reas
   { value: "high", label: "high" },
   { value: "xhigh", label: "xhigh" },
   { value: "max", label: "max" },
+  { value: "persistent", label: "persistent" },
 ];
 const APP_VERSION = "1.1.34";
 const APP_AUTHOR = "Mariusz Kurman";

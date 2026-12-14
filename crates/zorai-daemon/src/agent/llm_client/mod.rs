@@ -24,6 +24,7 @@ mod gemini_interactions;
 mod gemini_stream;
 mod helpers;
 mod native_assistant;
+mod openai_background;
 mod openai_responses_protocol;
 mod openai_runtime;
 mod openai_sse;
@@ -52,6 +53,7 @@ pub(crate) use antigravity_acp_sessions::{antigravity_sessions, compact_antigrav
 pub(crate) use gemini_interactions::*;
 pub(crate) use helpers::*;
 pub(crate) use native_assistant::*;
+pub(crate) use openai_background::*;
 pub(crate) use openai_responses_protocol::*;
 pub(crate) use openai_runtime::*;
 pub(crate) use openai_sse::*;

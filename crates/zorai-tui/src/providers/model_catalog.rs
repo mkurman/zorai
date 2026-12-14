@@ -31,6 +31,7 @@ pub(super) fn known_models_for_provider_auth(
         PROVIDER_ID_OPENAI => &[
             ("gpt-5.5", "GPT-5.5", 1_000_000),
             ("gpt-6-astra", "GPT-6 Astra", 1_050_000),
+            ("gpt-6.3-astra", "GPT-6.3 Astra", 1_050_000),
             ("gpt-6.2-astra", "GPT-6.2 Astra", 1_050_000),
             ("gpt-6.2-sol", "GPT-6.2 Sol", 1_050_000),
             ("gpt-6.1-sol", "GPT-6.1 Sol", 1_000_000),

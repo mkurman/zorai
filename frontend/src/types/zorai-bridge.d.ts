@@ -326,7 +326,7 @@ declare global {
     type ZoraiWritingAssistantRewrite = {
         provider: string;
         model: string;
-        effort: "" | "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
+        effort: "" | "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max" | "persistent";
     };
 
     type ZoraiWritingAssistantAppearance = {

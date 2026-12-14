@@ -470,6 +470,7 @@ describe("frontend curated media provider catalog", () => {
     ]);
     expect(getProviderModels("openai").map((model) => model.id)).toEqual(expect.arrayContaining([
       "gpt-6-astra",
+      "gpt-6.3-astra",
       "gpt-6.2-astra",
       "gpt-6.2-sol",
       "gpt-5.6-sol",
