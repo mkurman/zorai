@@ -58,7 +58,7 @@ export type AgentChatPanelRuntimeValue = {
   setSearchQuery: (query: string) => void;
   refreshThreadList: () => Promise<void>;
   fetchThreadList: (options?: { agentFilter?: string | null; includeInternal?: boolean }) => Promise<AgentThread[]>;
-  loadOlderThreadMessages: () => Promise<boolean>;
+  loadOlderThreadMessages: (threadId?: string) => Promise<boolean>;
   trimThreadMessagesToLatestWindow: (threadId?: string | null) => boolean;
   messages: AgentMessage[];
   todos: AgentTodoItem[];

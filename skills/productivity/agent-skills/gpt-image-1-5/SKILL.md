@@ -18,17 +18,17 @@ Run the script using absolute path (do NOT cd to skill directory first):
 
 **Generate new image:**
 ```bash
-uv run ~/.claude/skills/gpt-image-1-5/scripts/generate_image.py --prompt "your image description" --filename "output-name.png" [--quality low|medium|high] [--size 1024x1024|1024x1536|1536x1024|auto] [--background transparent|opaque|auto] [--api-key KEY]
+uv run ~/.claude/skills/gpt-image-1-5/scripts/generate_image.py --prompt "your image description" --filename "output-name.png" [--quality low|medium|high] [--size 1024x1024|1024x1536|1536x1024|auto] [--background transparent|opaque|auto]
 ```
 
 **Edit existing image (without mask - full image edit):**
 ```bash
-uv run ~/.claude/skills/gpt-image-1-5/scripts/generate_image.py --prompt "editing instructions" --filename "output-name.png" --input-image "path/to/input.png" [--size 1024x1024|1024x1536|1536x1024|auto] [--api-key KEY]
+uv run ~/.claude/skills/gpt-image-1-5/scripts/generate_image.py --prompt "editing instructions" --filename "output-name.png" --input-image "path/to/input.png" [--size 1024x1024|1024x1536|1536x1024|auto]
 ```
 
 **Edit existing image (with mask - precise inpainting):**
 ```bash
-uv run ~/.claude/skills/gpt-image-1-5/scripts/generate_image.py --prompt "what to put in masked area" --filename "output-name.png" --input-image "path/to/input.png" --mask "path/to/mask.png" [--size 1024x1024|1024x1536|1536x1024|auto] [--api-key KEY]
+uv run ~/.claude/skills/gpt-image-1-5/scripts/generate_image.py --prompt "what to put in masked area" --filename "output-name.png" --input-image "path/to/input.png" --mask "path/to/mask.png" [--size 1024x1024|1024x1536|1536x1024|auto]
 ```
 
 **Important:** Always run from the user's current working directory so images are saved where the user is working, not in the skill directory.
@@ -64,11 +64,12 @@ Map user requests:
 
 ## API Key
 
-The script checks for API key in this order:
-1. `--api-key` argument (use if user provided key in chat)
-2. `OPENAI_API_KEY` environment variable
+The script reads the key from the `OPENAI_API_KEY` environment variable.
 
-If neither is available, the script exits with an error message.
+- Never ask the user to paste an API key into chat, and never pass a key on the command line.
+- If `OPENAI_API_KEY` is missing, ask the user to set it in their local environment or secret store, then retry.
+- Check whether the variable is set without printing its value, e.g. `[ -n "$OPENAI_API_KEY" ] && echo set || echo missing`.
+- If the user pastes a key into chat anyway, do not use or repeat it; tell them to revoke it and set a new one locally.
 
 ## Filename Generation
 

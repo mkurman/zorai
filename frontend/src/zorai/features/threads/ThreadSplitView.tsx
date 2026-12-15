@@ -277,7 +277,7 @@ function ThreadSplitPane({ thread, focused, grow, onClose }: { thread: AgentThre
     messages,
     todos,
     isStreamingResponse: threadTurnIsActive(messages),
-    loadOlderThreadMessages: async () => false,
+    loadOlderThreadMessages: () => runtime.loadOlderThreadMessages(thread.id),
     inputRef,
     messagesEndRef,
     spawnedAgentTree: paneSpawnedTree,
