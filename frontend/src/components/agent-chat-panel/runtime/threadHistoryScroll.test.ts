@@ -131,12 +131,44 @@ describe("consumeThreadHistoryScroll", () => {
   it("loads one older page per scroll instead of walking the whole thread", async () => {
     vi.useFakeTimers();
     const scroller = makeScroller(0);
-    const loadOlder = vi.fn()
-      .mockResolvedValueOnce(true)
-      .mockResolvedValueOnce(false);
+    const loadOlder = vi.fn(async () => {
+      scroller.scrollHeight += 1_000;
+      return true;
+    });
 
     consumeThreadHistoryScroll({ scroller, loadOlder });
     await vi.advanceTimersByTimeAsync(THREAD_HISTORY_OLDER_LOAD_DEBOUNCE_MS);
+    await vi.runAllTimersAsync();
+
+    expect(loadOlder).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps paging past older pages that collapse into tool groups until a screen of history sits above", async () => {
+    vi.useFakeTimers();
+    const scroller = makeScroller(0);
+    const pageHeights = [0, 30, 500];
+    const loadOlder = vi.fn(async () => {
+      scroller.scrollHeight += pageHeights[loadOlder.mock.calls.length - 1] ?? 0;
+      return true;
+    });
+
+    consumeThreadHistoryScroll({ scroller, loadOlder });
+    await vi.runAllTimersAsync();
+
+    expect(loadOlder).toHaveBeenCalledTimes(3);
+    expect(scroller.scrollTop).toBe(530);
+  });
+
+  it("stops the automatic paging once the operator scrolls away from the top", async () => {
+    vi.useFakeTimers();
+    const scroller = makeScroller(0);
+    const loadOlder = vi.fn(async () => true);
+
+    consumeThreadHistoryScroll({ scroller, loadOlder });
+    await vi.advanceTimersByTimeAsync(THREAD_HISTORY_OLDER_LOAD_DEBOUNCE_MS);
+    await vi.advanceTimersByTimeAsync(50);
+    scroller.scrollTop = 600;
+    consumeThreadHistoryScroll({ scroller, loadOlder });
     await vi.runAllTimersAsync();
 
     expect(loadOlder).toHaveBeenCalledTimes(1);

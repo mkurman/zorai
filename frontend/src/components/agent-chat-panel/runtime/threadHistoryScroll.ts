@@ -196,6 +196,9 @@ async function runOlderThreadHistoryLoad(
       scroller.scrollTop = scroller.scrollHeight - previousHeight + previousTop;
     }
     endProgrammaticThreadHistoryScroll();
+    if (!shouldFollowThreadHistoryBottom() && scroller.scrollTop < scroller.clientHeight) {
+      scheduleOlderThreadHistoryLoad(scroller, loadOlder, olderLoadCooldownUntil, true);
+    }
   });
 }
 

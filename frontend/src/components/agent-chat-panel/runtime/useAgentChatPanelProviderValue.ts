@@ -1132,9 +1132,10 @@ export function useAgentChatPanelProviderValue(): {
     void loadThreadPage(activeThreadId, "latest");
   }, [activeThread?.daemonThreadId, activeThreadId, loadThreadPage]);
 
-  const loadOlderThreadMessages = useCallback(async () => {
-    if (!activeThreadId) return false;
-    return loadThreadPage(activeThreadId, "older");
+  const loadOlderThreadMessages = useCallback(async (threadId?: string) => {
+    const targetThreadId = threadId ?? activeThreadId;
+    if (!targetThreadId) return false;
+    return loadThreadPage(targetThreadId, "older");
   }, [activeThreadId, loadThreadPage]);
 
   const trimThreadMessagesToLatestWindow = useCallback((threadId?: string | null) => {
