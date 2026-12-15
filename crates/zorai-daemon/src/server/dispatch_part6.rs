@@ -1116,6 +1116,16 @@ pub(crate) async fn dispatch_part6(
                 let _ = crate::agent::cursor_auth::logout_cursor_subscription();
             }
             let mut config = agent.get_config().await;
+            if provider_id == zorai_shared::providers::PROVIDER_ID_OPENAI {
+                let auth_source = config
+                    .providers
+                    .get(&provider_id)
+                    .map(|entry| entry.auth_source)
+                    .or_else(|| (config.provider == provider_id).then_some(config.auth_source));
+                if auth_source == Some(crate::agent::types::AuthSource::ChatgptSubscription) {
+                    let _ = crate::agent::openai_codex_auth::logout_openai_codex_auth();
+                }
+            }
             if let Some(entry) = config.providers.get_mut(&provider_id) {
                 entry.api_key.clear();
             }

@@ -125,6 +125,7 @@ impl TuiModel {
             thread_picker_loading_tab: None,
             pending_thread_search: None,
             pending_builtin_persona_setup: None,
+            compaction_agent_picker_agent: None,
             pending_target_agent_config: None,
             pending_svarog_reasoning_effort: None,
             pending_participant_instruction_edit: None,

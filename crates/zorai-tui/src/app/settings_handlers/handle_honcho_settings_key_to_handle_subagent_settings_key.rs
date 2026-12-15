@@ -219,6 +219,25 @@ impl TuiModel {
                 }
                 KeyCode::Left => false,
                 KeyCode::Right => false,
+                KeyCode::Delete | KeyCode::Backspace
+                    if self.subagents.editor.as_ref().is_some_and(|editor| {
+                        matches!(
+                            editor.field,
+                            crate::state::subagents::SubAgentEditorField::CompactionProvider
+                                | crate::state::subagents::SubAgentEditorField::CompactionModel
+                        )
+                    }) =>
+                {
+                    if let Some(editor) = self.subagents.editor.as_mut() {
+                        if editor.field
+                            == crate::state::subagents::SubAgentEditorField::CompactionProvider
+                        {
+                            editor.compaction.provider.clear();
+                        }
+                        editor.compaction.model.clear();
+                    }
+                    true
+                }
                 KeyCode::Enter => {
                     let Some(field) = self.subagents.editor.as_ref().map(|editor| editor.field)
                     else {
@@ -379,6 +398,31 @@ impl TuiModel {
                                 } else {
                                     Some(next.to_string())
                                 };
+                            }
+                        }
+                        crate::state::subagents::SubAgentEditorField::CompactionStrategy => {
+                            if let Some(editor) = self.subagents.editor.as_mut() {
+                                editor.compaction.strategy = crate::state::config::next_option(
+                                    crate::state::config::COMPACTION_AGENT_STRATEGY_OPTIONS,
+                                    &editor.compaction.strategy,
+                                );
+                            }
+                        }
+                        crate::state::subagents::SubAgentEditorField::CompactionProvider => {
+                            self.open_provider_picker(
+                                SettingsPickerTarget::SubAgentCompactionProvider,
+                            );
+                        }
+                        crate::state::subagents::SubAgentEditorField::CompactionModel => {
+                            self.open_subagent_compaction_model_picker();
+                        }
+                        crate::state::subagents::SubAgentEditorField::CompactionReasoning => {
+                            if let Some(editor) = self.subagents.editor.as_mut() {
+                                editor.compaction.reasoning_effort =
+                                    crate::state::config::next_option(
+                                        crate::state::config::COMPACTION_AGENT_EFFORT_OPTIONS,
+                                        &editor.compaction.reasoning_effort,
+                                    );
                             }
                         }
                         crate::state::subagents::SubAgentEditorField::Role => {

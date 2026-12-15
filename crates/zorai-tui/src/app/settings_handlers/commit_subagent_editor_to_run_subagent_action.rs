@@ -141,6 +141,7 @@ impl TuiModel {
                     .map(serde_json::Value::String)
                     .unwrap_or(serde_json::Value::Null),
             );
+            obj.insert("compaction".to_string(), editor.compaction.to_json());
             if editor.provider == zorai_shared::providers::PROVIDER_ID_OPENROUTER {
                 obj.insert(
                     "openrouter_provider_order".to_string(),

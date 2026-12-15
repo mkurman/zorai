@@ -235,6 +235,7 @@ export interface SubAgentDefinition {
   openrouter_allow_fallbacks?: boolean | null;
   generation_settings?: GenerationSettings | null;
   prompt_tier?: PromptTier | null;
+  compaction?: import("./settings").AgentCompactionOverride | null;
   created_at: number;
 }
 

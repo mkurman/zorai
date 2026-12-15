@@ -1790,3 +1790,63 @@ async fn openai_codex_auth_login_after_error_returns_fresh_pending_payload() {
     conn.shutdown().await;
     crate::agent::openai_codex_auth::clear_openai_codex_auth_test_state();
 }
+
+#[tokio::test]
+async fn provider_logout_signs_openai_out_of_chatgpt_subscription() {
+    let _lock = crate::agent::provider_auth_test_env_lock();
+    let (_temp_dir, _env_guard) = setup_server_openai_codex_auth_test();
+    crate::agent::openai_codex_auth::write_stored_openai_codex_auth(
+        &crate::agent::openai_codex_auth::StoredOpenAICodexAuth {
+            provider: Some("openai-codex".to_string()),
+            auth_mode: Some("chatgpt_subscription".to_string()),
+            access_token: "header.eyJodHRwczovL2FwaS5vcGVuYWkuY29tL2F1dGgiOnsiY2hhdGdwdF9hY2NvdW50X2lkIjoiYWNjdC0xIn0sImV4cCI6NDEwMjQ0NDgwMH0.signature".to_string(),
+            refresh_token: "refresh-token".to_string(),
+            account_id: Some("acct-1".to_string()),
+            expires_at: Some(4_102_444_800_000),
+            source: Some("zorai".to_string()),
+            updated_at: Some(4_102_444_800_000),
+            created_at: Some(4_102_444_800_000),
+        },
+    )
+    .expect("stored auth should persist");
+    let mut config = AgentConfig::default();
+    config.providers.insert(
+        zorai_shared::providers::PROVIDER_ID_OPENAI.to_string(),
+        serde_json::from_value(serde_json::json!({
+            "base_url": "https://api.openai.com/v1",
+            "model": "gpt-5",
+            "api_key": "",
+            "auth_source": "chatgpt_subscription"
+        }))
+        .expect("provider config"),
+    );
+    let mut conn = spawn_test_connection_with_config(config).await;
+
+    conn.framed
+        .send(ClientMessage::AgentLogoutProvider {
+            provider_id: zorai_shared::providers::PROVIDER_ID_OPENAI.to_string(),
+        })
+        .await
+        .expect("send provider logout");
+
+    match conn.recv().await {
+        DaemonMessage::AgentProviderAuthStates { states_json } => {
+            let states: serde_json::Value =
+                serde_json::from_str(&states_json).expect("states json");
+            let openai = states
+                .as_array()
+                .and_then(|items| {
+                    items.iter().find(|item| {
+                        item["provider_id"] == zorai_shared::providers::PROVIDER_ID_OPENAI
+                    })
+                })
+                .expect("openai auth state");
+            assert_eq!(openai["authenticated"], false);
+        }
+        other => panic!("expected AgentProviderAuthStates, got {other:?}"),
+    }
+    assert!(!crate::agent::openai_codex_auth::has_openai_chatgpt_subscription_auth());
+
+    conn.shutdown().await;
+    crate::agent::openai_codex_auth::clear_openai_codex_auth_test_state();
+}

@@ -42,6 +42,13 @@ export function normalizeModelModalities(value: unknown): Record<string, Modalit
 }
 
 export type CompactionStrategy = "heuristic" | "weles" | "custom_model" | "thread_model";
+
+export interface AgentCompactionOverride {
+  strategy?: CompactionStrategy;
+  provider?: string;
+  model?: string;
+  reasoning_effort?: string;
+}
 export type AutoThreadTitleMode = "off" | "rarog" | "weles";
 export const CLAUDE_PERMISSION_MODES = ["", "default", "acceptEdits", "plan", "bypassPermissions", "dontAsk"] as const;
 export type ClaudePermissionMode = (typeof CLAUDE_PERMISSION_MODES)[number];
@@ -71,6 +78,7 @@ export interface AgentCompactionSettings {
   strategy: CompactionStrategy;
   weles: AgentCompactionWelesSettings;
   custom_model: AgentCompactionCustomModelSettings;
+  agents: Partial<Record<string, AgentCompactionOverride>>;
 }
 
 export interface AgentSkillRecommendationSettings {
@@ -525,6 +533,7 @@ export const DEFAULT_AGENT_SETTINGS: AgentSettings = {
       context_window_tokens: 256000,
       reasoning_effort: "high",
     },
+    agents: {},
   },
   skill_recommendation: {
     enabled: true,
@@ -779,6 +788,7 @@ export type DiskAgentSettings = Partial<AgentSettings> & {
     strategy?: CompactionStrategy;
     weles?: Partial<AgentCompactionWelesSettings>;
     custom_model?: Partial<AgentCompactionCustomModelSettings>;
+    agents?: Partial<Record<string, AgentCompactionOverride>>;
   };
   skill_recommendation?: Partial<AgentSkillRecommendationSettings>;
   mlflow_tracing?: Partial<AgentMlflowTracingSettings> & {
@@ -1180,6 +1190,7 @@ export function normalizeAgentSettingsFromSource(source: DiskAgentSettings): Age
         reasoning_effort: (source.compaction?.custom_model?.reasoning_effort
           ?? DEFAULT_AGENT_SETTINGS.compaction.custom_model.reasoning_effort) as AgentSettings["reasoning_effort"],
       },
+      agents: { ...(source.compaction?.agents ?? {}) },
     },
     skill_recommendation: {
       enabled:

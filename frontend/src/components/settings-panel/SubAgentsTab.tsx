@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useAgentStore, getSupportedApiTransports, PROMPT_TIERS, normalizePromptTier } from "../../lib/agentStore";
-import type { SubAgentDefinition, AgentProviderId, GenerationSettings } from "../../lib/agentStore";
+import type { SubAgentDefinition, AgentProviderId, GenerationSettings, AgentCompactionOverride } from "../../lib/agentStore";
+import { AgentCompactionControls } from "./AgentCompactionControls";
 import { getSubAgentCapabilities } from "../../lib/agentStore/providerActions";
 import { selectableProviderAuthStates } from "./agentTabHelpers";
 import { ModelSelector } from "./shared";
@@ -39,6 +40,7 @@ type SubAgentForm = {
     max_duration_secs: string;
     reasoning_effort: string;
     prompt_tier: string;
+    compaction: AgentCompactionOverride | undefined;
     api_transport: string;
     openrouter_provider_order: string[];
     openrouter_provider_ignore: string[];
@@ -61,6 +63,7 @@ const emptyForm: SubAgentForm = {
     max_duration_secs: "",
     reasoning_effort: "",
     prompt_tier: "",
+    compaction: undefined,
     api_transport: "",
     openrouter_provider_order: [],
     openrouter_provider_ignore: [],
@@ -71,6 +74,7 @@ const emptyForm: SubAgentForm = {
 export function SubAgentsTab({ fixedAgentId }: { fixedAgentId?: string } = {}) {
     const subAgents = useAgentStore((s) => s.subAgents);
     const providerAuthStates = useAgentStore((s) => s.providerAuthStates);
+    const systemCompactionStrategy = useAgentStore((s) => s.agentSettings.compaction.strategy);
     const refreshSubAgents = useAgentStore((s) => s.refreshSubAgents);
     const refreshProviderAuthStates = useAgentStore((s) => s.refreshProviderAuthStates);
     const addSubAgent = useAgentStore((s) => s.addSubAgent);
@@ -110,6 +114,7 @@ export function SubAgentsTab({ fixedAgentId }: { fixedAgentId?: string } = {}) {
             max_duration_secs: form.max_duration_secs ? Number(form.max_duration_secs) : undefined,
             reasoning_effort: form.reasoning_effort || undefined,
             prompt_tier: normalizePromptTier(form.prompt_tier) || undefined,
+            compaction: form.compaction ?? null,
             api_transport: form.api_transport ? (form.api_transport as SubAgentDefinition["api_transport"]) : undefined,
             generation_settings: form.generation_settings,
             ...(form.provider === "openrouter"
@@ -154,6 +159,7 @@ export function SubAgentsTab({ fixedAgentId }: { fixedAgentId?: string } = {}) {
             max_duration_secs: sa.max_duration_secs ? String(sa.max_duration_secs) : "",
             reasoning_effort: sa.reasoning_effort || "",
             prompt_tier: sa.prompt_tier ?? "",
+            compaction: sa.compaction ?? undefined,
             api_transport: sa.api_transport ?? "",
             openrouter_provider_order: sa.openrouter_provider_order ?? [],
             openrouter_provider_ignore: sa.openrouter_provider_ignore ?? [],
@@ -416,6 +422,16 @@ export function SubAgentsTab({ fixedAgentId }: { fixedAgentId?: string } = {}) {
                             {PROMPT_TIERS.map((tier) => <option key={tier} value={tier}>{tier}</option>)}
                         </select>
                     </Field>
+                    {editingId !== WELES_BUILTIN_SUBAGENT_ID ? (
+                        <AgentCompactionControls
+                            label="Compaction"
+                            value={form.compaction}
+                            systemStrategy={systemCompactionStrategy}
+                            onChange={(compaction) => setForm({ ...form, compaction })}
+                            Row={Field}
+                            variant="editor"
+                        />
+                    ) : null}
                     <Field label="API Transport">
                         <select
                             className="zorai-input"

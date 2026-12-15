@@ -1807,6 +1807,33 @@
   background: var(--zorai-bg-surface);
 }
 
+.zorai-thread-chat::before,
+.zorai-thread-chat::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  height: 24px;
+  pointer-events: none;
+}
+
+.zorai-thread-chat::before {
+  top: 0;
+  background: linear-gradient(to bottom, var(--zorai-bg-surface), transparent);
+}
+
+.zorai-thread-chat .zorai-delegated-bar {
+  position: relative;
+  z-index: 3;
+}
+
+.zorai-thread-chat::after {
+  bottom: 0;
+  height: 12px;
+  background: linear-gradient(to top, var(--zorai-bg-surface), transparent);
+}
+
 .zorai-thread-chat-scroll {
   flex: 1;
   min-height: 0;
@@ -1814,11 +1841,8 @@
   scrollbar-gutter: stable both-edges;
   overflow-anchor: none;
   padding: 24px 24px 12px;
-  mask-image: linear-gradient(to bottom,
-      transparent,
-      #000 24px,
-      #000 calc(100% - 12px),
-      transparent);
+  container: zorai-thread-chat / inline-size;
+  will-change: scroll-position;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1880,6 +1904,8 @@
 .zorai-thread-scroll-bottom.is-hidden {
   opacity: 0;
   pointer-events: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   transform: translateX(-50%) translateY(12px) scale(0.92);
 }
 
@@ -10595,11 +10621,11 @@ button.zorai-composer-context-chip {
 
 .zorai-thread-surface--compact .zorai-thread-chat-scroll {
   padding: 10px;
-  mask-image: linear-gradient(to bottom,
-      transparent,
-      #000 10px,
-      #000 calc(100% - 10px),
-      transparent);
+}
+
+.zorai-thread-surface--compact .zorai-thread-chat::before,
+.zorai-thread-surface--compact .zorai-thread-chat::after {
+  height: 10px;
 }
 
 .zorai-thread-surface--compact .zorai-thread-composer {
@@ -21138,6 +21164,26 @@ input[type="color"].zorai-color-swatch {
   }
 
   .zorai-message-action--more {
+    display: inline-grid;
+  }
+}
+
+@container zorai-thread-chat (max-width: 720px) {
+  .zorai-message--user .zorai-message__action-meta {
+    display: none;
+  }
+
+  .zorai-message--user .zorai-message__info {
+    display: inline-flex;
+  }
+}
+
+@container zorai-thread-chat (max-width: 520px) {
+  .zorai-message--user .zorai-message-action--overflow {
+    display: none;
+  }
+
+  .zorai-message--user .zorai-message-action--more {
     display: inline-grid;
   }
 }

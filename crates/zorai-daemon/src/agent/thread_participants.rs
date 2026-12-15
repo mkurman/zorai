@@ -1080,7 +1080,9 @@ impl AgentEngine {
         }
 
         if force_compaction {
-            let config = self.config.read().await.clone();
+            let mut config = self.config.read().await.clone();
+            self.apply_agent_compaction_settings(&mut config, agent_id, task_id)
+                .await;
             let (provider_config, task_override_applied) = if let Some(task_id) = task_id {
                 let override_provider = self.task_provider_override_for_compaction(task_id).await;
                 if let Some((provider_id, model_override)) = override_provider {

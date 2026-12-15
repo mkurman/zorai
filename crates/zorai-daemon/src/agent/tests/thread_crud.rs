@@ -760,6 +760,7 @@ async fn list_threads_filtered_matches_user_defined_subagent_agent_name() {
     let manager = SessionManager::new_test(root.path()).await;
     let mut config = AgentConfig::default();
     config.sub_agents.push(SubAgentDefinition {
+        compaction: None,
         generation_settings: None,
         base_url: None,
         claude_permission_mode: None,
@@ -849,6 +850,7 @@ async fn list_threads_filtered_matches_registry_id_without_collapsing_to_main() 
     let manager = SessionManager::new_test(root.path()).await;
     let mut config = AgentConfig::default();
     config.sub_agents.push(SubAgentDefinition {
+        compaction: None,
         generation_settings: None,
         base_url: None,
         claude_permission_mode: None,
@@ -2905,6 +2907,7 @@ async fn set_sub_agent_syncs_owned_thread_execution_profiles() {
 
     engine
         .set_sub_agent(crate::agent::types::SubAgentDefinition {
+            compaction: None,
             generation_settings: None,
             id: subagent_id.to_string(),
             name: "Reviewer".to_string(),
@@ -2989,6 +2992,7 @@ async fn set_sub_agent_syncs_owned_thread_execution_profiles_for_rod_builtin_per
 
     engine
         .set_sub_agent(crate::agent::types::SubAgentDefinition {
+            compaction: None,
             generation_settings: None,
             id: "rod".to_string(),
             name: "Rod".to_string(),

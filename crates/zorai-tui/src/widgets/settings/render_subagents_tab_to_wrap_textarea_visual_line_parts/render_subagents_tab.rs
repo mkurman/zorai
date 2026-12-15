@@ -262,6 +262,38 @@ pub(crate) fn render_subagents_tab<'a>(
                 .clone()
                 .unwrap_or_else(|| "auto".to_string()),
         ));
+        for (field, label, value) in [
+            (
+                crate::state::subagents::SubAgentEditorField::CompactionStrategy,
+                "Compaction",
+                &editor.compaction.strategy,
+            ),
+            (
+                crate::state::subagents::SubAgentEditorField::CompactionProvider,
+                "Compaction provider",
+                &editor.compaction.provider,
+            ),
+            (
+                crate::state::subagents::SubAgentEditorField::CompactionModel,
+                "Compaction model",
+                &editor.compaction.model,
+            ),
+            (
+                crate::state::subagents::SubAgentEditorField::CompactionReasoning,
+                "Compaction reasoning",
+                &editor.compaction.reasoning_effort,
+            ),
+        ] {
+            lines.push(field_line(
+                editor.field == field,
+                label,
+                if value.is_empty() {
+                    "inherit".to_string()
+                } else {
+                    value.clone()
+                },
+            ));
+        }
         lines.push(field_line(
             matches!(
                 editor.field,

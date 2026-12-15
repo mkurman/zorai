@@ -1,7 +1,7 @@
 use super::*;
 use crate::providers;
 impl TuiModel {
-    pub(super) fn activate_compaction_settings_field(&mut self, field: &str) -> bool {
+    pub(crate) fn activate_compaction_settings_field(&mut self, field: &str) -> bool {
         match field {
             "compaction_strategy" => self.cycle_compaction_strategy(),
             "compaction_weles_provider" => {
@@ -123,8 +123,66 @@ impl TuiModel {
                     .to_string();
                 self.settings.start_editing("system_prompt", &current);
             }
+            field if field.starts_with("compaction_agent_") => {
+                let Some((kind, agent_id)) = field["compaction_agent_".len()..].split_once('_')
+                else {
+                    return false;
+                };
+                let agent_id = agent_id.to_string();
+                match kind {
+                    "strategy" => self.update_compaction_agent(&agent_id, |agent| {
+                        agent.strategy = crate::state::config::next_option(
+                            crate::state::config::COMPACTION_AGENT_STRATEGY_OPTIONS,
+                            &agent.strategy,
+                        );
+                    }),
+                    "effort" => self.update_compaction_agent(&agent_id, |agent| {
+                        agent.reasoning_effort = crate::state::config::next_option(
+                            crate::state::config::COMPACTION_AGENT_EFFORT_OPTIONS,
+                            &agent.reasoning_effort,
+                        );
+                    }),
+                    "provider" => self.open_compaction_agent_provider_picker(&agent_id),
+                    "model" => self.open_compaction_agent_model_picker(&agent_id),
+                    _ => return false,
+                }
+            }
             _ => return false,
         }
         true
+    }
+
+    pub(crate) fn update_compaction_agent(
+        &mut self,
+        agent_id: &str,
+        update: impl FnOnce(&mut crate::state::config::CompactionAgentOverride),
+    ) {
+        let mut agent = self
+            .config
+            .compaction_agents
+            .get(agent_id)
+            .cloned()
+            .unwrap_or_default();
+        update(&mut agent);
+        if agent.is_empty() {
+            self.config.compaction_agents.remove(agent_id);
+        } else {
+            self.config
+                .compaction_agents
+                .insert(agent_id.to_string(), agent);
+        }
+        let agents = self.compaction_agents_json();
+        self.set_raw_config_item(&["compaction", "agents"], agents);
+    }
+
+    pub(crate) fn compaction_agents_json(&self) -> serde_json::Value {
+        serde_json::Value::Object(
+            self.config
+                .compaction_agents
+                .iter()
+                .map(|(agent_id, agent)| (agent_id.clone(), agent.to_json()))
+                .filter(|(_, value)| !value.is_null())
+                .collect(),
+        )
     }
 }

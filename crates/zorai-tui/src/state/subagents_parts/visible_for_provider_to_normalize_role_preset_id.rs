@@ -22,6 +22,10 @@ pub enum SubAgentEditorField {
     ApiTransport,
     ClaudePermissionMode,
     PromptTier,
+    CompactionStrategy,
+    CompactionProvider,
+    CompactionModel,
+    CompactionReasoning,
     Role,
     SystemPrompt,
     Save,
@@ -29,7 +33,7 @@ pub enum SubAgentEditorField {
 }
 
 impl SubAgentEditorField {
-    pub const ALL: [SubAgentEditorField; 17] = [
+    pub const ALL: [SubAgentEditorField; 21] = [
         SubAgentEditorField::Name,
         SubAgentEditorField::Provider,
         SubAgentEditorField::Model,
@@ -43,12 +47,16 @@ impl SubAgentEditorField {
         SubAgentEditorField::ApiTransport,
         SubAgentEditorField::ClaudePermissionMode,
         SubAgentEditorField::PromptTier,
+        SubAgentEditorField::CompactionStrategy,
+        SubAgentEditorField::CompactionProvider,
+        SubAgentEditorField::CompactionModel,
+        SubAgentEditorField::CompactionReasoning,
         SubAgentEditorField::Role,
         SubAgentEditorField::SystemPrompt,
         SubAgentEditorField::Save,
         SubAgentEditorField::Cancel,
     ];
-    const OPENROUTER: [SubAgentEditorField; 16] = [
+    const OPENROUTER: [SubAgentEditorField; 20] = [
         SubAgentEditorField::Name,
         SubAgentEditorField::Provider,
         SubAgentEditorField::Model,
@@ -61,12 +69,16 @@ impl SubAgentEditorField {
         SubAgentEditorField::ApiTransport,
         SubAgentEditorField::ClaudePermissionMode,
         SubAgentEditorField::PromptTier,
+        SubAgentEditorField::CompactionStrategy,
+        SubAgentEditorField::CompactionProvider,
+        SubAgentEditorField::CompactionModel,
+        SubAgentEditorField::CompactionReasoning,
         SubAgentEditorField::Role,
         SubAgentEditorField::SystemPrompt,
         SubAgentEditorField::Save,
         SubAgentEditorField::Cancel,
     ];
-    const HUGGINGFACE: [SubAgentEditorField; 14] = [
+    const HUGGINGFACE: [SubAgentEditorField; 18] = [
         SubAgentEditorField::Name,
         SubAgentEditorField::Provider,
         SubAgentEditorField::Model,
@@ -77,12 +89,16 @@ impl SubAgentEditorField {
         SubAgentEditorField::ApiTransport,
         SubAgentEditorField::ClaudePermissionMode,
         SubAgentEditorField::PromptTier,
+        SubAgentEditorField::CompactionStrategy,
+        SubAgentEditorField::CompactionProvider,
+        SubAgentEditorField::CompactionModel,
+        SubAgentEditorField::CompactionReasoning,
         SubAgentEditorField::Role,
         SubAgentEditorField::SystemPrompt,
         SubAgentEditorField::Save,
         SubAgentEditorField::Cancel,
     ];
-    const NON_OPENROUTER: [SubAgentEditorField; 13] = [
+    const NON_OPENROUTER: [SubAgentEditorField; 17] = [
         SubAgentEditorField::Name,
         SubAgentEditorField::Provider,
         SubAgentEditorField::Model,
@@ -92,6 +108,10 @@ impl SubAgentEditorField {
         SubAgentEditorField::ApiTransport,
         SubAgentEditorField::ClaudePermissionMode,
         SubAgentEditorField::PromptTier,
+        SubAgentEditorField::CompactionStrategy,
+        SubAgentEditorField::CompactionProvider,
+        SubAgentEditorField::CompactionModel,
+        SubAgentEditorField::CompactionReasoning,
         SubAgentEditorField::Role,
         SubAgentEditorField::SystemPrompt,
         SubAgentEditorField::Save,
@@ -437,6 +457,7 @@ pub struct SubAgentEditorState {
     pub api_transport: Option<String>,
     pub claude_permission_mode: Option<String>,
     pub prompt_tier: Option<String>,
+    pub compaction: crate::state::config::CompactionAgentOverride,
     pub openrouter_provider_order: String,
     pub openrouter_provider_ignore: String,
     pub openrouter_allow_fallbacks: bool,
@@ -468,6 +489,7 @@ impl SubAgentEditorState {
             api_transport: None,
             claude_permission_mode: None,
             prompt_tier: None,
+            compaction: Default::default(),
             openrouter_provider_order: String::new(),
             openrouter_provider_ignore: String::new(),
             openrouter_allow_fallbacks: true,

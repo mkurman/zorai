@@ -309,6 +309,7 @@ async fn seed_thread_context_does_not_replace_lazy_hydrated_history() {
 async fn hydrate_restores_user_defined_subagent_thread_identity() {
     let mut config = AgentConfig::default();
     config.sub_agents.push(SubAgentDefinition {
+        compaction: None,
         generation_settings: None,
         base_url: None,
         claude_permission_mode: None,

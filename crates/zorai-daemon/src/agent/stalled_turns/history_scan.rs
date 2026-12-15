@@ -226,6 +226,8 @@ impl AgentEngine {
             .await,
         );
 
+        let operator_stopped = self.operator_stopped_streams.lock().await.clone();
+        observations.retain(|observation| !operator_stopped.contains(&observation.thread_id));
         observations
     }
 

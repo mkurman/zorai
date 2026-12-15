@@ -319,7 +319,7 @@ impl AgentEngine {
         MAIN_AGENT_ID.to_string()
     }
 
-    async fn task_by_id_for_turn_scope(&self, task_id: &str) -> Option<AgentTask> {
+    pub(in crate::agent) async fn task_by_id_for_turn_scope(&self, task_id: &str) -> Option<AgentTask> {
         match self
             .list_tasks_filtered(&crate::history::AgentTaskListQuery {
                 id: Some(task_id.to_string()),

@@ -314,6 +314,7 @@ mod tests {
 
     fn sample_subagent(id: &str, name: &str) -> SubAgentDefinition {
         SubAgentDefinition {
+            compaction: None,
             generation_settings: None,
             base_url: None,
             id: id.to_string(),

@@ -6,6 +6,10 @@ mod json_u32_to_from_config;
 #[path = "config_parts/new_to_default.rs"]
 mod new_to_default;
 
+#[path = "config_parts/compaction_agent_override.rs"]
+mod compaction_agent_override;
+
+pub use compaction_agent_override::*;
 pub use json_u32_to_from_config::*;
 #[cfg(test)]
 mod tests {
