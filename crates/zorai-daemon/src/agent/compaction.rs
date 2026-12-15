@@ -8,6 +8,7 @@ use crate::agent::context::structural_memory::{StructuralContextEntry, ThreadStr
 use crate::history::MemoryGraphNeighborRow;
 use zorai_shared::providers::{PROVIDER_ID_GEMINI, PROVIDER_ID_GITHUB_COPILOT, PROVIDER_ID_OPENAI};
 
+mod agent_strategy;
 mod artifact;
 mod breakdown;
 mod candidate;
@@ -22,6 +23,7 @@ mod self_compaction;
 
 #[cfg(test)]
 pub(crate) use artifact::CompactionLlmFailureWithCapacity;
+pub(crate) use agent_strategy::*;
 pub(crate) use breakdown::*;
 pub(crate) use candidate::*;
 pub(crate) use checkpoint::*;

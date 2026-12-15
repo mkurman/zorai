@@ -42,6 +42,25 @@ import {
 import { RefreshButton } from "@/zorai/shell/RefreshButton";
 import { addBtnStyle, ModelSelector, NumberInput, PasswordInput, Section, SelectInput, SettingRow, TextInput, Toggle, inputStyle, smallBtnStyle } from "./shared";
 import { OpenRouterProviderRoutingControls } from "./OpenRouterProviderRoutingControls";
+import { AgentCompactionControls } from "./AgentCompactionControls";
+
+const BUILTIN_COMPACTION_AGENTS: ReadonlyArray<readonly [string, string]> = [
+    ["rarog", "Rarog"],
+    ["weles", "Weles"],
+    ["leszy", "Leszy"],
+    ["swarozyc", "Swarozyc"],
+    ["radogost", "Radogost"],
+    ["domowoj", "Domowoj"],
+    ["swietowit", "Swietowit"],
+    ["perun", "Perun"],
+    ["mokosh", "Mokosh"],
+    ["dazhbog", "Dazhbog"],
+    ["rod", "Rod"],
+    ["kikimora", "Kikimora"],
+    ["bannik", "Bannik"],
+    ["ovinnik", "Ovinnik"],
+    ["dziad", "Dziad"],
+];
 
 type SemanticIndexStatus = {
     queued_jobs?: number;
@@ -1177,6 +1196,25 @@ export function AgentTab({
                         <option value="thread_model">Thread's own model</option>
                     </select>
                 </SettingRow>
+                {BUILTIN_COMPACTION_AGENTS.map(([agentId, agentName]) => (
+                    <AgentCompactionControls
+                        key={agentId}
+                        label={`${agentName} Strategy`}
+                        value={settings.compaction.agents[agentId]}
+                        systemStrategy={settings.compaction.strategy}
+                        onChange={(agentOverride) => {
+                            const agents = { ...settings.compaction.agents };
+                            if (agentOverride) {
+                                agents[agentId] = agentOverride;
+                            } else {
+                                delete agents[agentId];
+                            }
+                            updateSetting("compaction", { ...settings.compaction, agents });
+                        }}
+                        Row={SettingRow}
+                        variant="settings"
+                    />
+                ))}
                 <SettingRow label="Heuristic Max Context Messages">
                     <NumberInput value={settings.max_context_messages} min={10} max={500}
                         onChange={(value) => updateSetting("max_context_messages", value)} />

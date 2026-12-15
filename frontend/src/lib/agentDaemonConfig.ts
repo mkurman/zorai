@@ -257,6 +257,7 @@ export function buildDaemonAgentConfig(
         reasoning_effort: agentSettings.compaction.custom_model.reasoning_effort,
         context_window_tokens: agentSettings.compaction.custom_model.context_window_tokens,
       },
+      agents: agentSettings.compaction.agents,
     },
     skill_recommendation: {
       enabled: agentSettings.skill_recommendation.enabled,

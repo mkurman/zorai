@@ -476,6 +476,8 @@ pub struct SubAgentDefinition {
     pub generation_settings: Option<GenerationSettings>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prompt_tier: Option<PromptTier>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub compaction: Option<AgentCompactionOverride>,
     #[serde(default)]
     pub created_at: u64,
 }

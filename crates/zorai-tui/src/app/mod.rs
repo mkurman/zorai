@@ -207,6 +207,7 @@ pub struct TuiModel {
     pending_thread_search: Option<thread_search::PendingThreadSearch>,
 
     pending_builtin_persona_setup: Option<PendingBuiltinPersonaSetup>,
+    compaction_agent_picker_agent: Option<String>,
     pending_target_agent_config: Option<PendingTargetAgentConfig>,
     pending_svarog_reasoning_effort: Option<String>,
     pending_participant_instruction_edit: Option<PendingParticipantInstructionEdit>,

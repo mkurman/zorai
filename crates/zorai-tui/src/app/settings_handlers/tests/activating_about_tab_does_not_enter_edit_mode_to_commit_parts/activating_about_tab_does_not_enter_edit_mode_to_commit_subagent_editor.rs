@@ -447,3 +447,49 @@ fn commit_subagent_editor_persists_existing_provider_model_and_effort_changes() 
     assert_eq!(entry.model, "claude-sonnet-4-5");
     assert_eq!(entry.reasoning_effort.as_deref(), Some("high"));
 }
+
+#[test]
+fn subagent_compaction_override_is_saved_and_inherit_clears_it() {
+    let own_model = crate::state::config::CompactionAgentOverride {
+        strategy: "custom_model".to_string(),
+        provider: "anthropic".to_string(),
+        model: "claude-haiku-4-5".to_string(),
+        reasoning_effort: "low".to_string(),
+    };
+    for (compaction, expected) in [
+        (
+            own_model,
+            serde_json::json!({
+                "strategy": "custom_model",
+                "provider": "anthropic",
+                "model": "claude-haiku-4-5",
+                "reasoning_effort": "low"
+            }),
+        ),
+        (Default::default(), serde_json::Value::Null),
+    ] {
+        let (mut model, mut daemon_rx) = make_model();
+        let mut editor = crate::state::subagents::SubAgentEditorState::new(
+            None,
+            1,
+            PROVIDER_ID_OPENAI.to_string(),
+            "gpt-5.4-mini".to_string(),
+        );
+        editor.name = "Researcher".to_string();
+        editor.role = "researcher".to_string();
+        editor.compaction = compaction;
+        model.subagents.editor = Some(editor);
+
+        model.commit_subagent_editor();
+
+        let Ok(DaemonCommand::SetSubAgent(payload)) = daemon_rx.try_recv() else {
+            panic!("expected SetSubAgent command");
+        };
+        let saved: serde_json::Value =
+            serde_json::from_str(&payload).expect("payload should be valid json");
+        assert_eq!(
+            saved["compaction"], expected,
+            "null tells the daemon to inherit the system compaction settings"
+        );
+    }
+}

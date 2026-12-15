@@ -590,6 +590,26 @@ async fn collect_stalled_turn_observations_detects_promise_without_action() {
 }
 
 #[tokio::test]
+async fn operator_stopped_thread_is_not_resurrected_by_stalled_turn_recovery() {
+    let engine = build_test_engine("Acknowledged.").await;
+    let now = super::now_millis();
+    let thread_id = "thread-operator-stopped";
+    engine
+        .threads
+        .write()
+        .await
+        .insert(thread_id.to_string(), promise_thread(thread_id, now));
+    assert_eq!(engine.collect_stalled_turn_observations().await.len(), 1);
+
+    engine.stop_stream(thread_id).await;
+
+    assert!(
+        engine.collect_stalled_turn_observations().await.is_empty(),
+        "Stop must hold until the operator sends again, not be undone by a recovery retry"
+    );
+}
+
+#[tokio::test]
 async fn collect_stalled_turn_observations_ignores_completed_spawned_task_thread() {
     let engine = build_test_engine("Acknowledged.").await;
     let now = super::now_millis();

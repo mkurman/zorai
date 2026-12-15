@@ -373,6 +373,20 @@ pub struct CompactionConfig {
     pub weles: WelesCompactionConfig,
     #[serde(default)]
     pub custom_model: CustomModelCompactionConfig,
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub agents: std::collections::BTreeMap<String, AgentCompactionOverride>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
+pub struct AgentCompactionOverride {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub strategy: Option<CompactionStrategy>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub provider: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reasoning_effort: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]

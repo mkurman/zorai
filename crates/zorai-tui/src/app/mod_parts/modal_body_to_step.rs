@@ -124,6 +124,10 @@ pub(crate) enum SettingsPickerTarget {
     SubAgentOpenRouterExcludedProviders,
     ConciergeOpenRouterPreferredProviders,
     ConciergeOpenRouterExcludedProviders,
+    CompactionAgentProvider,
+    CompactionAgentModel,
+    SubAgentCompactionProvider,
+    SubAgentCompactionModel,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

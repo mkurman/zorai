@@ -432,5 +432,8 @@ impl TuiModel {
                 | "mlflow_test_connection"
                 | "mlflow_send_test_trace"
         ) || crate::state::settings::is_tool_toggle_field(self.current_settings_field_name())
+            || self
+                .current_settings_field_name()
+                .starts_with("compaction_agent_")
     }
 }

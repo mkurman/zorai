@@ -150,6 +150,29 @@ fn leszy_value(config: &ConfigState, key: &str) -> String {
     raw_str(config, &["coder", key], "(use Svarog)").to_string()
 }
 
+fn compaction_agent_label(
+    config: &ConfigState,
+    agent_id: &str,
+    value: fn(&crate::state::config::CompactionAgentOverride) -> &String,
+) -> String {
+    config
+        .compaction_agents
+        .get(agent_id)
+        .map(value)
+        .filter(|value| !value.is_empty())
+        .map(|value| value.replace('_', " "))
+        .unwrap_or_else(|| "inherit".to_string())
+}
+
+fn compaction_agent_uses_model(config: &ConfigState, agent_id: &str) -> bool {
+    config
+        .compaction_agents
+        .get(agent_id)
+        .cloned()
+        .unwrap_or_default()
+        .uses_model(&config.compaction_strategy)
+}
+
 fn or_default(value: String, default: &str) -> String {
     if value.trim().is_empty() {
         default.to_string()
@@ -499,6 +522,68 @@ const COMPACTION_PAGE: SettingsPageSpec = SettingsPageSpec {
             field!(Text, "compaction_custom_assistant_id", "Assistant ID", c => or_default(c.compaction_custom_assistant_id.clone(), "(empty)"), if c => c.compaction_strategy == "custom_model"),
             field!(Picker, "compaction_custom_reasoning_effort", "Custom reasoning", c => c.compaction_custom_reasoning_effort.as_str(), if c => c.compaction_strategy == "custom_model"),
             field!(Number, "compaction_custom_context_window_tokens", "Custom context tokens", c => c.compaction_custom_context_window_tokens.to_string(), if c => c.compaction_strategy == "custom_model"),
+        ]),
+        section!("Per-agent strategy", note _c => Some("Built-in agents inherit the system strategy unless set here.".to_string()), [
+            field!(Choice, "compaction_agent_strategy_rarog", "Rarog", c => compaction_agent_label(c, "rarog", |agent| &agent.strategy)),
+            field!(Text, "compaction_agent_provider_rarog", "Rarog provider", c => compaction_agent_label(c, "rarog", |agent| &agent.provider), if c => compaction_agent_uses_model(c, "rarog")),
+            field!(Text, "compaction_agent_model_rarog", "Rarog model", c => compaction_agent_label(c, "rarog", |agent| &agent.model), if c => compaction_agent_uses_model(c, "rarog")),
+            field!(Choice, "compaction_agent_effort_rarog", "Rarog reasoning", c => compaction_agent_label(c, "rarog", |agent| &agent.reasoning_effort), if c => compaction_agent_uses_model(c, "rarog")),
+            field!(Choice, "compaction_agent_strategy_weles", "Weles", c => compaction_agent_label(c, "weles", |agent| &agent.strategy)),
+            field!(Text, "compaction_agent_provider_weles", "Weles provider", c => compaction_agent_label(c, "weles", |agent| &agent.provider), if c => compaction_agent_uses_model(c, "weles")),
+            field!(Text, "compaction_agent_model_weles", "Weles model", c => compaction_agent_label(c, "weles", |agent| &agent.model), if c => compaction_agent_uses_model(c, "weles")),
+            field!(Choice, "compaction_agent_effort_weles", "Weles reasoning", c => compaction_agent_label(c, "weles", |agent| &agent.reasoning_effort), if c => compaction_agent_uses_model(c, "weles")),
+            field!(Choice, "compaction_agent_strategy_leszy", "Leszy", c => compaction_agent_label(c, "leszy", |agent| &agent.strategy)),
+            field!(Text, "compaction_agent_provider_leszy", "Leszy provider", c => compaction_agent_label(c, "leszy", |agent| &agent.provider), if c => compaction_agent_uses_model(c, "leszy")),
+            field!(Text, "compaction_agent_model_leszy", "Leszy model", c => compaction_agent_label(c, "leszy", |agent| &agent.model), if c => compaction_agent_uses_model(c, "leszy")),
+            field!(Choice, "compaction_agent_effort_leszy", "Leszy reasoning", c => compaction_agent_label(c, "leszy", |agent| &agent.reasoning_effort), if c => compaction_agent_uses_model(c, "leszy")),
+            field!(Choice, "compaction_agent_strategy_swarozyc", "Swarozyc", c => compaction_agent_label(c, "swarozyc", |agent| &agent.strategy)),
+            field!(Text, "compaction_agent_provider_swarozyc", "Swarozyc provider", c => compaction_agent_label(c, "swarozyc", |agent| &agent.provider), if c => compaction_agent_uses_model(c, "swarozyc")),
+            field!(Text, "compaction_agent_model_swarozyc", "Swarozyc model", c => compaction_agent_label(c, "swarozyc", |agent| &agent.model), if c => compaction_agent_uses_model(c, "swarozyc")),
+            field!(Choice, "compaction_agent_effort_swarozyc", "Swarozyc reasoning", c => compaction_agent_label(c, "swarozyc", |agent| &agent.reasoning_effort), if c => compaction_agent_uses_model(c, "swarozyc")),
+            field!(Choice, "compaction_agent_strategy_radogost", "Radogost", c => compaction_agent_label(c, "radogost", |agent| &agent.strategy)),
+            field!(Text, "compaction_agent_provider_radogost", "Radogost provider", c => compaction_agent_label(c, "radogost", |agent| &agent.provider), if c => compaction_agent_uses_model(c, "radogost")),
+            field!(Text, "compaction_agent_model_radogost", "Radogost model", c => compaction_agent_label(c, "radogost", |agent| &agent.model), if c => compaction_agent_uses_model(c, "radogost")),
+            field!(Choice, "compaction_agent_effort_radogost", "Radogost reasoning", c => compaction_agent_label(c, "radogost", |agent| &agent.reasoning_effort), if c => compaction_agent_uses_model(c, "radogost")),
+            field!(Choice, "compaction_agent_strategy_domowoj", "Domowoj", c => compaction_agent_label(c, "domowoj", |agent| &agent.strategy)),
+            field!(Text, "compaction_agent_provider_domowoj", "Domowoj provider", c => compaction_agent_label(c, "domowoj", |agent| &agent.provider), if c => compaction_agent_uses_model(c, "domowoj")),
+            field!(Text, "compaction_agent_model_domowoj", "Domowoj model", c => compaction_agent_label(c, "domowoj", |agent| &agent.model), if c => compaction_agent_uses_model(c, "domowoj")),
+            field!(Choice, "compaction_agent_effort_domowoj", "Domowoj reasoning", c => compaction_agent_label(c, "domowoj", |agent| &agent.reasoning_effort), if c => compaction_agent_uses_model(c, "domowoj")),
+            field!(Choice, "compaction_agent_strategy_swietowit", "Swietowit", c => compaction_agent_label(c, "swietowit", |agent| &agent.strategy)),
+            field!(Text, "compaction_agent_provider_swietowit", "Swietowit provider", c => compaction_agent_label(c, "swietowit", |agent| &agent.provider), if c => compaction_agent_uses_model(c, "swietowit")),
+            field!(Text, "compaction_agent_model_swietowit", "Swietowit model", c => compaction_agent_label(c, "swietowit", |agent| &agent.model), if c => compaction_agent_uses_model(c, "swietowit")),
+            field!(Choice, "compaction_agent_effort_swietowit", "Swietowit reasoning", c => compaction_agent_label(c, "swietowit", |agent| &agent.reasoning_effort), if c => compaction_agent_uses_model(c, "swietowit")),
+            field!(Choice, "compaction_agent_strategy_perun", "Perun", c => compaction_agent_label(c, "perun", |agent| &agent.strategy)),
+            field!(Text, "compaction_agent_provider_perun", "Perun provider", c => compaction_agent_label(c, "perun", |agent| &agent.provider), if c => compaction_agent_uses_model(c, "perun")),
+            field!(Text, "compaction_agent_model_perun", "Perun model", c => compaction_agent_label(c, "perun", |agent| &agent.model), if c => compaction_agent_uses_model(c, "perun")),
+            field!(Choice, "compaction_agent_effort_perun", "Perun reasoning", c => compaction_agent_label(c, "perun", |agent| &agent.reasoning_effort), if c => compaction_agent_uses_model(c, "perun")),
+            field!(Choice, "compaction_agent_strategy_mokosh", "Mokosh", c => compaction_agent_label(c, "mokosh", |agent| &agent.strategy)),
+            field!(Text, "compaction_agent_provider_mokosh", "Mokosh provider", c => compaction_agent_label(c, "mokosh", |agent| &agent.provider), if c => compaction_agent_uses_model(c, "mokosh")),
+            field!(Text, "compaction_agent_model_mokosh", "Mokosh model", c => compaction_agent_label(c, "mokosh", |agent| &agent.model), if c => compaction_agent_uses_model(c, "mokosh")),
+            field!(Choice, "compaction_agent_effort_mokosh", "Mokosh reasoning", c => compaction_agent_label(c, "mokosh", |agent| &agent.reasoning_effort), if c => compaction_agent_uses_model(c, "mokosh")),
+            field!(Choice, "compaction_agent_strategy_dazhbog", "Dazhbog", c => compaction_agent_label(c, "dazhbog", |agent| &agent.strategy)),
+            field!(Text, "compaction_agent_provider_dazhbog", "Dazhbog provider", c => compaction_agent_label(c, "dazhbog", |agent| &agent.provider), if c => compaction_agent_uses_model(c, "dazhbog")),
+            field!(Text, "compaction_agent_model_dazhbog", "Dazhbog model", c => compaction_agent_label(c, "dazhbog", |agent| &agent.model), if c => compaction_agent_uses_model(c, "dazhbog")),
+            field!(Choice, "compaction_agent_effort_dazhbog", "Dazhbog reasoning", c => compaction_agent_label(c, "dazhbog", |agent| &agent.reasoning_effort), if c => compaction_agent_uses_model(c, "dazhbog")),
+            field!(Choice, "compaction_agent_strategy_rod", "Rod", c => compaction_agent_label(c, "rod", |agent| &agent.strategy)),
+            field!(Text, "compaction_agent_provider_rod", "Rod provider", c => compaction_agent_label(c, "rod", |agent| &agent.provider), if c => compaction_agent_uses_model(c, "rod")),
+            field!(Text, "compaction_agent_model_rod", "Rod model", c => compaction_agent_label(c, "rod", |agent| &agent.model), if c => compaction_agent_uses_model(c, "rod")),
+            field!(Choice, "compaction_agent_effort_rod", "Rod reasoning", c => compaction_agent_label(c, "rod", |agent| &agent.reasoning_effort), if c => compaction_agent_uses_model(c, "rod")),
+            field!(Choice, "compaction_agent_strategy_kikimora", "Kikimora", c => compaction_agent_label(c, "kikimora", |agent| &agent.strategy)),
+            field!(Text, "compaction_agent_provider_kikimora", "Kikimora provider", c => compaction_agent_label(c, "kikimora", |agent| &agent.provider), if c => compaction_agent_uses_model(c, "kikimora")),
+            field!(Text, "compaction_agent_model_kikimora", "Kikimora model", c => compaction_agent_label(c, "kikimora", |agent| &agent.model), if c => compaction_agent_uses_model(c, "kikimora")),
+            field!(Choice, "compaction_agent_effort_kikimora", "Kikimora reasoning", c => compaction_agent_label(c, "kikimora", |agent| &agent.reasoning_effort), if c => compaction_agent_uses_model(c, "kikimora")),
+            field!(Choice, "compaction_agent_strategy_bannik", "Bannik", c => compaction_agent_label(c, "bannik", |agent| &agent.strategy)),
+            field!(Text, "compaction_agent_provider_bannik", "Bannik provider", c => compaction_agent_label(c, "bannik", |agent| &agent.provider), if c => compaction_agent_uses_model(c, "bannik")),
+            field!(Text, "compaction_agent_model_bannik", "Bannik model", c => compaction_agent_label(c, "bannik", |agent| &agent.model), if c => compaction_agent_uses_model(c, "bannik")),
+            field!(Choice, "compaction_agent_effort_bannik", "Bannik reasoning", c => compaction_agent_label(c, "bannik", |agent| &agent.reasoning_effort), if c => compaction_agent_uses_model(c, "bannik")),
+            field!(Choice, "compaction_agent_strategy_ovinnik", "Ovinnik", c => compaction_agent_label(c, "ovinnik", |agent| &agent.strategy)),
+            field!(Text, "compaction_agent_provider_ovinnik", "Ovinnik provider", c => compaction_agent_label(c, "ovinnik", |agent| &agent.provider), if c => compaction_agent_uses_model(c, "ovinnik")),
+            field!(Text, "compaction_agent_model_ovinnik", "Ovinnik model", c => compaction_agent_label(c, "ovinnik", |agent| &agent.model), if c => compaction_agent_uses_model(c, "ovinnik")),
+            field!(Choice, "compaction_agent_effort_ovinnik", "Ovinnik reasoning", c => compaction_agent_label(c, "ovinnik", |agent| &agent.reasoning_effort), if c => compaction_agent_uses_model(c, "ovinnik")),
+            field!(Choice, "compaction_agent_strategy_dziad", "Dziad", c => compaction_agent_label(c, "dziad", |agent| &agent.strategy)),
+            field!(Text, "compaction_agent_provider_dziad", "Dziad provider", c => compaction_agent_label(c, "dziad", |agent| &agent.provider), if c => compaction_agent_uses_model(c, "dziad")),
+            field!(Text, "compaction_agent_model_dziad", "Dziad model", c => compaction_agent_label(c, "dziad", |agent| &agent.model), if c => compaction_agent_uses_model(c, "dziad")),
+            field!(Choice, "compaction_agent_effort_dziad", "Dziad reasoning", c => compaction_agent_label(c, "dziad", |agent| &agent.reasoning_effort), if c => compaction_agent_uses_model(c, "dziad")),
         ]),
     ],
 };

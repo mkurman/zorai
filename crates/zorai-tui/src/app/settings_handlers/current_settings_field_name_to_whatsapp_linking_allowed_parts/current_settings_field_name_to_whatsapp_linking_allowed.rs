@@ -134,6 +134,56 @@ impl TuiModel {
         );
     }
 
+    pub(crate) fn open_compaction_agent_provider_picker(&mut self, agent_id: &str) {
+        self.compaction_agent_picker_agent = Some(agent_id.to_string());
+        self.open_provider_picker(SettingsPickerTarget::CompactionAgentProvider);
+    }
+
+    pub(crate) fn open_compaction_agent_model_picker(&mut self, agent_id: &str) {
+        let provider_id = self
+            .config
+            .compaction_agents
+            .get(agent_id)
+            .map(|agent| agent.provider.clone())
+            .filter(|provider| !provider.is_empty())
+            .unwrap_or_else(|| self.compaction_system_provider());
+        self.compaction_agent_picker_agent = Some(agent_id.to_string());
+        let (base_url, api_key, auth_source) = self.provider_auth_snapshot(&provider_id);
+        self.open_provider_backed_model_picker(
+            SettingsPickerTarget::CompactionAgentModel,
+            provider_id,
+            base_url,
+            api_key,
+            auth_source,
+        );
+    }
+
+    pub(crate) fn open_subagent_compaction_model_picker(&mut self) {
+        let provider_id = self
+            .subagents
+            .editor
+            .as_ref()
+            .map(|editor| editor.compaction.provider.clone())
+            .filter(|provider| !provider.is_empty())
+            .unwrap_or_else(|| self.compaction_system_provider());
+        let (base_url, api_key, auth_source) = self.provider_auth_snapshot(&provider_id);
+        self.open_provider_backed_model_picker(
+            SettingsPickerTarget::SubAgentCompactionModel,
+            provider_id,
+            base_url,
+            api_key,
+            auth_source,
+        );
+    }
+
+    fn compaction_system_provider(&self) -> String {
+        if self.config.compaction_strategy == "custom_model" {
+            self.config.compaction_custom_provider.clone()
+        } else {
+            self.config.compaction_weles_provider.clone()
+        }
+    }
+
     pub(crate) fn open_compaction_custom_model_picker(&mut self) {
         let provider_id = self.config.compaction_custom_provider.clone();
         self.open_provider_backed_model_picker(
@@ -168,6 +218,22 @@ impl TuiModel {
             SettingsPickerTarget::CompactionCustomModel => {
                 (self.config.compaction_custom_model.clone(), None)
             }
+            SettingsPickerTarget::CompactionAgentModel => (
+                self.compaction_agent_picker_agent
+                    .as_ref()
+                    .and_then(|agent_id| self.config.compaction_agents.get(agent_id))
+                    .map(|agent| agent.model.clone())
+                    .unwrap_or_default(),
+                None,
+            ),
+            SettingsPickerTarget::SubAgentCompactionModel => (
+                self.subagents
+                    .editor
+                    .as_ref()
+                    .map(|editor| editor.compaction.model.clone())
+                    .unwrap_or_default(),
+                None,
+            ),
             SettingsPickerTarget::SubAgentModel => self
                 .subagents
                 .editor
@@ -511,6 +577,28 @@ impl TuiModel {
                 "compaction_custom_model",
                 &self.config.compaction_custom_model,
             ),
+            SettingsPickerTarget::CompactionAgentModel => {
+                if let Some(agent_id) = self.compaction_agent_picker_agent.take() {
+                    let current = self
+                        .config
+                        .compaction_agents
+                        .get(&agent_id)
+                        .map(|agent| agent.model.clone())
+                        .unwrap_or_default();
+                    self.settings
+                        .start_editing(&format!("compaction_agent_model_{agent_id}"), &current);
+                }
+            }
+            SettingsPickerTarget::SubAgentCompactionModel => {
+                let current = self
+                    .subagents
+                    .editor
+                    .as_ref()
+                    .map(|editor| editor.compaction.model.clone())
+                    .unwrap_or_default();
+                self.settings
+                    .start_editing("subagent_compaction_model", &current);
+            }
             SettingsPickerTarget::SubAgentModel => {
                 let Some(editor) = self.subagents.editor.as_ref() else {
                     self.status_line = "No sub-agent editor is active".to_string();

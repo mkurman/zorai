@@ -988,6 +988,17 @@ impl<'a> SendMessageRunner<'a> {
         config.api_transport = provider_config.api_transport;
         config.reasoning_effort = provider_config.reasoning_effort.clone();
         config.context_window_tokens = provider_config.context_window_tokens;
+        let compaction_agent_alias = task_provider_override
+            .as_ref()
+            .and_then(|(_, _, _, def_id, _, _, _, _)| def_id.clone())
+            .unwrap_or_else(|| agent_scope_id.clone());
+        if let Some(agent_override) = crate::agent::compaction::agent_compaction_override(
+            &config,
+            &compaction_agent_alias,
+            &sub_agents,
+        ) {
+            crate::agent::compaction::apply_agent_compaction_override(&mut config, &agent_override);
+        }
         let (stream_generation, stream_cancel_token, stream_retry_now) =
             engine.begin_stream_cancellation(&tid).await;
         engine
@@ -2220,6 +2231,89 @@ mod tests {
         assert_eq!(runner.provider_config.context_window_tokens, 222_000);
     }
 
+    async fn researcher_runner_compaction_strategy(
+        sub_agent_strategy: Option<CompactionStrategy>,
+    ) -> (CompactionStrategy, CompactionStrategy) {
+        let root = tempdir().expect("tempdir");
+        let manager = SessionManager::new_test(root.path()).await;
+        let mut config = AgentConfig::default();
+        config.provider = "openai".to_string();
+        config.base_url = "http://127.0.0.1:1/v1".to_string();
+        config.model = "gpt-5.4-mini".to_string();
+        config.api_key = "test-key".to_string();
+        config.compaction.strategy = CompactionStrategy::Weles;
+        let mut researcher = spawnable_researcher();
+        researcher.compaction = sub_agent_strategy.map(|strategy| AgentCompactionOverride {
+            strategy: Some(strategy),
+            ..Default::default()
+        });
+        config.sub_agents.push(researcher);
+        let engine = AgentEngine::new_test(manager, config, root.path()).await;
+        let task = engine
+            .enqueue_task(
+                "Research".to_string(),
+                "Investigate the assigned area".to_string(),
+                "normal",
+                None,
+                None,
+                Vec::new(),
+                None,
+                "subagent",
+                None,
+                None,
+                Some("thread_researcher_compaction".to_string()),
+                Some("subagent".to_string()),
+            )
+            .await;
+        engine
+            .tasks
+            .lock()
+            .await
+            .iter_mut()
+            .find(|entry| entry.id == task.id)
+            .expect("enqueued task should be present")
+            .sub_agent_def_id = Some("researcher".to_string());
+
+        let runner = SendMessageRunner::initialize(
+            &engine,
+            Some("thread_researcher_compaction"),
+            "investigate",
+            &[],
+            "investigate",
+            Some(&task.id),
+            None,
+            None,
+            None,
+            true,
+            true,
+            0,
+        )
+        .await
+        .expect("runner should initialize");
+        let turn_strategy = runner.config.compaction.strategy;
+        drop(runner);
+        let system_strategy = engine.config.read().await.compaction.strategy;
+        (turn_strategy, system_strategy)
+    }
+
+    #[tokio::test]
+    async fn subagent_compaction_strategy_applies_to_its_own_turns_only() {
+        let (turn, system) =
+            researcher_runner_compaction_strategy(Some(CompactionStrategy::ThreadModel)).await;
+        assert_eq!(turn, CompactionStrategy::ThreadModel);
+        assert_eq!(
+            system,
+            CompactionStrategy::Weles,
+            "a sub-agent override must not leak into the system setting"
+        );
+    }
+
+    #[tokio::test]
+    async fn subagent_without_compaction_strategy_inherits_the_system_setting() {
+        let (turn, _) = researcher_runner_compaction_strategy(None).await;
+        assert_eq!(turn, CompactionStrategy::Weles);
+    }
+
     #[tokio::test]
     async fn runner_initialization_uses_persisted_task_provider_override() {
         let root = tempdir().expect("tempdir");
@@ -2332,6 +2426,7 @@ mod tests {
 
     fn spawnable_researcher() -> SubAgentDefinition {
         SubAgentDefinition {
+            compaction: None,
             generation_settings: None,
             base_url: None,
             claude_permission_mode: None,
@@ -2604,6 +2699,7 @@ mod tests {
         let mut config = AgentConfig::default();
         config.system_prompt = "Main system prompt".to_string();
         let sub_agents = vec![SubAgentDefinition {
+            compaction: None,
             generation_settings: None,
             base_url: None,
             claude_permission_mode: None,
@@ -2727,6 +2823,7 @@ mod tests {
         config.provider = "openai".to_string();
         config.model = "gpt-main".to_string();
         let sub_agents = vec![SubAgentDefinition {
+            compaction: None,
             generation_settings: None,
             id: "kimus".to_string(),
             name: "Kimus".to_string(),
@@ -3374,6 +3471,7 @@ mod tests {
         config.base_url = "http://127.0.0.1:1/v1".to_string();
         config.api_key = "test-key".to_string();
         config.sub_agents.push(SubAgentDefinition {
+            compaction: None,
             generation_settings: None,
             base_url: None,
             claude_permission_mode: None,

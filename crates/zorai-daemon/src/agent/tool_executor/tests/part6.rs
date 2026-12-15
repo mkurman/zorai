@@ -4664,6 +4664,7 @@ async fn list_agents_returns_effective_runtime_targets() {
     config.builtin_sub_agents.weles.model = Some("claude-sonnet-4-20250514".to_string());
     config.builtin_sub_agents.weles.reasoning_effort = Some("medium".to_string());
     config.sub_agents.push(crate::agent::SubAgentDefinition {
+        compaction: None,
         generation_settings: None,
         base_url: None,
         claude_permission_mode: None,
@@ -4960,6 +4961,7 @@ async fn switch_model_updates_targeted_agent_settings_from_svarog_scope() {
         },
     );
     config.sub_agents.push(crate::agent::SubAgentDefinition {
+        compaction: None,
         generation_settings: None,
         base_url: None,
         claude_permission_mode: None,
@@ -5283,6 +5285,7 @@ async fn spawn_subagent_derives_budget_from_effective_subagent_provider_window()
         },
     );
     config.sub_agents.push(crate::agent::SubAgentDefinition {
+        compaction: None,
         generation_settings: None,
         base_url: None,
         claude_permission_mode: None,
@@ -5382,6 +5385,7 @@ async fn spawn_subagent_reserved_thread_detail_includes_execution_profile_metada
         },
     );
     config.sub_agents.push(crate::agent::SubAgentDefinition {
+        compaction: None,
         generation_settings: None,
         base_url: None,
         claude_permission_mode: None,

@@ -143,6 +143,7 @@ pub(in crate::agent) fn build_effective_weles_definition(
     let reasoning_effort = resolve_weles_reasoning_effort(&overrides);
     let system_prompt = overrides.system_prompt.take();
     SubAgentDefinition {
+        compaction: None,
         generation_settings: None,
         base_url: None,
         id: WELES_BUILTIN_ID.to_string(),

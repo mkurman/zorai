@@ -11,6 +11,7 @@ import {
 } from "./ZoraiToolMark";
 import { createMarkTimeline, sampleMarkFrame } from "./zoraiMark3d";
 import { createEpisode } from "./zoraiMarkGlyphs";
+import { toolMarkLoopDurationMs } from "./toolMarkSprite";
 import type { ToolEventGroup } from "./types";
 
 function toolGroup(status: ToolEventGroup["status"]): ToolEventGroup {
@@ -117,5 +118,11 @@ describe("tool list mark", () => {
     expect(secondZ.letter).toBe("z");
     expect(secondZ.entryRot).not.toEqual(firstZ.entryRot);
     expect(secondZ.segmentDepths).not.toEqual(firstZ.segmentDepths);
+  });
+
+  it("records exactly one z-o-r-a-i cycle into the sprite so the looped playback never cuts a letter short", () => {
+    const seed = 0x5a04a1;
+    const expected = ZORAI_MARK_LETTERS.reduce((total, _letter, index) => total + createEpisode(seed, index).durationMs, 0);
+    expect(toolMarkLoopDurationMs(seed)).toBe(expected);
   });
 });

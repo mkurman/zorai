@@ -155,6 +155,22 @@ impl TuiModel {
             .and_then(|value| value.as_u64())
             .map(|value| value.max(1000) as u32)
             .unwrap_or(default_custom_context_window);
+        self.config.compaction_agents = compaction
+            .and_then(|value| value.get("agents"))
+            .and_then(|value| value.as_object())
+            .map(|agents| {
+                agents
+                    .iter()
+                    .map(|(agent_id, value)| {
+                        (
+                            agent_id.clone(),
+                            crate::state::config::CompactionAgentOverride::from_json(value),
+                        )
+                    })
+                    .filter(|(_, agent_override)| !agent_override.is_empty())
+                    .collect()
+            })
+            .unwrap_or_default();
         self.settings
             .clamp_field_cursor(self.settings.field_count_with_config(&self.config));
     }

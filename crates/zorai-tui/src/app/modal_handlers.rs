@@ -765,6 +765,17 @@ impl TuiModel {
                                     };
                                 }
                             }
+                            "subagent_compaction_model" => {
+                                if let Some(editor) = self.subagents.editor.as_mut() {
+                                    editor.compaction.model = value.trim().to_string();
+                                }
+                            }
+                            field if field.starts_with("compaction_agent_model_") => {
+                                let agent_id = field["compaction_agent_model_".len()..].to_string();
+                                self.update_compaction_agent(&agent_id, |agent| {
+                                    agent.model = value.trim().to_string();
+                                });
+                            }
                             "subagent_huggingface_provider" => {
                                 if let Some(editor) = self.subagents.editor.as_mut() {
                                     editor.huggingface_provider =
@@ -1178,7 +1189,9 @@ impl TuiModel {
                                 | "honcho_editor_api_key"
                                 | "honcho_editor_base_url"
                                 | "honcho_editor_workspace_id"
-                        ) {
+                                | "subagent_compaction_model"
+                        ) && !field.starts_with("compaction_agent_")
+                        {
                             self.sync_config_to_daemon();
                         }
                     }
@@ -1330,6 +1343,30 @@ impl TuiModel {
                 }
                 KeyCode::Char(' ') => {
                     self.toggle_settings_field();
+                    return false;
+                }
+                KeyCode::Delete | KeyCode::Backspace
+                    if self
+                        .current_settings_field_name()
+                        .starts_with("compaction_agent_provider_")
+                        || self
+                            .current_settings_field_name()
+                            .starts_with("compaction_agent_model_") =>
+                {
+                    let field = self.current_settings_field_name().to_string();
+                    let clears_provider = field.starts_with("compaction_agent_provider_");
+                    if let Some(agent_id) = field
+                        .strip_prefix("compaction_agent_provider_")
+                        .or_else(|| field.strip_prefix("compaction_agent_model_"))
+                        .map(ToString::to_string)
+                    {
+                        self.update_compaction_agent(&agent_id, |agent| {
+                            if clears_provider {
+                                agent.provider.clear();
+                            }
+                            agent.model.clear();
+                        });
+                    }
                     return false;
                 }
                 _ => {}

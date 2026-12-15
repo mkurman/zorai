@@ -1,5 +1,7 @@
 #[path = "config_io_parts/apply_config_json_loads_nested_compaction_settings_to_build_config_patch.rs"]
 mod apply_config_json_loads_nested_compaction_settings_to_build_config_patch;
+#[path = "config_io_parts/compaction_agent_strategies.rs"]
+mod compaction_agent_strategies;
 #[path = "config_io_parts/build_config_patch_value_preserves_explicit_rarog.rs"]
 mod build_config_patch_value_preserves_explicit_rarog;
 #[path = "config_io_parts/build_config_patch_value_round_trips_daemon_backed_settings_to_build.rs"]

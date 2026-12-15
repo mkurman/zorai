@@ -289,6 +289,8 @@ pub(crate) fn settings_field_can_toggle(settings: &SettingsState, config: &Confi
             | "whatsapp_link_device"
             | "whatsapp_relink_device"
     ) || crate::state::settings::is_tool_toggle_field(field)
+        || field.starts_with("compaction_agent_strategy_")
+        || field.starts_with("compaction_agent_effort_")
 }
 
 pub(crate) fn hit_test(

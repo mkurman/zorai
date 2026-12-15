@@ -482,6 +482,10 @@ impl TuiModel {
             .and_then(|value| value.as_str())
             .filter(|value| !value.is_empty())
             .map(ToString::to_string);
+        editor.compaction = raw
+            .get("compaction")
+            .map(crate::state::config::CompactionAgentOverride::from_json)
+            .unwrap_or_default();
         editor.openrouter_provider_order =
             crate::state::subagents::openrouter_provider_list_from_json(
                 &raw,

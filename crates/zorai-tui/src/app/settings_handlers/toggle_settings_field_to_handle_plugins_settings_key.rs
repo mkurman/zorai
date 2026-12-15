@@ -186,6 +186,9 @@ impl TuiModel {
             | "compaction_custom_reasoning_effort" => {
                 self.activate_settings_field();
             }
+            field if field.starts_with("compaction_agent_") => {
+                self.activate_settings_field();
+            }
             "snapshot_auto_cleanup" => {
                 self.config.snapshot_auto_cleanup = !self.config.snapshot_auto_cleanup;
                 self.sync_config_to_daemon();

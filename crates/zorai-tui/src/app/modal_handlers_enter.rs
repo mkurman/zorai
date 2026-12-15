@@ -686,6 +686,28 @@ pub(super) fn handle_modal_enter(model: &mut TuiModel, kind: modal::ModalKind) {
                         }
                         return;
                     }
+                    SettingsPickerTarget::CompactionAgentProvider => {
+                        let Some(agent_id) = model.compaction_agent_picker_agent.clone() else {
+                            model.close_top_modal();
+                            return;
+                        };
+                        model.update_compaction_agent(&agent_id, |agent| {
+                            agent.provider = def.id.to_string();
+                            agent.model.clear();
+                        });
+                        model.close_top_modal();
+                        model.open_compaction_agent_model_picker(&agent_id);
+                        return;
+                    }
+                    SettingsPickerTarget::SubAgentCompactionProvider => {
+                        if let Some(editor) = model.subagents.editor.as_mut() {
+                            editor.compaction.provider = def.id.to_string();
+                            editor.compaction.model.clear();
+                        }
+                        model.close_top_modal();
+                        model.open_subagent_compaction_model_picker();
+                        return;
+                    }
                     SettingsPickerTarget::CompactionWelesProvider => {
                         let (_, _, auth_source) = model.provider_auth_snapshot(def.id);
                         model.config.compaction_weles_provider = def.id.to_string();
@@ -823,7 +845,9 @@ pub(super) fn handle_modal_enter(model: &mut TuiModel, kind: modal::ModalKind) {
                     | SettingsPickerTarget::SubAgentOpenRouterPreferredProviders
                     | SettingsPickerTarget::SubAgentOpenRouterExcludedProviders
                     | SettingsPickerTarget::ConciergeOpenRouterPreferredProviders
-                    | SettingsPickerTarget::ConciergeOpenRouterExcludedProviders => {}
+                    | SettingsPickerTarget::ConciergeOpenRouterExcludedProviders
+                    | SettingsPickerTarget::CompactionAgentModel
+                    | SettingsPickerTarget::SubAgentCompactionModel => {}
                 }
             } else {
                 model.status_line = "No authenticated providers available".to_string();
@@ -1087,6 +1111,20 @@ pub(super) fn handle_modal_enter(model: &mut TuiModel, kind: modal::ModalKind) {
                         }
                         return;
                     }
+                    SettingsPickerTarget::CompactionAgentModel => {
+                        if let Some(agent_id) = model.compaction_agent_picker_agent.take() {
+                            model.update_compaction_agent(&agent_id, |agent| {
+                                agent.model = model_id.clone();
+                            });
+                            model.status_line = format!("{agent_id} compaction model: {model_id}");
+                        }
+                    }
+                    SettingsPickerTarget::SubAgentCompactionModel => {
+                        if let Some(editor) = model.subagents.editor.as_mut() {
+                            editor.compaction.model = model_id.clone();
+                        }
+                        model.status_line = format!("Sub-agent compaction model: {model_id}");
+                    }
                     SettingsPickerTarget::CompactionWelesModel => {
                         model.config.compaction_weles_model = model_id.clone();
                         model.status_line = format!("Compaction WELES model: {}", model_id);
@@ -1188,7 +1226,9 @@ pub(super) fn handle_modal_enter(model: &mut TuiModel, kind: modal::ModalKind) {
                     | SettingsPickerTarget::SubAgentOpenRouterPreferredProviders
                     | SettingsPickerTarget::SubAgentOpenRouterExcludedProviders
                     | SettingsPickerTarget::ConciergeOpenRouterPreferredProviders
-                    | SettingsPickerTarget::ConciergeOpenRouterExcludedProviders => {}
+                    | SettingsPickerTarget::ConciergeOpenRouterExcludedProviders
+                    | SettingsPickerTarget::CompactionAgentProvider
+                    | SettingsPickerTarget::SubAgentCompactionProvider => {}
                 }
                 model.settings_picker_target = None;
                 model.close_top_modal();

@@ -262,6 +262,7 @@ impl TuiModel {
                 "context_window_tokens": self.config.compaction_custom_context_window_tokens,
             },
         });
+        patch["compaction"]["agents"] = self.compaction_agents_json();
         if self.config.compaction_weles_api_transport.trim().is_empty() {
             patch["compaction"]["weles"]["api_transport"] = serde_json::Value::Null;
         } else {
