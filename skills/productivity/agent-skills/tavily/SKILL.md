@@ -20,7 +20,10 @@ Provide a curl-based interface to Tavily’s REST API for web search, extraction
 ## Required Environment
 
 - Require `TAVILY_API_KEY` in the environment.
-- If `TAVILY_API_KEY` is missing, prompt the user to provide the API key before proceeding.
+- Never ask the user to paste the API key into chat.
+- Check whether the variable is set without printing its value, e.g. `[ -n "$TAVILY_API_KEY" ] && echo set || echo missing`.
+- If `TAVILY_API_KEY` is missing, ask the user to set it in their local environment or secret store, then retry.
+- If the user pastes a key into chat anyway, do not use or repeat it; tell them to revoke it and set a new one locally.
 
 ## Base URL and Auth
 
@@ -226,6 +229,6 @@ Handle SSE events (tool calls, tool responses, content chunks, sources, done).
 
 ## Error Handling
 
-- If any request returns 401/403, prompt for or re-check `TAVILY_API_KEY`.
+- If any request returns 401/403, ask the user to check or replace `TAVILY_API_KEY` in their local environment or secret store.
 - If timeouts occur, reduce `max_depth`/`limit` or use `search_depth: basic`.
 - If responses are too large, lower `max_results` or `chunks_per_source`.
