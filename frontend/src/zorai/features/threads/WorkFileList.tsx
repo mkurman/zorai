@@ -10,6 +10,8 @@ import { workContextFileName, workContextRelativePath } from "./compactSessionMo
 import { buildFileTree, type FileTreeNode } from "./fileTreeModel";
 import { useFileViewPrefsStore } from "./fileViewPrefsStore";
 import { workFileMenuItems } from "./workFileMenu";
+import { openActiveThreadCooperation } from "@/zorai/features/cooperation/cooperationStore";
+import { absoluteCooperationPath } from "@/zorai/features/cooperation/cooperationModel";
 
 export type WorkFileRowExtras = { className?: string; stats?: ReactNode; actions?: ReactNode };
 
@@ -48,6 +50,10 @@ export function WorkFileList({ entries, workspaceRoot, onOpen, rowExtras }: {
     const bridge = getBridge();
     return workFileMenuItems(entry.path, entryRelativePath(entry), {
       open: () => onOpen(entry),
+      openInCooperation: entry.isText === false ? null : () => {
+        const path = absoluteCooperationPath(entry.path, entry.repoRoot ?? workspaceRoot);
+        if (path) openActiveThreadCooperation(path);
+      },
       reveal: (path) => void bridge?.revealFsPath?.(path),
       openExternal: (path) => void bridge?.openFsPath?.(path),
       copy: (text) => void navigator.clipboard?.writeText(text).catch(() => undefined),

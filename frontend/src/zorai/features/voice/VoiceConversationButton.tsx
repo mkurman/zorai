@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSettingsStore } from "@/lib/settingsStore";
 import { shortcutCombo, shortcutMatches } from "@/zorai/features/shortcuts/appShortcuts";
-import { useBundledVoice, type VoiceRuntime } from "./useBundledVoice";
+import { useBundledVoice } from "./useBundledVoice";
+import { usePinnedVoiceRuntime, type PinnableVoiceRuntime } from "./usePinnedVoiceRuntime";
 import { useRealtimeVoice } from "./useRealtimeVoice";
 import { VoiceConversationOverlay } from "./VoiceConversationOverlay";
 import { useVoiceModeStore } from "./voiceModeStore";
@@ -9,11 +10,14 @@ import { REALTIME_PROVIDER_LABELS } from "./realtimeCatalog";
 
 let activeVoiceSessions = 0;
 
-export function VoiceConversationButton({ runtime }: { runtime: VoiceRuntime }) {
+export function VoiceConversationButton({ runtime }: { runtime: PinnableVoiceRuntime }) {
   const [active, setActive] = useState(false);
   const [minimized, setMinimized] = useState(false);
+  const [pinnedThreadId, setPinnedThreadId] = useState<string | null>(null);
   const combo = useSettingsStore((state) => shortcutCombo(state.settings.shortcuts, "voice.toggleMinimized"));
-  const start = () => { setMinimized(false); setActive(true); };
+  const threadIdRef = useRef(runtime.activeThreadId);
+  threadIdRef.current = runtime.activeThreadId;
+  const start = () => { setPinnedThreadId(threadIdRef.current); setMinimized(false); setActive(true); };
 
   useEffect(() => {
     if (!active) return;
@@ -33,8 +37,9 @@ export function VoiceConversationButton({ runtime }: { runtime: VoiceRuntime }) 
   }, [active]);
   const settings = useVoiceModeStore();
   const realtime = settings.engine === "realtime";
-  const bundled = useBundledVoice(runtime, active && !realtime, settings.bargeIn);
-  const live = useRealtimeVoice(settings, active && realtime, runtime);
+  const conversationRuntime = usePinnedVoiceRuntime(runtime, active ? pinnedThreadId : null);
+  const bundled = useBundledVoice(conversationRuntime, active && !realtime, settings.bargeIn);
+  const live = useRealtimeVoice(settings, active && realtime, conversationRuntime);
   const engine = realtime ? live : bundled;
   const engineLabel = realtime ? `Realtime · ${REALTIME_PROVIDER_LABELS[settings.realtimeProvider]} · ${settings.realtimeModel} · ${settings.realtimeVoice}` : "Voice · speech-to-text → agent → text-to-speech";
   return <>

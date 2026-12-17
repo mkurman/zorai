@@ -28,4 +28,13 @@ describe("workFileMenuItems", () => {
     const items = workFileMenuItems("/tmp/notes.md", "/tmp/notes.md", actions());
     expect(items.map((item) => item.key)).not.toContain("copy-relative");
   });
+
+  it("offers cooperation right after Open for text files, and hides it when the file can't be co-edited", () => {
+    const openInCooperation = vi.fn();
+    const items = workFileMenuItems("/repo/post.md", "post.md", { ...actions(), openInCooperation });
+    expect(items.map((item) => item.key).slice(0, 2)).toEqual(["open", "cooperation"]);
+    items.find((item) => item.key === "cooperation")?.onSelect?.();
+    expect(openInCooperation).toHaveBeenCalledOnce();
+    expect(workFileMenuItems("/repo/figure.png", "figure.png", { ...actions(), openInCooperation: null }).map((item) => item.key)).not.toContain("cooperation");
+  });
 });

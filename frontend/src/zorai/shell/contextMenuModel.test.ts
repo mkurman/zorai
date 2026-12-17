@@ -84,4 +84,12 @@ describe("context menu", () => {
     expect(clampMenuPosition(100, 400, tall, { width: 1000, height: 800 })).toEqual({ left: 100, top: 296 });
     expect(clampMenuPosition(100, 400, { width: 200, height: 900 }, { width: 1000, height: 800 }).top).toBe(4);
   });
+
+  it("offers to co-edit a linked local file next to the link actions, and never for web links", () => {
+    const file = buildContextMenuEntries({ ...request, linkURL: "http://localhost:5173/configs/tavily.yaml" }, undefined, "/repo/configs/tavily.yaml");
+    const item = file.find((entry) => entry.kind === "item" && entry.action === "openInCooperation");
+    expect(item).toMatchObject({ label: "Open in Cooperation", payload: "/repo/configs/tavily.yaml" });
+    expect(labels(file).slice(0, 3)).toEqual(["Open Link", "Copy Link", "Open in Cooperation"]);
+    expect(labels(buildContextMenuEntries({ ...request, linkURL: "https://x.dev" }))).not.toContain("Open in Cooperation");
+  });
 });

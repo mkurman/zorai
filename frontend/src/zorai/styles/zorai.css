@@ -1669,6 +1669,176 @@
   background: var(--zorai-bg-surface);
 }
 
+.zorai-thread-surface.is-cooperation {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: var(--zorai-cooperation-split, 42%);
+  z-index: 1100;
+  background: var(--zorai-bg-surface);
+}
+
+.zorai-cooperation {
+  position: fixed;
+  inset: 0 0 0 var(--zorai-cooperation-split, 42%);
+  z-index: 1100;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-left: 1px solid var(--zorai-border);
+  background: var(--zorai-bg-panel);
+  color: var(--zorai-text);
+}
+
+.zorai-cooperation__resize {
+  position: absolute;
+  inset: 0 auto 0 -4px;
+  z-index: 2;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.zorai-cooperation__resize::after {
+  position: absolute;
+  inset: 0 3px;
+  background: transparent;
+  content: "";
+  transition: background var(--zorai-transition, 120ms);
+}
+
+.zorai-cooperation__resize:hover::after,
+.zorai-cooperation__resize:focus-visible::after,
+.zorai-cooperation__resize.is-dragging::after {
+  background: var(--zorai-accent);
+}
+
+.zorai-cooperation__resize.is-dragging ~ * {
+  pointer-events: none;
+  user-select: none;
+}
+
+.zorai-cooperation__header,
+.zorai-cooperation__toolbar,
+.zorai-cooperation__conflict {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--zorai-border);
+}
+
+.zorai-cooperation__header h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.zorai-cooperation__toolbar {
+  justify-content: flex-end;
+}
+
+.zorai-cooperation__status {
+  margin-right: auto;
+  color: var(--zorai-muted);
+  font-size: 12px;
+}
+
+.zorai-cooperation__status[data-status="error"] {
+  color: var(--zorai-danger, #e5484d);
+}
+
+.zorai-cooperation__conflict {
+  flex-wrap: wrap;
+  background: var(--zorai-bg-elevated);
+  font-size: 12px;
+}
+
+.zorai-cooperation__conflict span {
+  margin-right: auto;
+}
+
+.zorai-cooperation__explorer {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 10px 8px;
+}
+
+.zorai-cooperation__explorer section + section {
+  margin-top: 16px;
+}
+
+.zorai-cooperation__explorer .zorai-section-label {
+  padding: 0 6px 6px;
+}
+
+.zorai-cooperation__edited {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.zorai-cooperation__edited button {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--zorai-text);
+  cursor: pointer;
+  text-align: left;
+}
+
+.zorai-cooperation__edited button:hover {
+  background: var(--zorai-bg-active);
+}
+
+.zorai-cooperation__edited small {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--zorai-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.zorai-cooperation__empty {
+  padding: 6px;
+  color: var(--zorai-muted);
+  font-size: 12px;
+}
+
+.zorai-cooperation__document {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.zorai-cooperation__editor {
+  flex: 1;
+  min-height: 0;
+}
+
+.zorai-cooperation__preview {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 18px 28px;
+}
+
+.zorai-cooperation__flash {
+  background: color-mix(in srgb, var(--zorai-accent) 22%, transparent);
+  transition: background 600ms ease-out;
+}
+
 .zorai-native-thread-surface {
   display: grid;
   grid-template-rows: auto auto auto minmax(0, 1fr) auto;

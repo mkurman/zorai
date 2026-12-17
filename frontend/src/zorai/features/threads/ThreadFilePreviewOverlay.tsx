@@ -26,6 +26,10 @@ import { dataEngineAvailable, isEngineDataPath, isEngineOnlyDataPath } from "@/c
 import { CodeFileIcon, CodeFolderChevron } from "@/zorai/features/code/CodeFileIcon";
 
 import { preloadCodeEditor } from "@/zorai/features/code/codeEditorPreload";
+import { useAgentChatPanelRuntime } from "@/components/agent-chat-panel/runtime/context";
+import { useWorkspaceContextStore } from "@/lib/workspaceContextStore";
+import { absoluteCooperationPath } from "@/zorai/features/cooperation/cooperationModel";
+import { useCooperationStore } from "@/zorai/features/cooperation/cooperationStore";
 const MonacoReadOnlyView = lazy(() => import("@/components/WorkspaceCodeEditor").then((module) => ({ default: module.MonacoReadOnlyView })));
 
 type PreviewSection = {
@@ -162,6 +166,9 @@ export function ThreadFilePreviewOverlay() {
   const [error, setError] = useState<string | null>(null);
   const entryKey = useMemo(() => entry ? threadContextEntryKey(entry) : "", [entry]);
   const bodyRef = useRef<HTMLDivElement | null>(null);
+  const cooperationThread = useAgentChatPanelRuntime().activeThread;
+  const cooperationRoot = useWorkspaceContextStore((state) => (cooperationThread ? state.byThreadId[cooperationThread.id]?.root ?? null : null));
+  const cooperationPath = entry && entry.isText !== false ? absoluteCooperationPath(entry.path, entry.repoRoot ?? cooperationRoot) : null;
   const [findOpen, setFindOpen] = useState(false);
 
   useEffect(() => {
@@ -268,6 +275,14 @@ export function ThreadFilePreviewOverlay() {
           <span>Type: {entry.kind ?? "file"}</span>
         </div>
         <div className="zorai-file-preview-overlay__actions">
+          {cooperationPath && cooperationThread ? (
+            <button type="button" className="zorai-ghost-button" title="Edit this file together with the agent" onClick={() => {
+              useCooperationStore.getState().open([cooperationThread.id, cooperationThread.daemonThreadId], cooperationPath);
+              closeThreadFilePreview();
+            }}>
+              Open in Cooperation
+            </button>
+          ) : null}
           {getBridge()?.revealFsPath ? (
             <button type="button" className="zorai-ghost-button" onClick={() => void getBridge()?.revealFsPath?.(entry.path)}>
               {/mac/i.test(navigator.platform) ? "Reveal in Finder" : "Reveal in File Explorer"}

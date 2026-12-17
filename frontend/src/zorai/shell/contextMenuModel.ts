@@ -1,5 +1,5 @@
 export type ContextMenuEntry =
-  | { kind: "item"; action: ZoraiContextMenuAction | "selectScope" | "editorAction"; label: string; enabled: boolean; payload?: string; shortcut?: string }
+  | { kind: "item"; action: ZoraiContextMenuAction | "selectScope" | "editorAction" | "openInCooperation"; label: string; enabled: boolean; payload?: string; shortcut?: string }
   | { kind: "separator" };
 
 type EditorMenuAction = { id: string; label: string; shortcut?: string };
@@ -40,7 +40,7 @@ const editorEntry = (action: EditorMenuAction): ContextMenuEntry => ({ kind: "it
 
 export const SELECT_ALL_SCOPE_SELECTOR = ".zorai-message__content, .zorai-message, .acp-message, [data-select-all-scope]";
 
-export function buildContextMenuEntries(request: ZoraiContextMenuRequest, editorActionAvailable?: (id: string) => boolean): ContextMenuEntry[] {
+export function buildContextMenuEntries(request: ZoraiContextMenuRequest, editorActionAvailable?: (id: string) => boolean, cooperationPath: string | null = null): ContextMenuEntry[] {
   const entries: ContextMenuEntry[] = [];
   if (editorActionAvailable) {
     for (const group of CODE_EDITOR_MENU_GROUPS) {
@@ -62,6 +62,7 @@ export function buildContextMenuEntries(request: ZoraiContextMenuRequest, editor
     entries.push(
       { kind: "item", action: "openLink", label: "Open Link", enabled: true, payload: request.linkURL },
       { kind: "item", action: "copyLink", label: "Copy Link", enabled: true, payload: request.linkURL },
+      ...(cooperationPath ? [{ kind: "item", action: "openInCooperation", label: "Open in Cooperation", enabled: true, payload: cooperationPath } as ContextMenuEntry] : []),
       { kind: "separator" },
     );
   }

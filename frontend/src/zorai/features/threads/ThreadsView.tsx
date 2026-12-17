@@ -63,6 +63,9 @@ import { handleZoraiAppCommand } from "../../shell/zoraiAppCommands";
 import { useShellLayoutStore } from "../../shell/shellLayoutStore";
 import { threadDeletionTarget } from "./threadFilterModel";
 import { quoteForComposer, threadHeaderMenuItems, wantsNativeContextMenu, WHOLE_THREAD } from "./threadContextMenus";
+import { createPortal } from "react-dom";
+import { CooperationPanel } from "@/zorai/features/cooperation/CooperationPanel";
+import { cooperationMatchesThread, useCooperationStore } from "@/zorai/features/cooperation/cooperationStore";
 import { threadPinMenuItems } from "./pinnedThreads";
 import { readComposerDraftInput, writeComposerDraftInput } from "./composerDraftStore";
 import { splitMessageAttachments } from "./messageAttachments";
@@ -175,6 +178,21 @@ export function ThreadsView({
 
   const [findNonce, setFindNonce] = useState(0);
   const [focusMode, setFocusMode] = useState(false);
+  const cooperationKeys = useCooperationStore((state) => state.threadKeys);
+  const cooperation = runtime.activeThread ? cooperationMatchesThread(cooperationKeys, runtime.activeThread) : false;
+  useEffect(() => {
+    if (!cooperation) return;
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if ((event.target as Element | null)?.closest?.(".monaco-editor")) return;
+      if (document.querySelector(".zorai-thread-side-panel, .zorai-thread-header__more-bar, .zorai-thread-find, .zorai-file-preview-overlay, [role=\"menu\"], [role=\"dialog\"], [role=\"listbox\"]")) return;
+      const store = useCooperationStore.getState();
+      if (store.filePath) store.showFile(null);
+      else store.close();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [cooperation]);
   useEffect(() => {
     if (!focusMode) return;
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
@@ -488,7 +506,7 @@ export function ThreadsView({
   });
   return (
     <section
-      className={["zorai-thread-surface", "zorai-native-thread-surface", variant === "compact" ? "zorai-thread-surface--compact" : "", activeTint ? "zorai-tinted-surface" : "", focusMode ? "is-focus-mode" : ""].filter(Boolean).join(" ")}
+      className={["zorai-thread-surface", "zorai-native-thread-surface", variant === "compact" ? "zorai-thread-surface--compact" : "", activeTint ? "zorai-tinted-surface" : "", focusMode ? "is-focus-mode" : "", cooperation ? "is-cooperation" : ""].filter(Boolean).join(" ")}
       style={tintStyle(activeTint) as CSSProperties | undefined}
     >
       {splitPane ? null : <ThreadSessionTabs includeSession={sessionTabFilter} onLastSessionClosed={onLastSessionClosed} onNewSession={onNewSession} />}
@@ -507,6 +525,12 @@ export function ThreadsView({
         onOpenParticipants={() => useThreadPanelStore.getState().toggle("participants")}
         focusMode={focusMode}
         onToggleFocus={() => setFocusMode((value) => !value)}
+        cooperation={cooperation}
+        onToggleCooperation={() => {
+          const store = useCooperationStore.getState();
+          if (cooperation) store.close();
+          else store.open([activeThread.id, activeThread.daemonThreadId]);
+        }}
         findOpen={findNonce > 0}
         onFind={() => setFindNonce((value) => (value > 0 ? 0 : 1))}
         messages={runtime.messages}
@@ -662,6 +686,10 @@ export function ThreadsView({
         />
       )}</Presence>
       {splitPane ? null : <ThreadFilePreviewOverlay />}
+      {cooperation ? createPortal(
+        <CooperationPanel threadId={activeThread.id} daemonThreadId={activeThread.daemonThreadId ?? null} focusComposer={() => runtime.inputRef.current?.focus()} />,
+        document.body,
+      ) : null}
     </section>
   );
 }
@@ -698,6 +726,8 @@ function ThreadHeader({
   onOpenParticipants,
   focusMode,
   onToggleFocus,
+  cooperation,
+  onToggleCooperation,
   findOpen,
   onFind,
   messages,
@@ -717,6 +747,8 @@ function ThreadHeader({
   onOpenParticipants: () => void;
   focusMode: boolean;
   onToggleFocus: () => void;
+  cooperation: boolean;
+  onToggleCooperation: () => void;
   findOpen: boolean;
   onFind: () => void;
   messages: AgentMessage[];
@@ -816,6 +848,9 @@ function ThreadHeader({
         <button type="button" className={["zorai-thread-header__icon", focusMode ? "is-active" : ""].filter(Boolean).join(" ")} title={focusMode ? "Exit focus mode (Esc)" : "Focus mode"} aria-label={focusMode ? "Exit focus mode" : "Focus mode"} aria-pressed={focusMode} onClick={onToggleFocus}>
           <ThreadHeaderIcon kind={focusMode ? "unfocus" : "focus"} />
         </button>
+        <button type="button" className={["zorai-thread-header__icon", cooperation ? "is-active" : ""].filter(Boolean).join(" ")} title={cooperation ? "Leave cooperation mode" : "Cooperation mode: write files together with the agent"} aria-label={cooperation ? "Leave cooperation mode" : "Cooperation mode"} aria-pressed={cooperation} onClick={onToggleCooperation}>
+          <ThreadHeaderIcon kind="cooperation" />
+        </button>
         {compactTools ? (
           <div ref={moreRef} className="zorai-thread-header__more-wrap">
             <button
@@ -855,7 +890,7 @@ function ThreadHeader({
   );
 }
 
-function ThreadHeaderIcon({ kind }: { kind: "info" | "find" | "handoff" | "gateway" | "participants" | "operations" | "context" | "focus" | "unfocus" }) {
+function ThreadHeaderIcon({ kind }: { kind: "info" | "find" | "handoff" | "gateway" | "participants" | "operations" | "context" | "focus" | "unfocus" | "cooperation" }) {
   const common = { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
   if (kind === "info") return <svg {...common}><circle cx="12" cy="12" r="9" /><path d="M12 11v5" /><path d="M12 8h.01" /></svg>;
   if (kind === "find") return <svg {...common}><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>;
@@ -864,6 +899,7 @@ function ThreadHeaderIcon({ kind }: { kind: "info" | "find" | "handoff" | "gatew
   if (kind === "participants") return <svg {...common}><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M16 4.5a3.5 3.5 0 0 1 0 7" /><path d="M18 14.5a6.5 6.5 0 0 1 3.5 5.5" /></svg>;
   if (kind === "focus") return <svg {...common}><path d="M4 9V4h5" /><path d="M20 9V4h-5" /><path d="M4 15v5h5" /><path d="M20 15v5h-5" /></svg>;
   if (kind === "unfocus") return <svg {...common}><path d="M9 4v5H4" /><path d="M15 4v5h5" /><path d="M9 20v-5H4" /><path d="M15 20v-5h5" /></svg>;
+  if (kind === "cooperation") return <svg {...common}><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M12 4v16" /><path d="M15 9h3" /><path d="M15 13h3" /><path d="M6 9h3" /></svg>;
   if (kind === "operations") return <svg {...common}><path d="M22 12h-4l-3 8-6-16-3 8H2" /></svg>;
   return <svg {...common}><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M15 4v16" /></svg>;
 }

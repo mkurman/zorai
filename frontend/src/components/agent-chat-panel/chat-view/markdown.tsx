@@ -121,6 +121,11 @@ async function resolveThreadFileLink(href: string): Promise<string | null> {
   return resolveRelativeFileLink(href, await activeThreadLinkRoots(), localPathExists);
 }
 
+export async function resolveMessageFileLink(href: string): Promise<string | null> {
+  if (isRelativeFileHref(href)) return resolveThreadFileLink(href);
+  return localFilePathFromHref(href);
+}
+
 async function localPathExists(path: string): Promise<boolean> {
   const slash = path.lastIndexOf("/");
   if (slash <= 0) return false;
