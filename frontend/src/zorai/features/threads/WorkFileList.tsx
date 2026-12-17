@@ -6,7 +6,7 @@ import type { WorkContextEntry } from "@/lib/agentWorkContext";
 import { shortenHomePath } from "@/lib/workspaceStore";
 import { CodeFileIcon, CodeFolderChevron } from "@/zorai/features/code/CodeFileIcon";
 import { CodeContextMenu } from "@/zorai/features/code/CodeToolbarMenu";
-import { workContextFileName, workContextRelativePath } from "./compactSessionModel";
+import { latestWorkContextEntryPerFile, workContextFileName, workContextRelativePath } from "./compactSessionModel";
 import { buildFileTree, type FileTreeNode } from "./fileTreeModel";
 import { useFileViewPrefsStore } from "./fileViewPrefsStore";
 import { workFileMenuItems } from "./workFileMenu";
@@ -15,12 +15,13 @@ import { absoluteCooperationPath } from "@/zorai/features/cooperation/cooperatio
 
 export type WorkFileRowExtras = { className?: string; stats?: ReactNode; actions?: ReactNode };
 
-export function WorkFileList({ entries, workspaceRoot, onOpen, rowExtras }: {
+export function WorkFileList({ entries: changes, workspaceRoot, onOpen, rowExtras }: {
   entries: WorkContextEntry[];
   workspaceRoot: string | null;
   onOpen: (entry: WorkContextEntry) => void;
   rowExtras?: (entry: WorkContextEntry) => WorkFileRowExtras;
 }) {
+  const entries = useMemo(() => latestWorkContextEntryPerFile(changes), [changes]);
   const fileViewMode = useFileViewPrefsStore((state) => state.mode);
   const setFileViewMode = useFileViewPrefsStore((state) => state.setMode);
   const [collapsedFolders, setCollapsedFolders] = useState<Set<string>>(() => new Set());

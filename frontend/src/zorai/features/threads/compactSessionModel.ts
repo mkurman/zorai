@@ -98,6 +98,17 @@ export function pendingWorkContextEntries(
   });
 }
 
+export function latestWorkContextEntryPerFile(entries: WorkContextEntry[]): WorkContextEntry[] {
+  const latest = new Map<string, WorkContextEntry>();
+  for (const entry of entries) {
+    const key = `${entry.repoRoot ?? ""}\u0000${entry.path}`;
+    const current = latest.get(key);
+    if (!current || entry.updatedAt > current.updatedAt) latest.set(key, entry);
+  }
+  const kept = new Set(latest.values());
+  return entries.filter((entry) => kept.has(entry));
+}
+
 export function editorReviewKeysForPath(entries: WorkContextEntry[], path: string): string[] {
   return entries.flatMap((entry) => (entry.path === path && entry.operationId ? [reviewKey(entry.operationId, entry.path)] : []));
 }

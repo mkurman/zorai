@@ -6,7 +6,6 @@ import {
   resolveThreadMessageWindow,
   stackedThreadMessageHeight,
   threadMessageItemKey,
-  threadMessageScrollCompensation,
   THREAD_MESSAGE_ESTIMATED_HEIGHT_PX,
   THREAD_MESSAGE_ROW_GAP_PX,
   type ThreadMessageWindow,
@@ -105,35 +104,9 @@ export function useThreadMessageWindow(options: {
     if (!(height > 0)) return;
     const previous = heightsRef.current[key];
     const scroller = scrollerRef.current;
-    const index = itemKeysRef.current.indexOf(key);
-    if (scroller && index >= 0 && previous != null && Math.abs(previous - height) >= 1) {
-      if (followBottomRef.current) {
-        scroller.scrollTop = scroller.scrollHeight;
-      } else {
-        scroller.scrollTop += threadMessageScrollCompensation({
-          heights: itemKeysRef.current.map((itemKey) => heightsRef.current[itemKey]),
-          index,
-          previous,
-          height,
-          scrollTop: scroller.scrollTop,
-        });
-      }
-      setScrollTop(scroller.scrollTop);
-    } else if (scroller && followBottomRef.current && previous == null) {
+    if (scroller && followBottomRef.current && (previous == null || Math.abs(previous - height) >= 1)) {
       scroller.scrollTop = scroller.scrollHeight;
       setScrollTop(scroller.scrollTop);
-    } else if (scroller && index >= 0 && previous == null) {
-      const delta = threadMessageScrollCompensation({
-        heights: itemKeysRef.current.map((itemKey) => heightsRef.current[itemKey]),
-        index,
-        previous,
-        height,
-        scrollTop: scroller.scrollTop,
-      });
-      if (delta !== 0) {
-        scroller.scrollTop += delta;
-        setScrollTop(scroller.scrollTop);
-      }
     }
     setHeights((current) => {
       if (current[key] != null && Math.abs(current[key] - height) < 1) return current;

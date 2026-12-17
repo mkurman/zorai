@@ -8,6 +8,7 @@ import {
   compactSessionHasContent,
   countDiffStats,
   editorReviewKeysForPath,
+  latestWorkContextEntryPerFile,
   flattenSpawnedRuns,
   gitStatusMatchesPath,
   isRelativeWorkspacePath,
@@ -84,6 +85,23 @@ describe("compact code-agent session bar", () => {
     ];
     const decided = editorReviewKeysForPath(entries, "/repo/run.sh");
     expect(pendingReviewFiles(editorChanges, decided).map((file) => file.path)).toEqual(["/repo/other.sh"]);
+  });
+
+  it("lists a file the agent edited several times once, as its latest change, while keeping same-named files from other repos", () => {
+    const change = (path: string, updatedAt: number, extra: Partial<WorkContextEntry> = {}) => ({ path, updatedAt, source: "agent", isText: true, ...extra }) as WorkContextEntry;
+    const files = latestWorkContextEntryPerFile([
+      change("/t/specs/lfm3-run.md", 30, { operationId: "op-3" }),
+      change("/t/specs/inference-audit.md", 20),
+      change("/t/specs/lfm3-run.md", 10, { operationId: "op-1" }),
+      change("README.md", 5, { repoRoot: "/a" }),
+      change("README.md", 4, { repoRoot: "/b" }),
+    ]);
+    expect(files.map((entry) => [entry.path, entry.updatedAt])).toEqual([
+      ["/t/specs/lfm3-run.md", 30],
+      ["/t/specs/inference-audit.md", 20],
+      ["README.md", 5],
+      ["README.md", 4],
+    ]);
   });
 
   it("reverts from an operation snapshot when the work context recorded one", () => {

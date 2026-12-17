@@ -2016,7 +2016,6 @@
   min-height: 0;
   overflow: auto;
   scrollbar-gutter: stable both-edges;
-  overflow-anchor: none;
   padding: 24px 24px 12px;
   container: zorai-thread-chat / inline-size;
   will-change: scroll-position;

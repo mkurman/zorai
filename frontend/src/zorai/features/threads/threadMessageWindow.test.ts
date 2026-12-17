@@ -1,9 +1,9 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import {
   resolveThreadMessageWindow,
   stackedThreadMessageHeight,
-  threadMessageScrollCompensation,
 } from "./threadMessageWindow";
 
 const heights = Array.from({ length: 12 }, () => 100);
@@ -90,40 +90,11 @@ describe("resolveThreadMessageWindow", () => {
   });
 });
 
-describe("threadMessageScrollCompensation", () => {
-  it("keeps the view still when an older message first mounts above it taller than estimated", () => {
-    expect(threadMessageScrollCompensation({
-      heights: [undefined, undefined, 100, 100],
-      index: 1,
-      previous: undefined,
-      height: 1500,
-      scrollTop: 400,
-      gap: 0,
-      estimatedHeight: 160,
-    })).toBe(1340);
-  });
-
-  it("keeps compensating re-measured rows above the viewport", () => {
-    expect(threadMessageScrollCompensation({
-      heights: [100, 300, 100],
-      index: 1,
-      previous: 300,
-      height: 250,
-      scrollTop: 450,
-      gap: 0,
-      estimatedHeight: 160,
-    })).toBe(-50);
-  });
-
-  it("leaves the scroll alone for a row that reaches into the viewport", () => {
-    expect(threadMessageScrollCompensation({
-      heights: [100, undefined, 100],
-      index: 1,
-      previous: undefined,
-      height: 1500,
-      scrollTop: 200,
-      gap: 0,
-      estimatedHeight: 160,
-    })).toBe(0);
+describe("thread scroller anchoring", () => {
+  it("lets the browser hold the reading position when rows above resize, since the windowed list no longer corrects scroll by hand", () => {
+    const styleSource = readFileSync(new URL("../../styles/zorai.css", import.meta.url), "utf8");
+    const scroller = styleSource.slice(styleSource.indexOf(".zorai-thread-chat-scroll {"), styleSource.indexOf("}", styleSource.indexOf(".zorai-thread-chat-scroll {")));
+    expect(scroller).toContain("overflow: auto");
+    expect(scroller).not.toContain("overflow-anchor: none");
   });
 });
