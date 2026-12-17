@@ -132,6 +132,38 @@ describe("buildDisplayItems", () => {
     expect(toolLists[0].groups.map((group) => group.toolName)).toEqual(["read_file", "search_files"]);
   });
 
+  it("treats a still-running tool call as finished once the agent has moved on to a later batch", () => {
+    const items = buildDisplayItems([
+      message({ id: "user", role: "user", content: "Investigate", createdAt: 1 }),
+      message({ id: "assistant-batch-1", role: "assistant", content: "", toolCalls: [{ id: "call-a", name: "read_file", arguments: "{}" }], createdAt: 2 }),
+      message({ id: "tool-a", role: "tool", toolCallId: "call-a", toolName: "read_file", toolStatus: "executing", content: "", createdAt: 3 }),
+      message({ id: "assistant-batch-2", role: "assistant", content: "", toolCalls: [{ id: "call-b", name: "search_files", arguments: "{}" }], createdAt: 4 }),
+      message({ id: "tool-b", role: "tool", toolCallId: "call-b", toolName: "search_files", toolStatus: "executing", content: "", createdAt: 5 }),
+    ]);
+
+    const toolList = items.find((item) => item.type === "toolList");
+    expect(toolList?.type === "toolList" ? toolList.groups.map((group) => group.status) : []).toEqual(["done", "executing"]);
+    expect(toolList?.type === "toolList" ? toolList.groups[0].completedAt : undefined).toBe(5);
+  });
+
+  it("keeps parallel calls from the same batch running until their own results arrive", () => {
+    const items = buildDisplayItems([
+      message({ id: "user", role: "user", content: "Investigate", createdAt: 1 }),
+      message({
+        id: "assistant-batch",
+        role: "assistant",
+        content: "",
+        toolCalls: [{ id: "call-a", name: "read_file", arguments: "{}" }, { id: "call-b", name: "search_files", arguments: "{}" }],
+        createdAt: 2,
+      }),
+      message({ id: "tool-a", role: "tool", toolCallId: "call-a", toolName: "read_file", toolStatus: "executing", content: "", createdAt: 3 }),
+      message({ id: "tool-b", role: "tool", toolCallId: "call-b", toolName: "search_files", toolStatus: "executing", content: "", createdAt: 4 }),
+    ]);
+
+    const toolList = items.find((item) => item.type === "toolList");
+    expect(toolList?.type === "toolList" ? toolList.groups.map((group) => group.status) : []).toEqual(["executing", "executing"]);
+  });
+
   it("assigns distinct stable identities to tool lists when a provider reuses call ids across user turns", () => {
     const items = buildDisplayItems([
       message({ id: "user-1", role: "user", content: "First", createdAt: 1 }),

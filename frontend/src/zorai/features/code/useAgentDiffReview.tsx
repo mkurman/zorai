@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getBridge } from "@/lib/bridge";
 import { pushToast } from "@/lib/toastStore";
+import { isRelativeWorkspacePath, workContextRelativePath } from "@/zorai/features/threads/compactSessionModel";
 import { pendingReviewFiles, reviewKey, useAgentDiffReviewStore, type AgentChangeEntry, type PendingReviewFile } from "./agentDiffReviewStore";
 
 type Snapshot = { before: string; existed: boolean } | null;
@@ -48,6 +49,23 @@ export function useAgentDiffReview({ root, threadId, changes, activePath, openFi
     markDecided(threadId, files.flatMap((file) => file.operationIds.map((operationId) => reviewKey(operationId, file.path))));
   };
 
+  const keepFiles = async (files: PendingReviewFile[]) => {
+    const bridge = getBridge();
+    setBusy(true);
+    const failed: string[] = [];
+    for (const file of files) {
+      const relative = root ? workContextRelativePath(file.path, root) : file.path;
+      try {
+        if (root && bridge?.workspaceGitStage && isRelativeWorkspacePath(relative)) await bridge.workspaceGitStage(root, relative);
+      } catch {
+        failed.push(file.path);
+      }
+      decide([file]);
+    }
+    setBusy(false);
+    if (failed.length > 0) pushToast(`Kept the agent's changes, but could not stage ${failed.join(", ")} in git.`, "error");
+  };
+
   const undoFiles = async (files: PendingReviewFile[]) => {
     const bridge = getBridge();
     if (!root || !bridge?.workspaceWriteFile) return;
@@ -92,11 +110,11 @@ export function useAgentDiffReview({ root, threadId, changes, activePath, openFi
       <button type="button" title={active ? "Next changed file" : "Open the first changed file"} onClick={() => step(active ? 1 : 0)}>›</button>
       {active ? (
         <>
-          <button type="button" disabled={busy} title="Keep every agent change in this file" onClick={() => decide([active])}>Keep file</button>
+          <button type="button" disabled={busy} title="Keep every agent change in this file" onClick={() => void keepFiles([active])}>Keep file</button>
           <button type="button" disabled={busy} title="Restore this file to how it was before the agent changed it" onClick={() => void undoFiles([active])}>Undo file</button>
         </>
       ) : null}
-      <button type="button" disabled={busy} title="Keep every agent change in every file" onClick={() => decide(pending)}>Keep all</button>
+      <button type="button" disabled={busy} title="Keep every agent change in every file" onClick={() => void keepFiles(pending)}>Keep all</button>
       <button
         type="button"
         disabled={busy}

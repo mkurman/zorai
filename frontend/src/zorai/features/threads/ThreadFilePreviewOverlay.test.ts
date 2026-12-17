@@ -29,7 +29,7 @@ vi.mock("@/lib/settingsStore", () => {
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { loadFilePreviewSection, mediaKindForPath, mediaUrlForPath, PreviewSectionView } from "./ThreadFilePreviewOverlay";
+import { loadFilePreviewSection, mediaKindForPath, mediaUrlForPath, PreviewSectionView, resolveMarkdownImageSrc } from "./ThreadFilePreviewOverlay";
 
 describe("loadFilePreviewSection", () => {
   beforeEach(() => {
@@ -145,6 +145,16 @@ describe("media previews", () => {
     expect(mediaUrlForPath("/tmp/a?b.webm")).toBe("zorai-media://local/tmp/a%3Fb.webm");
   });
 
+  it("loads markdown images relative to the previewed file, the way the document's author wrote them", () => {
+    const doc = "/mnt/e/research/docs/blog.md";
+    expect(resolveMarkdownImageSrc(doc, "figures/two lineages.png")).toBe("zorai-media://local/mnt/e/research/docs/figures/two%20lineages.png");
+    expect(resolveMarkdownImageSrc(doc, "./a.svg")).toBe("zorai-media://local/mnt/e/research/docs/a.svg");
+    expect(resolveMarkdownImageSrc(doc, "../assets/b%20c.png?raw=1")).toBe("zorai-media://local/mnt/e/research/assets/b%20c.png");
+    expect(resolveMarkdownImageSrc(doc, "/tmp/abs.png")).toBe("zorai-media://local/tmp/abs.png");
+    expect(resolveMarkdownImageSrc(doc, "https://example.com/x.png")).toBe("https://example.com/x.png");
+    expect(resolveMarkdownImageSrc(doc, "data:image/png;base64,AAAA")).toBe("data:image/png;base64,AAAA");
+  });
+
   it("recognises which files open in the image or media lightbox", () => {
     expect(mediaKindForPath("/x/shot.PNG")).toBe("image");
     expect(mediaKindForPath("/x/clip.mov")).toBe("video");
@@ -174,5 +184,29 @@ describe("HTML file preview", () => {
     } finally {
       settingsState.settings.allowInteractiveEmbeds = true;
     }
+  });
+});
+
+describe("git diff section", () => {
+  const diff = { title: "Git diff", kind: "git-diff" as const, text: "+added", path: "/repo/a.md" };
+  const render = (section: Parameters<typeof PreviewSectionView>[0]["section"]) => renderToStaticMarkup(createElement(PreviewSectionView, { section }));
+
+  it("remembers that the operator collapsed the diff so the next file opens with the preview taking the space", () => {
+    const store = new Map<string, string>([["zorai.filePreview.gitDiffCollapsed", "1"]]);
+    vi.stubGlobal("window", { localStorage: { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => store.set(key, value) } });
+    try {
+      const html = render(diff);
+      expect(html).toContain("is-collapsed");
+      expect(html).toContain('aria-expanded="false"');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("opens expanded by default and only offers the toggle on the diff, not on the file preview", () => {
+    const html = render(diff);
+    expect(html).toContain('aria-expanded="true"');
+    expect(html).not.toContain("is-collapsed");
+    expect(render({ title: "File preview", kind: "file-preview", text: "hi", path: "/repo/a.txt" })).not.toContain("zorai-file-preview-overlay__collapse");
   });
 });

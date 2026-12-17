@@ -1,6 +1,6 @@
 import { LoadingPanel } from "@/components/LoadingState";
 import { MarkdownContent } from "@/components/agent-chat-panel/chat-view/markdown";
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { languageForWorkspacePath } from "@/zorai/features/code/codeLanguages";
 import { fetchFilePreview, fetchGitDiff } from "@/lib/agentWorkContext";
 import { getBridge } from "@/lib/bridge";
@@ -12,6 +12,8 @@ import {
 } from "./threadContextPreview";
 import { useThreadFilePreview } from "./ThreadFilePreviewContext";
 import { ImageLightbox } from "./ImageLightbox";
+import { ThreadFindBar } from "./ThreadFindBar";
+import { shortcutMatches } from "@/zorai/features/shortcuts/appShortcuts";
 import { MediaLightbox } from "./MediaLightbox";
 import { DataTable } from "@/components/data-viewers/DataTable";
 import { MermaidDiagram, MermaidEditor } from "@/components/data-viewers/MermaidDiagram";
@@ -24,6 +26,10 @@ import { dataEngineAvailable, isEngineDataPath, isEngineOnlyDataPath } from "@/c
 import { CodeFileIcon, CodeFolderChevron } from "@/zorai/features/code/CodeFileIcon";
 
 import { preloadCodeEditor } from "@/zorai/features/code/codeEditorPreload";
+import { useAgentChatPanelRuntime } from "@/components/agent-chat-panel/runtime/context";
+import { useWorkspaceContextStore } from "@/lib/workspaceContextStore";
+import { absoluteCooperationPath } from "@/zorai/features/cooperation/cooperationModel";
+import { useCooperationStore } from "@/zorai/features/cooperation/cooperationStore";
 const MonacoReadOnlyView = lazy(() => import("@/components/WorkspaceCodeEditor").then((module) => ({ default: module.MonacoReadOnlyView })));
 
 type PreviewSection = {
@@ -128,6 +134,25 @@ export function mediaUrlForPath(path: string): string {
   return `zorai-media://local${encodeURI(absolute).replace(/\?/g, "%3F").replace(/#/g, "%23")}`;
 }
 
+export function resolveMarkdownImageSrc(markdownPath: string, src: string): string {
+  if (/^([a-z][a-z0-9+.-]*:|\/\/|#)/i.test(src)) return src;
+  const pathPart = src.split(/[?#]/)[0];
+  let decoded = pathPart;
+  try {
+    decoded = decodeURIComponent(pathPart);
+  } catch {
+    decoded = pathPart;
+  }
+  if (decoded.startsWith("/") || decoded.startsWith("~/")) return mediaUrlForPath(decoded);
+  const segments = markdownPath.replace(/\\/g, "/").split("/").slice(0, -1);
+  for (const segment of decoded.replace(/\\/g, "/").split("/")) {
+    if (segment === "" || segment === ".") continue;
+    if (segment === "..") segments.pop();
+    else segments.push(segment);
+  }
+  return mediaUrlForPath(segments.join("/"));
+}
+
 export function ThreadFilePreviewOverlay() {
   const { previewTarget, openThreadFilePreview, closeThreadFilePreview } = useThreadFilePreview();
   const entry = previewTarget?.entry ?? null;
@@ -140,6 +165,11 @@ export function ThreadFilePreviewOverlay() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const entryKey = useMemo(() => entry ? threadContextEntryKey(entry) : "", [entry]);
+  const bodyRef = useRef<HTMLDivElement | null>(null);
+  const cooperationThread = useAgentChatPanelRuntime().activeThread;
+  const cooperationRoot = useWorkspaceContextStore((state) => (cooperationThread ? state.byThreadId[cooperationThread.id]?.root ?? null : null));
+  const cooperationPath = entry && entry.isText !== false ? absoluteCooperationPath(entry.path, entry.repoRoot ?? cooperationRoot) : null;
+  const [findOpen, setFindOpen] = useState(false);
 
   useEffect(() => {
     if (!entry) {
@@ -189,17 +219,31 @@ export function ThreadFilePreviewOverlay() {
 
   useEffect(() => {
     if (!entry) return;
+    const onFindShortcut = (event: KeyboardEvent) => {
+      if (!shortcutMatches("thread.find", event) || !bodyRef.current) return;
+      if ((event.target as Element | null)?.closest?.(".monaco-editor")) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setFindOpen((open) => !open);
+    };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (event.defaultPrevented) return;
+      if (event.key === "Escape" && findOpen) {
+        setFindOpen(false);
+      } else if (event.key === "Escape") {
         closeThreadFilePreview();
       } else if (event.altKey && event.key === "ArrowLeft" && backTarget) {
         event.preventDefault();
         openThreadFilePreview(backTarget, trail.slice(0, -1));
       }
     };
+    window.addEventListener("keydown", onFindShortcut, true);
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [backTarget, closeThreadFilePreview, entry, openThreadFilePreview, trail]);
+    return () => {
+      window.removeEventListener("keydown", onFindShortcut, true);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [backTarget, closeThreadFilePreview, entry, findOpen, openThreadFilePreview, trail]);
 
   if (!entry) return null;
 
@@ -231,6 +275,14 @@ export function ThreadFilePreviewOverlay() {
           <span>Type: {entry.kind ?? "file"}</span>
         </div>
         <div className="zorai-file-preview-overlay__actions">
+          {cooperationPath && cooperationThread ? (
+            <button type="button" className="zorai-ghost-button" title="Edit this file together with the agent" onClick={() => {
+              useCooperationStore.getState().open([cooperationThread.id, cooperationThread.daemonThreadId], cooperationPath);
+              closeThreadFilePreview();
+            }}>
+              Open in Cooperation
+            </button>
+          ) : null}
           {getBridge()?.revealFsPath ? (
             <button type="button" className="zorai-ghost-button" onClick={() => void getBridge()?.revealFsPath?.(entry.path)}>
               {/mac/i.test(navigator.platform) ? "Reveal in Finder" : "Reveal in File Explorer"}
@@ -242,7 +294,7 @@ export function ThreadFilePreviewOverlay() {
         </div>
       </header>
 
-      <div className="zorai-file-preview-overlay__body">
+      <div ref={bodyRef} className="zorai-file-preview-overlay__body">
         {error ? <div className="zorai-empty zorai-empty--danger">{error}</div> : null}
         {loading ? <LoadingPanel label="Loading file preview…" /> : null}
         {!loading && !error && sections.length === 0 ? (
@@ -252,6 +304,7 @@ export function ThreadFilePreviewOverlay() {
           <PreviewSectionView key={`${entryKey}:${section.title}:${section.kind}`} section={section} />
         ))}
       </div>
+      {findOpen ? <ThreadFindBar scrollerRef={bodyRef} domRoot={bodyRef} label="Find in preview" onClose={() => setFindOpen(false)} /> : null}
     </section>
   );
 }
@@ -261,6 +314,7 @@ export function PreviewSectionView({ section }: { section: PreviewSection }) {
   const isFile = section.kind === "file-preview" && section.text !== BINARY_NOTICE && section.text !== MISSING_NOTICE;
   const content = section.truncated ? section.text.slice(0, -TRUNCATION_SUFFIX.length) : section.text;
   const isMarkdown = isFile && MARKDOWN_PREVIEW_PATTERN.test(path);
+  const resolveImageSrc = useCallback((src: string) => resolveMarkdownImageSrc(path, src), [path]);
   const isMermaid = isFile && MERMAID_PREVIEW_PATTERN.test(path);
   const embedsAllowed = useSettingsStore((state) => state.settings.allowInteractiveEmbeds !== false);
   const isHtml = isFile && HTML_PREVIEW_PATTERN.test(path) && embedsAllowed && !section.truncated;
@@ -279,11 +333,30 @@ export function PreviewSectionView({ section }: { section: PreviewSection }) {
   const [savedSource, setSavedSource] = useState<string | null>(null);
   const mermaidSource = savedSource ?? content;
   const modes = isMermaid ? MERMAID_MODES : table || useEngine ? TABLE_MODES : isMarkdown ? MARKDOWN_MODES : isHtml ? HTML_MODES : null;
+  const collapsible = section.kind === "git-diff";
+  const [collapsed, setCollapsed] = useState(() => collapsible && readGitDiffCollapsed());
 
   return (
-    <article className="zorai-file-preview-overlay__section">
+    <article className={["zorai-file-preview-overlay__section", collapsible ? "is-collapsible" : "", collapsed ? "is-collapsed" : ""].filter(Boolean).join(" ")}>
       <div className="zorai-file-preview-overlay__section-header">
-        <div className="zorai-section-label">{section.title}</div>
+        {collapsible ? (
+          <button
+            type="button"
+            className="zorai-section-label zorai-file-preview-overlay__collapse"
+            aria-expanded={!collapsed}
+            title={collapsed ? `Expand ${section.title.toLowerCase()}` : `Collapse ${section.title.toLowerCase()}`}
+            onClick={() => {
+              const next = !collapsed;
+              setCollapsed(next);
+              writeGitDiffCollapsed(next);
+            }}
+          >
+            <CodeFolderChevron expanded={!collapsed} />
+            {section.title}
+          </button>
+        ) : (
+          <div className="zorai-section-label">{section.title}</div>
+        )}
         {modes ? (
           <ViewModeToggle modes={modes} value={mode} onChange={setMode} label="File view mode" />
         ) : null}
@@ -296,7 +369,7 @@ export function PreviewSectionView({ section }: { section: PreviewSection }) {
         <EngineDataTable path={path} />
       ) : isMarkdown && mode === "preview" ? (
         <div className="zorai-file-preview-overlay__markdown">
-          <MarkdownContent content={section.text} />
+          <MarkdownContent content={section.text} resolveImageSrc={resolveImageSrc} />
         </div>
       ) : htmlDocument && mode === "preview" ? (
         <iframe className="zorai-file-preview-overlay__html" title={path.split("/").pop() || "HTML preview"} sandbox="allow-scripts" srcDoc={htmlDocument} />
@@ -315,6 +388,24 @@ export function PreviewSectionView({ section }: { section: PreviewSection }) {
       )}
     </article>
   );
+}
+
+const GIT_DIFF_COLLAPSED_KEY = "zorai.filePreview.gitDiffCollapsed";
+
+function readGitDiffCollapsed(): boolean {
+  try {
+    return window.localStorage.getItem(GIT_DIFF_COLLAPSED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeGitDiffCollapsed(collapsed: boolean): void {
+  try {
+    window.localStorage.setItem(GIT_DIFF_COLLAPSED_KEY, collapsed ? "1" : "0");
+  } catch {
+    return;
+  }
 }
 
 function DirectoryListing({ path, entries }: { path: string; entries: ZoraiWorkspaceEntry[] }) {

@@ -1,4 +1,4 @@
-import { memo, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, memo, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import type { Components } from "react-markdown";
@@ -121,6 +121,11 @@ async function resolveThreadFileLink(href: string): Promise<string | null> {
   return resolveRelativeFileLink(href, await activeThreadLinkRoots(), localPathExists);
 }
 
+export async function resolveMessageFileLink(href: string): Promise<string | null> {
+  if (isRelativeFileHref(href)) return resolveThreadFileLink(href);
+  return localFilePathFromHref(href);
+}
+
 async function localPathExists(path: string): Promise<boolean> {
   const slash = path.lastIndexOf("/");
   if (slash <= 0) return false;
@@ -180,9 +185,13 @@ function MarkdownLink({ href, children }: { href?: string; children?: ReactNode 
   );
 }
 
-function MarkdownImage({ src, alt }: { src?: string; alt?: string }) {
+const MarkdownImageSrcContext = createContext<((src: string) => string) | null>(null);
+
+function MarkdownImage({ src: rawSrc, alt }: { src?: string; alt?: string }) {
   const [open, setOpen] = useState(false);
-  if (!src) return null;
+  const resolveSrc = useContext(MarkdownImageSrcContext);
+  if (!rawSrc) return null;
+  const src = resolveSrc ? resolveSrc(rawSrc) : rawSrc;
   return (
     <>
       <img
@@ -450,10 +459,12 @@ export const MarkdownContent = memo(function MarkdownContent({
   content,
   streaming = false,
   filePreview = false,
+  resolveImageSrc,
 }: {
   content: string;
   streaming?: boolean;
   filePreview?: boolean;
+  resolveImageSrc?: (src: string) => string;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const renderMode = markdownRenderMode(streaming);
@@ -488,9 +499,11 @@ export const MarkdownContent = memo(function MarkdownContent({
   return (
     <div ref={rootRef} className="acp-md">
       <MathSegmentsContext.Provider value={mathRendering}>
+        <MarkdownImageSrcContext.Provider value={resolveImageSrc ?? null}>
         <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={filePreview ? [rehypeRaw, rehypeSanitize] : undefined} components={filePreview ? filePreviewMarkdownComponents : markdownComponents}>
           {protectedMath.content}
         </ReactMarkdown>
+        </MarkdownImageSrcContext.Provider>
       </MathSegmentsContext.Provider>
     </div>
   );

@@ -11,6 +11,7 @@ import { useWorkspaceEditorRequestStore } from "@/lib/workspaceEditorRequestStor
 import {
   compactSessionHasContent,
   countDiffStats,
+  editorReviewKeysForPath,
   flattenSpawnedRuns,
   gitStatusMatchesPath,
   isRelativeWorkspacePath,
@@ -35,6 +36,7 @@ import { WorkFileList, WorkTodoList, type WorkFileRowExtras } from "./WorkFileLi
 import { ThreadGoalStatus, ThreadGoalStatusDot } from "./ThreadGoalStatus";
 import { goalRunForThread } from "./threadGoalModel";
 import { formatGoalRunStatus, isGoalRunTerminal } from "@/lib/goalRuns";
+import { useAgentDiffReviewStore } from "@/zorai/features/code/agentDiffReviewStore";
 
 const MAX_TRACKED_FILES = 40;
 const GOAL_REFRESH_MS = 10_000;
@@ -47,6 +49,7 @@ export function ThreadCompactSessionBar({ reviewActions = true }: { reviewAction
     localThreadId ? state.byThreadId[localThreadId]?.root ?? null : null
   ));
   const requestFileView = useWorkspaceEditorRequestStore((state) => state.requestFileView);
+  const markReviewDecided = useAgentDiffReviewStore((state) => state.markDecided);
   const { openThreadFilePreview } = useThreadFilePreview();
   const [entries, setEntries] = useState<WorkContextEntry[]>([]);
   const [statsByPath, setStatsByPath] = useState<Record<string, FileLineStats>>({});
@@ -107,9 +110,10 @@ export function ThreadCompactSessionBar({ reviewActions = true }: { reviewAction
     setStatusByRoot(next);
   }, [entries, workspaceRoot]);
 
+  const editorReviewDecided = useAgentDiffReviewStore((state) => (daemonThreadId ? state.decided[daemonThreadId] : undefined));
   useEffect(() => {
     void refreshGitStatus();
-  }, [refreshGitStatus]);
+  }, [refreshGitStatus, editorReviewDecided]);
 
   const pending = useMemo(
     () => pendingWorkContextEntries(entries, statusByRoot, workspaceRoot),
@@ -207,6 +211,11 @@ export function ThreadCompactSessionBar({ reviewActions = true }: { reviewAction
     openThreadFilePreview(entry);
   };
 
+  const settleEditorReview = (entry: WorkContextEntry) => {
+    if (!daemonThreadId) return;
+    markReviewDecided(daemonThreadId, editorReviewKeysForPath(entries, entry.path));
+  };
+
   const keepFile = async (entry: WorkContextEntry) => {
     const root = entry.repoRoot ?? workspaceRoot;
     const relative = root ? workContextRelativePath(entry.path, root) : entry.path;
@@ -218,6 +227,7 @@ export function ThreadCompactSessionBar({ reviewActions = true }: { reviewAction
       } else if (root && bridge?.workspaceGitStage) {
         await bridge.workspaceGitStage(root, relative);
       }
+      settleEditorReview(entry);
     } catch (reason) {
       pushToast(`Could not keep ${workContextFileName(entry.path)}: ${reason instanceof Error ? reason.message : String(reason)}`, "error");
     } finally {
@@ -233,11 +243,14 @@ export function ThreadCompactSessionBar({ reviewActions = true }: { reviewAction
     setBusyPath(entry.path);
     try {
       if (rejectUsesOperationSnapshot(entry) && entry.operationId && bridge?.agentRevertFileOperation) {
-        await bridge.agentRevertFileOperation(entry.operationId);
+        const result = await bridge.agentRevertFileOperation(entry.operationId);
+        if (result?.ok === false || result?.error) throw new Error(result.error || "Operation revert failed.");
+        settleEditorReview(entry);
       } else if (!isRelativeWorkspacePath(relative)) {
         pushToast(`${workContextFileName(entry.path)} is outside the repository and has no operation snapshot to restore.`, "info");
       } else if (root && bridge?.workspaceGitDiscard) {
         await bridge.workspaceGitDiscard(root, relative);
+        settleEditorReview(entry);
       }
       await refresh();
     } catch (reason) {

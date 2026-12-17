@@ -1,15 +1,17 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import type { AgentMessage } from "@/lib/agentStore";
-import { buildFindPattern, clearThreadFindHighlights, findThreadMatches, paintThreadFindHighlights } from "./threadFind";
+import { buildFindPattern, clearThreadFindHighlights, findDomRanges, findThreadMatches, paintDomFindHighlights, paintThreadFindHighlights } from "./threadFind";
 import { useThreadPanelStore } from "./threadSidePanel";
 
 const REVEAL_SETTLE_MS = 260;
 
-export function ThreadFindBar({ messages, scrollerRef, reveal, onClose }: {
-  messages: AgentMessage[];
+export function ThreadFindBar({ messages = [], scrollerRef, reveal, domRoot, label = "Find in thread", onClose }: {
+  messages?: AgentMessage[];
   scrollerRef: RefObject<HTMLElement | null>;
-  reveal: (messageId: string) => void;
+  reveal?: (messageId: string) => void;
+  domRoot?: RefObject<HTMLElement | null>;
+  label?: string;
   onClose: () => void;
 }) {
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -49,8 +51,29 @@ export function ThreadFindBar({ messages, scrollerRef, reveal, onClose }: {
   const [regex, setRegex] = useState(false);
   const pattern = useMemo(() => buildFindPattern(query, regex), [query, regex]);
   const validPattern = pattern === "invalid" ? null : pattern;
-  const matches = useMemo(() => findThreadMatches(messages, validPattern), [messages, validPattern]);
-  const current = matches.length > 0 ? matches[Math.min(index, matches.length - 1)] : null;
+  const threadMatches = useMemo(() => (domRoot ? [] : findThreadMatches(messages, validPattern)), [domRoot, messages, validPattern]);
+  const [domVersion, setDomVersion] = useState(0);
+  const domRanges = useMemo(
+    () => (domRoot?.current ? findDomRanges(domRoot.current, validPattern) : []),
+    [domRoot, validPattern, domVersion],
+  );
+  const matchCount = domRoot ? domRanges.length : threadMatches.length;
+  const current = threadMatches.length > 0 ? threadMatches[Math.min(index, threadMatches.length - 1)] : null;
+
+  useEffect(() => {
+    const root = domRoot?.current;
+    if (!root) return;
+    let timer = 0;
+    const observer = new MutationObserver(() => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setDomVersion((value) => value + 1), 120);
+    });
+    observer.observe(root, { childList: true, subtree: true, characterData: true });
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(timer);
+    };
+  }, [domRoot]);
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -59,9 +82,15 @@ export function ThreadFindBar({ messages, scrollerRef, reveal, onClose }: {
   }, []);
 
   useEffect(() => {
+    if (!domRoot) return;
+    const range = paintDomFindHighlights(domRanges, index);
+    range?.startContainer.parentElement?.scrollIntoView({ block: "center" });
+  }, [domRoot, domRanges, index]);
+
+  useEffect(() => {
     const scroller = scrollerRef.current;
-    if (!scroller) return;
-    if (current) reveal(current.messageId);
+    if (!scroller || domRoot) return;
+    if (current) reveal?.(current.messageId);
     const paint = () => {
       const range = paintThreadFindHighlights(scroller, validPattern, current);
       range?.startContainer.parentElement?.scrollIntoView({ block: "center" });
@@ -69,11 +98,11 @@ export function ThreadFindBar({ messages, scrollerRef, reveal, onClose }: {
     paint();
     const timer = window.setTimeout(paint, REVEAL_SETTLE_MS);
     return () => window.clearTimeout(timer);
-  }, [current, validPattern, reveal, scrollerRef]);
+  }, [current, domRoot, validPattern, reveal, scrollerRef]);
 
   const step = (delta: number) => {
-    if (matches.length === 0) return;
-    setIndex((value) => (Math.min(value, matches.length - 1) + delta + matches.length) % matches.length);
+    if (matchCount === 0) return;
+    setIndex((value) => (Math.min(value, matchCount - 1) + delta + matchCount) % matchCount);
   };
 
   if (typeof document === "undefined") return null;
@@ -83,8 +112,8 @@ export function ThreadFindBar({ messages, scrollerRef, reveal, onClose }: {
         ref={inputRef}
         className="zorai-thread-find__input"
         value={query}
-        placeholder="Find in thread"
-        aria-label="Find in thread"
+        placeholder={label}
+        aria-label={label}
         spellCheck={false}
         onChange={(event) => { setQuery(event.target.value); setIndex(0); }}
         onKeyDown={(event) => {
@@ -93,11 +122,11 @@ export function ThreadFindBar({ messages, scrollerRef, reveal, onClose }: {
         }}
       />
       <span className="zorai-thread-find__count" aria-live="polite">
-        {pattern === "invalid" ? "Invalid pattern" : query.trim() ? (matches.length > 0 ? `${Math.min(index, matches.length - 1) + 1} / ${matches.length}` : "No results") : ""}
+        {pattern === "invalid" ? "Invalid pattern" : query.trim() ? (matchCount > 0 ? `${Math.min(index, matchCount - 1) + 1} / ${matchCount}` : "No results") : ""}
       </span>
       <button type="button" className="zorai-thread-find__button zorai-thread-find__regex" aria-label="Use regular expression" aria-pressed={regex} title={regex ? "Regular expression" : "Plain text (* and ? are wildcards)"} onClick={() => { setRegex((value) => !value); setIndex(0); inputRef.current?.focus(); }}>.*</button>
-      <button type="button" className="zorai-thread-find__button" aria-label="Previous match" disabled={matches.length === 0} onClick={() => step(-1)}>‹</button>
-      <button type="button" className="zorai-thread-find__button" aria-label="Next match" disabled={matches.length === 0} onClick={() => step(1)}>›</button>
+      <button type="button" className="zorai-thread-find__button" aria-label="Previous match" disabled={matchCount === 0} onClick={() => step(-1)}>‹</button>
+      <button type="button" className="zorai-thread-find__button" aria-label="Next match" disabled={matchCount === 0} onClick={() => step(1)}>›</button>
       <button type="button" className="zorai-thread-find__button" aria-label="Close find" onClick={onClose}>×</button>
     </div>,
     document.body,

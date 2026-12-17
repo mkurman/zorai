@@ -5,6 +5,8 @@ import { getBridge } from "@/lib/bridge";
 import { buildContextMenuEntries, clampMenuPosition, CODE_EDITOR_COMMAND_ONLY_IDS, codeEditorMenuRequest, selectAllScope, type ContextMenuEntry } from "./contextMenuModel";
 import { stepMenuIndex } from "./ZoraiTitleBar";
 import { MENU_EXIT_MS, takeScreenshotAfterMenuCloses } from "./menuScreenshot";
+import { resolveMessageFileLink } from "@/components/agent-chat-panel/chat-view/markdown";
+import { openActiveThreadCooperation } from "@/zorai/features/cooperation/cooperationStore";
 
 type OpenMenu = {
   request: ZoraiContextMenuRequest;
@@ -47,7 +49,9 @@ export function ZoraiContextMenu() {
           return action ? action.isSupported() : CODE_EDITOR_COMMAND_ONLY_IDS.has(id);
         }
         : undefined;
-      setMenu({ request: effectiveRequest, target, entries: buildContextMenuEntries(effectiveRequest, editorActionAvailable), codeEditor });
+      const href = request.linkURL ? target?.closest("a[href]")?.getAttribute("href") ?? request.linkURL : null;
+      const cooperationPath = href ? await resolveMessageFileLink(href).catch(() => null) : null;
+      setMenu({ request: effectiveRequest, target, entries: buildContextMenuEntries(effectiveRequest, editorActionAvailable, cooperationPath), codeEditor });
     });
     return () => unsubscribe?.();
   }, [bridge]);
@@ -78,6 +82,10 @@ export function ZoraiContextMenu() {
     if (entry.action === "editorAction") return;
     if (entry.action === "screenshot") {
       takeScreenshotAfterMenuCloses();
+      return;
+    }
+    if (entry.action === "openInCooperation") {
+      if (entry.payload) openActiveThreadCooperation(entry.payload);
       return;
     }
     if (entry.action === "selectScope") {

@@ -144,9 +144,13 @@ function buildDisplayItemsFrom(messages: AgentMessage[], from: number, built: Bu
   let nextToolAttribution: ToolEventAttribution | undefined;
   let deferredNotices: AgentMessage[] = [];
   let deferredNoticeIndexes: number[] = [];
+  let toolBatch = 0;
+  let sawToolCallEnvelope = false;
+  let groupBatches = new Map<ToolEventGroup, number>();
 
   const flushToolList = (endIndex: number) => {
     if (pendingToolList && pendingToolList.length > 0) {
+      settleSupersededToolGroups(pendingToolList, groupBatches);
       built.items.push({
         type: "toolList",
         key: pendingToolListKey ?? `tool-list:${pendingToolList[0].key}`,
@@ -169,11 +173,14 @@ function buildDisplayItemsFrom(messages: AgentMessage[], from: number, built: Bu
     pendingToolAttribution = undefined;
     pendingToolStart = -1;
     groups = new Map<string, ToolEventGroup>();
+    groupBatches = new Map<ToolEventGroup, number>();
   };
 
   for (let index = from; index < messages.length; index += 1) {
     const message = messages[index];
     if (isAssistantToolCallEnvelope(message)) {
+      toolBatch += 1;
+      sawToolCallEnvelope = true;
       if (!pendingToolList) {
         nextToolAttribution = {
           authorAgentName: message.authorAgentName,
@@ -223,6 +230,8 @@ function buildDisplayItemsFrom(messages: AgentMessage[], from: number, built: Bu
         welesReview: message.welesReview,
       };
       groups.set(groupKey, initialGroup);
+      if (!sawToolCallEnvelope) toolBatch += 1;
+      groupBatches.set(initialGroup, toolBatch);
       if (!pendingToolList) {
         pendingToolList = [];
         pendingToolListKey = `tool-list:${message.id}`;
@@ -251,6 +260,18 @@ function buildDisplayItemsFrom(messages: AgentMessage[], from: number, built: Bu
 
   flushToolList(messages.length - 1);
   return built;
+}
+
+function settleSupersededToolGroups(list: ToolEventGroup[], batches: Map<ToolEventGroup, number>): void {
+  const latestBatch = batches.get(list[list.length - 1]) ?? 0;
+  for (const group of list) {
+    const batch = batches.get(group) ?? latestBatch;
+    if (batch >= latestBatch || (group.status !== "requested" && group.status !== "executing")) continue;
+    group.status = "done";
+    if (group.completedAt === undefined) {
+      group.completedAt = list.find((later) => (batches.get(later) ?? 0) > batch)?.createdAt;
+    }
+  }
 }
 
 export function assistantMessageHasVisibleContent(content: string): boolean {

@@ -20,6 +20,11 @@
   background: transparent;
 }
 
+:root[data-backdrop] .zorai-thread-surface.is-cooperation,
+:root[data-backdrop] .zorai-thread-surface.is-focus-mode {
+  background: var(--zorai-bg-surface);
+}
+
 :root[data-backdrop] .zorai-thread-chat::before,
 :root[data-backdrop] .zorai-thread-chat::after {
   display: none;

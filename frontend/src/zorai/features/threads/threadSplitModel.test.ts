@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { insertSplitPane, insertSplitPaneAtEdge, nextSplitCandidate, resizeSplitChildren, setSplitSizesAt, splitChildSizes, removeSplitPaneNode, splitDropZone, splitEdgeDropZone, splitLayoutTree, splitLayoutsFor, splitPaneIds, useThreadSplitStore, type ThreadSplitNode } from "./threadSplitModel";
+import { insertSplitPane, insertSplitPaneAtEdge, nextSplitCandidate, pruneSplitPanes, resizeSplitChildren, setSplitSizesAt, splitChildSizes, removeSplitPaneNode, splitDropZone, splitEdgeDropZone, splitLayoutTree, splitLayoutsFor, splitPaneIds, useThreadSplitStore, type ThreadSplitNode } from "./threadSplitModel";
 
 const pane = (id: string): ThreadSplitNode => ({ kind: "pane", id });
 
@@ -141,5 +141,19 @@ describe("resizing split panes", () => {
     if (!withThird || withThird.kind !== "split") throw new Error("expected split");
     expect(splitChildSizes(withThird)).toEqual([1, 1, 1]);
     expect(splitChildSizes({ kind: "split", direction: "row", children: [pane("a"), pane("b")], sizes: [1, Number.NaN] })).toEqual([1, 1]);
+  });
+});
+
+describe("pruneSplitPanes", () => {
+  it("frees the slots held by panes whose thread is gone so a dropped thread can still join a full-looking split", () => {
+    const root = splitLayoutTree("columns", ["a", "b", "c", "gone"]);
+    expect(insertSplitPane(root, "a", "d", "left")).toBe(root);
+    const pruned = pruneSplitPanes(root, new Set(["a", "b", "c", "d"]));
+    expect(splitPaneIds(pruned)).toEqual(["a", "b", "c"]);
+    expect(splitPaneIds(insertSplitPane(pruned, "a", "d", "left"))).toEqual(["d", "a", "b", "c"]);
+  });
+
+  it("drops the split when fewer than two live panes remain", () => {
+    expect(pruneSplitPanes(splitLayoutTree("columns", ["a", "gone"]), new Set(["a"]))).toBeNull();
   });
 });

@@ -3,9 +3,11 @@ import type { AgentTodoItem } from "@/lib/agentStore";
 import type { AgentRun } from "@/lib/agentRuns";
 import type { SpawnedAgentTree } from "@/lib/spawnedAgentTree";
 import type { WorkContextEntry } from "@/lib/agentWorkContext";
+import { pendingReviewFiles } from "@/zorai/features/code/agentDiffReviewStore";
 import {
   compactSessionHasContent,
   countDiffStats,
+  editorReviewKeysForPath,
   flattenSpawnedRuns,
   gitStatusMatchesPath,
   isRelativeWorkspacePath,
@@ -70,6 +72,18 @@ describe("compact code-agent session bar", () => {
       roots: [],
     };
     expect(flattenSpawnedRuns(tree).map((item) => item.id)).toEqual(["child"]);
+  });
+
+  it("settles the editor's inline review for every agent edit to a file kept or rejected from the chat", () => {
+    const edit = (path: string, operationId: string | null) => ({ path, operationId, source: "agent", isText: true }) as WorkContextEntry;
+    const entries = [edit("/repo/run.sh", "op-1"), edit("/repo/run.sh", "op-2"), edit("/repo/other.sh", "op-3"), edit("/repo/run.sh", null)];
+    const editorChanges = [
+      { path: "/repo/run.sh", operation_id: "op-1", updated_at: 1 },
+      { path: "/repo/run.sh", operation_id: "op-2", updated_at: 2 },
+      { path: "/repo/other.sh", operation_id: "op-3", updated_at: 3 },
+    ];
+    const decided = editorReviewKeysForPath(entries, "/repo/run.sh");
+    expect(pendingReviewFiles(editorChanges, decided).map((file) => file.path)).toEqual(["/repo/other.sh"]);
   });
 
   it("reverts from an operation snapshot when the work context recorded one", () => {

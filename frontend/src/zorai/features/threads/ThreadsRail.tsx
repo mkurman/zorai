@@ -29,6 +29,7 @@ import {
 } from "./threadFilterModel";
 import { openListedThread, openListedThreadInSplit, openThreadTarget } from "./openThreadTarget";
 import { THREAD_DRAG_TYPE, type ThreadSplitDropZone } from "./threadSplitModel";
+import { useCooperationStore } from "@/zorai/features/cooperation/cooperationStore";
 import {
   searchThreads,
   THREAD_SEARCH_DEBOUNCE_MS,
@@ -876,6 +877,10 @@ function ThreadSessionRow({
             tintItem: tintMenuItem(tint, (next) => setThreadTint(tintKey, next)),
             onOpen,
             onOpenSplit,
+            onOpenCooperation: () => {
+              if (!active) onOpen();
+              useCooperationStore.getState().open([thread.id, thread.daemonThreadId]);
+            },
             onMarkUnread: () => {
               const key = threadReadKey(thread);
               if (key) useThreadReadStateStore.getState().markUnread(key);
@@ -899,13 +904,14 @@ function refreshableThreadAction(thread: AgentThread): (() => void) | null {
   return threadId ? () => refreshAntigravityNow(threadId) : null;
 }
 
-export function threadRowMenuItems({ active, unread, daemonThreadId, tintItem, onOpen, onOpenSplit, onMarkUnread, onStartRename, forkExport = null, onRefreshAntigravity = null, pinned = false, onTogglePin = null, onDelete }: {
+export function threadRowMenuItems({ active, unread, daemonThreadId, tintItem, onOpen, onOpenSplit, onOpenCooperation = null, onMarkUnread, onStartRename, forkExport = null, onRefreshAntigravity = null, pinned = false, onTogglePin = null, onDelete }: {
   active: boolean;
   unread: boolean;
   daemonThreadId: string | null;
   tintItem: CodeToolbarMenuItem;
   onOpen: () => void;
   onOpenSplit: (zone: ThreadSplitDropZone) => void;
+  onOpenCooperation?: (() => void) | null;
   onMarkUnread: () => void;
   onStartRename: () => void;
   forkExport?: ThreadForkExport | null;
@@ -925,6 +931,7 @@ export function threadRowMenuItems({ active, unread, daemonThreadId, tintItem, o
         { key: "split-down", label: "Split Down", onSelect: () => onOpenSplit("bottom") },
       ],
     },
+    ...(onOpenCooperation ? [{ key: "cooperation", label: "Open in Cooperation", onSelect: onOpenCooperation }] : []),
     ...(onTogglePin ? [{ key: "pin", label: pinned ? "Unpin" : "Pin", onSelect: onTogglePin }] : []),
     ...threadActionMenuItems({
       daemonThreadId,
