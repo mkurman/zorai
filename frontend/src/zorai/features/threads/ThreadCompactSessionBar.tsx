@@ -12,6 +12,7 @@ import {
   compactSessionHasContent,
   countDiffStats,
   editorReviewKeysForPath,
+  latestWorkContextEntryPerFile,
   flattenSpawnedRuns,
   gitStatusMatchesPath,
   isRelativeWorkspacePath,
@@ -52,6 +53,7 @@ export function ThreadCompactSessionBar({ reviewActions = true }: { reviewAction
   const markReviewDecided = useAgentDiffReviewStore((state) => state.markDecided);
   const { openThreadFilePreview } = useThreadFilePreview();
   const [entries, setEntries] = useState<WorkContextEntry[]>([]);
+  const files = useMemo(() => latestWorkContextEntryPerFile(entries).slice(0, MAX_TRACKED_FILES), [entries]);
   const [statsByPath, setStatsByPath] = useState<Record<string, FileLineStats>>({});
   const [busyPath, setBusyPath] = useState<string | null>(null);
   const [statusByRoot, setStatusByRoot] = useState<Record<string, ZoraiWorkspaceGitStatus[]>>({});
@@ -83,7 +85,7 @@ export function ThreadCompactSessionBar({ reviewActions = true }: { reviewAction
       return;
     }
     const next = await fetchThreadWorkContext(daemonThreadId);
-    setEntries(next.entries.slice(0, MAX_TRACKED_FILES));
+    setEntries(next.entries);
   }, [daemonThreadId]);
 
   useEffect(() => {
@@ -102,13 +104,13 @@ export function ThreadCompactSessionBar({ reviewActions = true }: { reviewAction
   const refreshGitStatus = useCallback(async () => {
     const bridge = getBridge();
     if (!bridge?.workspaceGitStatus) return;
-    const roots = [...new Set(entries.map((entry) => entry.repoRoot ?? workspaceRoot).filter((root): root is string => Boolean(root)))];
+    const roots = [...new Set(files.map((entry) => entry.repoRoot ?? workspaceRoot).filter((root): root is string => Boolean(root)))];
     const next: Record<string, ZoraiWorkspaceGitStatus[]> = {};
     for (const root of roots) {
       next[root] = await bridge.workspaceGitStatus(root).catch(() => []);
     }
     setStatusByRoot(next);
-  }, [entries, workspaceRoot]);
+  }, [files, workspaceRoot]);
 
   const editorReviewDecided = useAgentDiffReviewStore((state) => (daemonThreadId ? state.decided[daemonThreadId] : undefined));
   useEffect(() => {
@@ -116,15 +118,15 @@ export function ThreadCompactSessionBar({ reviewActions = true }: { reviewAction
   }, [refreshGitStatus, editorReviewDecided]);
 
   const pending = useMemo(
-    () => pendingWorkContextEntries(entries, statusByRoot, workspaceRoot),
-    [entries, statusByRoot, workspaceRoot],
+    () => pendingWorkContextEntries(files, statusByRoot, workspaceRoot),
+    [files, statusByRoot, workspaceRoot],
   );
 
   useEffect(() => {
     let cancelled = false;
     const loadStats = async () => {
       const next: Record<string, FileLineStats> = {};
-      for (const entry of entries) {
+      for (const entry of files) {
         const root = entry.repoRoot ?? workspaceRoot;
         if (!root) continue;
         const relative = workContextRelativePath(entry.path, root);
@@ -137,13 +139,13 @@ export function ThreadCompactSessionBar({ reviewActions = true }: { reviewAction
     return () => {
       cancelled = true;
     };
-  }, [entries, workspaceRoot]);
+  }, [files, workspaceRoot]);
 
-  const filesPresence = usePresence(openSection === "files" && entries.length > 0);
+  const filesPresence = usePresence(openSection === "files" && files.length > 0);
   const todosPresence = usePresence(openSection === "todos" && todos.length > 0);
   const spawnedPresence = usePresence(openSection === "spawned" && spawned.length > 0);
   const goalPresence = usePresence(openSection === "goal" && Boolean(goal));
-  const hasContent = compactSessionHasContent(entries, todos, spawned);
+  const hasContent = compactSessionHasContent(files, todos, spawned);
   const summaryRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const summary = summaryRef.current;
@@ -313,10 +315,10 @@ export function ThreadCompactSessionBar({ reviewActions = true }: { reviewAction
                 <span className="zorai-compact-session__count">{formatGoalRunStatus(goal.status)}</span>
               </button>
             ) : null}
-            {entries.length > 0 ? (
+            {files.length > 0 ? (
               <button type="button" className={["zorai-compact-session__pill", openSection === "files" ? "is-open" : ""].filter(Boolean).join(" ")} aria-expanded={openSection === "files"} onClick={() => toggle("files")}>
                 {chevron("files")}
-                <span>{entries.length} {entries.length === 1 ? "File" : "Files"}</span>
+                <span>{files.length} {files.length === 1 ? "File" : "Files"}</span>
                 {reviewActions && pending.length > 0 ? <span className="zorai-compact-session__badge">{pending.length} to review</span> : null}
               </button>
             ) : null}
@@ -350,7 +352,7 @@ export function ThreadCompactSessionBar({ reviewActions = true }: { reviewAction
 
       {filesPresence.mounted ? (
         <div data-closing={filesPresence.closing || undefined} className="zorai-compact-session__files zorai-reveal">
-          <WorkFileList entries={entries} workspaceRoot={workspaceRoot} onOpen={openFile} rowExtras={fileExtras} />
+          <WorkFileList entries={files} workspaceRoot={workspaceRoot} onOpen={openFile} rowExtras={fileExtras} />
         </div>
       ) : null}
 
