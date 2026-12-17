@@ -42,7 +42,8 @@ export function ThreadSidePanel({ title, subtitle, onClose, closing, children }:
       const header = hostElement?.querySelector(".zorai-thread-header")
         ?? [...document.querySelectorAll(".zorai-thread-header")].find((element) => element.getBoundingClientRect().height > 0);
       setTop(header ? Math.round(header.getBoundingClientRect().bottom + 8) : null);
-      setRight(hostElement ? Math.max(16, Math.round(window.innerWidth - hostElement.getBoundingClientRect().right + 8)) : null);
+      const anchor = hostElement ? (header?.closest(".zorai-thread-surface") ?? hostElement) : null;
+      setRight(anchor ? Math.max(16, Math.round(window.innerWidth - anchor.getBoundingClientRect().right + 8)) : null);
     };
     place();
     window.addEventListener("resize", place);

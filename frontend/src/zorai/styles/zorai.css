@@ -1662,6 +1662,13 @@
   overflow: hidden;
 }
 
+.zorai-thread-surface.is-focus-mode {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  background: var(--zorai-bg-surface);
+}
+
 .zorai-native-thread-surface {
   display: grid;
   grid-template-rows: auto auto auto minmax(0, 1fr) auto;
@@ -3786,6 +3793,41 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+
+.zorai-file-preview-overlay__section.is-collapsible {
+  flex-basis: 28px;
+  overflow: hidden;
+  transition: flex-grow 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.zorai-file-preview-overlay__section.is-collapsed {
+  flex-grow: 0.0001;
+}
+
+.zorai-file-preview-overlay__section.is-collapsed > :not(.zorai-file-preview-overlay__section-header) {
+  visibility: hidden;
+  transition: visibility 0s 260ms;
+}
+
+.zorai-file-preview-overlay__collapse {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.zorai-file-preview-overlay__collapse:hover {
+  color: var(--zorai-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zorai-file-preview-overlay__section.is-collapsible {
+    transition: none;
+  }
 }
 
 .zorai-view-toggle {

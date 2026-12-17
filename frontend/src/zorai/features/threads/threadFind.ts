@@ -41,10 +41,11 @@ export function findThreadMatches(messages: AgentMessage[], pattern: RegExp | nu
   return matches;
 }
 
-function textRanges(root: Element, pattern: RegExp): Range[] {
+function textRanges(root: Element, pattern: RegExp, skip?: (node: Node) => boolean): Range[] {
   const ranges: Range[] = [];
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (skip?.(node)) continue;
     for (const [start, end] of patternRanges(node.nodeValue ?? "", pattern)) {
       const range = document.createRange();
       range.setStart(node, start);
@@ -82,5 +83,22 @@ export function paintThreadFindHighlights(scroller: HTMLElement, pattern: RegExp
   const range = current && ranges.length > 0 ? ranges[Math.min(current.occurrence, ranges.length - 1)] : null;
   if (range) api.registry.set(CURRENT_HIGHLIGHT, new api.Highlight(range));
   else api.registry.delete(CURRENT_HIGHLIGHT);
+  return range;
+}
+
+export function findDomRanges(root: Element, pattern: RegExp | null): Range[] {
+  if (!pattern) return [];
+  return textRanges(root, pattern, (node) => Boolean(node.parentElement?.closest(".monaco-editor")));
+}
+
+export function paintDomFindHighlights(ranges: Range[], current: number): Range | null {
+  const api = highlightRegistry();
+  if (!api || ranges.length === 0) {
+    clearThreadFindHighlights();
+    return null;
+  }
+  const range = ranges[Math.min(current, ranges.length - 1)];
+  api.registry.set(ALL_HIGHLIGHT, new api.Highlight(...ranges));
+  api.registry.set(CURRENT_HIGHLIGHT, new api.Highlight(range));
   return range;
 }

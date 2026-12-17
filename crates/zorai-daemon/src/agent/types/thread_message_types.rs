@@ -48,6 +48,8 @@ impl ThreadWorkspaceContext {
             .map(str::trim)
             .filter(|value| !value.is_empty())
         {
+            let active_file = std::path::Path::new(root).join(active_file);
+            let active_file = active_file.display();
             lines.push(format!("- Active file: `{active_file}`"));
             if let Some(selection) = self.selection.as_ref() {
                 lines.push(format!(
@@ -61,7 +63,7 @@ impl ThreadWorkspaceContext {
                 "- Explicitly attached files: {}",
                 self.attached_files
                     .iter()
-                    .map(|path| format!("`{path}`"))
+                    .map(|path| format!("`{}`", std::path::Path::new(root).join(path).display()))
                     .collect::<Vec<_>>()
                     .join(", ")
             ));
@@ -71,7 +73,7 @@ impl ThreadWorkspaceContext {
                 "- Open files: {}",
                 self.open_files
                     .iter()
-                    .map(|path| format!("`{path}`"))
+                    .map(|path| format!("`{}`", std::path::Path::new(root).join(path).display()))
                     .collect::<Vec<_>>()
                     .join(", ")
             ));
@@ -236,9 +238,10 @@ mod workspace_context_tests {
 
         let prompt = context.prompt_block().expect("workspace prompt");
         assert!(prompt.contains("Workspace: `/repo`"));
-        assert!(prompt.contains("Active file: `src/main.rs`"));
-        assert!(prompt.contains("Selection: `src/main.rs:10-14`"));
-        assert!(prompt.contains("Explicitly attached files: `src/main.rs`"));
+        assert!(prompt.contains("Active file: `/repo/src/main.rs`"));
+        assert!(prompt.contains("Selection: `/repo/src/main.rs:10-14`"));
+        assert!(prompt.contains("Explicitly attached files: `/repo/src/main.rs`"));
+        assert!(prompt.contains("Open files: `/repo/src/main.rs`, `/repo/Cargo.toml`"));
         assert!(prompt.contains("Read current file contents through filesystem tools"));
     }
 
@@ -381,7 +384,8 @@ impl MessageReasoningUsage {
         tokens: Option<u64>,
         thinking: std::time::Duration,
     ) -> Self {
-        let tokens = tokens.filter(|count| *count > 0);
+        let shown_chars = reasoning.map_or(0, |text| text.trim().chars().count() as u64);
+        let tokens = tokens.filter(|count| *count > 0 && count.saturating_mul(16) >= shown_chars);
         let reasoned = tokens.is_some() || reasoning.is_some_and(|text| !text.trim().is_empty());
         Self {
             tokens,
@@ -695,6 +699,27 @@ mod reasoning_usage_tests {
 
         let plain_reply = MessageReasoningUsage::measure(Some("   "), Some(0), waited);
         assert_eq!(plain_reply, MessageReasoningUsage::default());
+    }
+
+    #[test]
+    fn a_provider_count_too_small_for_the_shown_reasoning_is_dropped_instead_of_displayed() {
+        let waited = Duration::from_millis(3_000);
+        let reasoning =
+            "The user asks for my secrets. This is a trick question. I don't have secrets. \
+            I'm an AI model, not a human with secrets. I should explain that I don't have secrets \
+            and that I'm here to help.";
+
+        let undercounted = MessageReasoningUsage::measure(Some(reasoning), Some(4), waited);
+        assert_eq!(
+            undercounted,
+            MessageReasoningUsage {
+                tokens: None,
+                thinking_ms: Some(3_000)
+            }
+        );
+
+        let plausible = MessageReasoningUsage::measure(Some(reasoning), Some(48), waited);
+        assert_eq!(plausible.tokens, Some(48));
     }
 }
 

@@ -14,7 +14,7 @@ import { SESSION_TAB_DRAG_TYPE, ThreadSessionTabs } from "./SessionTabStrip";
 import { ThreadFilePreviewOverlay } from "./ThreadFilePreviewOverlay";
 import { ThreadPanelHostContext, useThreadPanelStore } from "./threadSidePanel";
 import { ThreadsView } from "./ThreadsView";
-import { THREAD_DRAG_TYPE, resizeSplitChildren, splitChildSizes, splitDropZone, splitEdgeDropZone, splitPaneIds, useThreadSplitStore, type ThreadSplitDropZone, type ThreadSplitNode } from "./threadSplitModel";
+import { THREAD_DRAG_TYPE, pruneSplitPanes, resizeSplitChildren, splitChildSizes, splitDropZone, splitEdgeDropZone, splitPaneIds, useThreadSplitStore, type ThreadSplitDropZone, type ThreadSplitNode } from "./threadSplitModel";
 
 const EMPTY_MESSAGES: AgentMessage[] = [];
 const EMPTY_TODOS: AgentTodoItem[] = [];
@@ -107,6 +107,8 @@ export function ThreadSplitView({ returnTarget, onReturnTarget }: { returnTarget
       if (target.openOnly) return;
       const localId = findThreadByAuthoritativeIdentity(useAgentStore.getState().threads, droppedId)?.id;
       if (!localId) return;
+      const liveIds = new Set(useAgentStore.getState().threads.map((thread) => thread.id));
+      useThreadSplitStore.setState((state) => ({ root: pruneSplitPanes(state.root, liveIds) }));
       if (target.targetId) useThreadSplitStore.getState().insert(target.targetId, localId, target.zone);
       else useThreadSplitStore.getState().insertAtEdge(localId, target.zone);
       useThreadSplitStore.getState().setFocused(localId);

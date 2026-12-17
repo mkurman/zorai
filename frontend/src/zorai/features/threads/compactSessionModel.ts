@@ -1,6 +1,7 @@
 import type { AgentTodoItem } from "@/lib/agentStore";
 import type { AgentRun } from "@/lib/agentRuns";
 import type { WorkContextEntry } from "@/lib/agentWorkContext";
+import { reviewKey } from "@/zorai/features/code/agentDiffReviewStore";
 import type { SpawnedAgentTree, SpawnedAgentTreeNode } from "@/lib/spawnedAgentTree";
 
 export type CompactSessionSection = "files" | "todos" | "spawned" | "goal";
@@ -95,6 +96,10 @@ export function pendingWorkContextEntries(
     const match = statusesByRoot[root]?.find((status) => gitStatusMatchesPath(status.path, relative));
     return Boolean(match?.worktreeStatus.trim());
   });
+}
+
+export function editorReviewKeysForPath(entries: WorkContextEntry[], path: string): string[] {
+  return entries.flatMap((entry) => (entry.path === path && entry.operationId ? [reviewKey(entry.operationId, entry.path)] : []));
 }
 
 export function rejectUsesOperationSnapshot(entry: Pick<WorkContextEntry, "operationId">): boolean {

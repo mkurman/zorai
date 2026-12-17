@@ -111,6 +111,10 @@ export function removeSplitPaneNode(node: ThreadSplitNode | null, id: string): T
   return normalize({ ...node, children: node.children.map((child) => removeSplitPaneNode(child, id)).filter((child): child is ThreadSplitNode => Boolean(child)) });
 }
 
+export function pruneSplitPanes(root: ThreadSplitNode | null, liveIds: ReadonlySet<string>): ThreadSplitNode | null {
+  return splitOrNull(splitPaneIds(root).filter((id) => !liveIds.has(id)).reduce(removeSplitPaneNode, root));
+}
+
 export function replaceSplitPaneNode(node: ThreadSplitNode, id: string, nextId: string): ThreadSplitNode {
   if (node.kind === "pane") return node.id === id ? pane(nextId) : node;
   return { ...node, children: node.children.map((child) => replaceSplitPaneNode(child, id, nextId)) };
