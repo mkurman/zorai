@@ -1830,7 +1830,8 @@ async fn agent_thread_detail_json_includes_offscreen_pinned_message_summaries() 
             vec![
                 AgentMessage::user("oldest", 0),
                 pinned,
-                assistant_message("latest visible", 2),
+                AgentMessage::user("latest question", 2),
+                assistant_message("latest visible", 3),
             ],
         ),
     );
@@ -1844,8 +1845,8 @@ async fn agent_thread_detail_json_includes_offscreen_pinned_message_summaries() 
         .expect("pinned_messages should be an array");
 
     assert_eq!(value["loaded_message_start"].as_u64(), Some(2));
-    assert_eq!(value["loaded_message_end"].as_u64(), Some(3));
-    assert_eq!(value["messages"].as_array().map(Vec::len), Some(1));
+    assert_eq!(value["loaded_message_end"].as_u64(), Some(4));
+    assert_eq!(value["messages"].as_array().map(Vec::len), Some(2));
     assert_eq!(pinned_messages.len(), 1);
     assert_eq!(
         pinned_messages[0]["message_id"].as_str(),
@@ -3756,4 +3757,20 @@ async fn thread_detail_backfills_inventory_only_for_fetched_page_images() {
         old.content_blocks.first(),
         Some(AgentContentBlock::Image { inventory_path: None, .. })
     ));
+}
+
+#[test]
+fn in_memory_thread_window_reaches_back_to_the_turns_user_message() {
+    let messages = vec![
+        AgentMessage::user("first question", 1),
+        assistant_message("first answer", 2),
+        AgentMessage::user("second question", 3),
+        assistant_message("working", 4),
+        assistant_message("still working", 5),
+        assistant_message("final answer", 6),
+    ];
+
+    assert_eq!(super::window_start_with_user_turn(&messages, 4, 6), 2);
+    assert_eq!(super::window_start_with_user_turn(&messages, 1, 3), 1);
+    assert_eq!(super::window_start_with_user_turn(&messages[1..2], 0, 1), 0);
 }

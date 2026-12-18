@@ -87,6 +87,45 @@ export function resolveThreadMessageWindow(params: {
   };
 }
 
+export function adjacentThreadUserMessage(params: {
+  heights: readonly (number | undefined)[];
+  userIndexes: readonly number[];
+  position: number;
+  direction: "previous" | "next";
+  gap?: number;
+  estimatedHeight?: number;
+}): { index: number; top: number } | null {
+  const gap = params.gap ?? THREAD_MESSAGE_ROW_GAP_PX;
+  const estimatedHeight = params.estimatedHeight ?? THREAD_MESSAGE_ESTIMATED_HEIGHT_PX;
+  let found: { index: number; top: number } | null = null;
+  let cursor = 0;
+  let measuredTo = 0;
+  for (const index of params.userIndexes) {
+    for (; measuredTo < index; measuredTo += 1) {
+      cursor += rowHeight(params.heights, measuredTo, estimatedHeight) + gap;
+    }
+    if (params.direction === "next" && cursor > params.position + 1) return { index, top: cursor };
+    if (params.direction === "previous" && cursor < params.position - 1) found = { index, top: cursor };
+  }
+  return found;
+}
+
+export function threadOverviewRows(
+  heights: readonly (number | undefined)[],
+  gap = THREAD_MESSAGE_ROW_GAP_PX,
+  estimatedHeight = THREAD_MESSAGE_ESTIMATED_HEIGHT_PX,
+): { rows: { top: number; height: number }[]; total: number } {
+  const rows: { top: number; height: number }[] = [];
+  let cursor = 0;
+  for (let index = 0; index < heights.length; index += 1) {
+    if (index > 0) cursor += gap;
+    const height = rowHeight(heights, index, estimatedHeight);
+    rows.push({ top: cursor, height });
+    cursor += height;
+  }
+  return { rows, total: cursor };
+}
+
 function rowHeight(
   heights: readonly (number | undefined)[],
   index: number,

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { SKETCH_MAX_SCALE, zoomViewAt, type SketchPoint, type SketchView } from "./sketchpadModel";
 
@@ -72,6 +72,10 @@ export function ImageLightbox({
     if (!stage) return;
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
+      if (!event.ctrlKey && !event.metaKey) {
+        setView((current) => ({ ...current, x: current.x - event.deltaX, y: current.y - event.deltaY }));
+        return;
+      }
       const rect = stage.getBoundingClientRect();
       const anchor = { x: event.clientX - rect.left, y: event.clientY - rect.top };
       setView((current) => zoomViewAt(current, anchor, Math.exp(-event.deltaY * 0.0025)));
@@ -80,37 +84,55 @@ export function ImageLightbox({
     return () => stage.removeEventListener("wheel", onWheel);
   }, []);
 
-  const localPoint = (event: PointerEvent<HTMLDivElement>): SketchPoint => {
-    const rect = event.currentTarget.getBoundingClientRect();
-    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
-  };
+  const clickRef = useRef({ view, natural, onClose });
+  clickRef.current = { view, natural, onClose };
 
-  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0) return;
-    event.currentTarget.setPointerCapture(event.pointerId);
-    const point = localPoint(event);
-    dragRef.current = { pointerId: event.pointerId, start: point, last: point, moved: false };
-  };
-
-  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
-    const drag = dragRef.current;
-    if (!drag || drag.pointerId !== event.pointerId) return;
-    const point = localPoint(event);
-    if (Math.hypot(point.x - drag.start.x, point.y - drag.start.y) > CLICK_SLOP_PX) drag.moved = true;
-    const dx = point.x - drag.last.x;
-    const dy = point.y - drag.last.y;
-    drag.last = point;
-    if (drag.moved) setView((current) => ({ ...current, x: current.x + dx, y: current.y + dy }));
-  };
-
-  const onPointerUp = () => {
-    const drag = dragRef.current;
-    dragRef.current = null;
-    if (!drag || drag.moved || !natural) return;
-    const world = { x: (drag.start.x - view.x) / view.scale, y: (drag.start.y - view.y) / view.scale };
-    const onImage = world.x >= 0 && world.y >= 0 && world.x <= natural.width && world.y <= natural.height;
-    if (!onImage) onClose();
-  };
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const localPoint = (event: globalThis.PointerEvent): SketchPoint => {
+      const rect = stage.getBoundingClientRect();
+      return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+    };
+    const onPointerDown = (event: globalThis.PointerEvent) => {
+      if (event.button !== 0) return;
+      stage.setPointerCapture(event.pointerId);
+      const point = localPoint(event);
+      dragRef.current = { pointerId: event.pointerId, start: point, last: point, moved: false };
+    };
+    const onPointerMove = (event: globalThis.PointerEvent) => {
+      const drag = dragRef.current;
+      if (!drag || drag.pointerId !== event.pointerId) return;
+      const point = localPoint(event);
+      if (Math.hypot(point.x - drag.start.x, point.y - drag.start.y) > CLICK_SLOP_PX) drag.moved = true;
+      const dx = point.x - drag.last.x;
+      const dy = point.y - drag.last.y;
+      drag.last = point;
+      if (drag.moved) setView((current) => ({ ...current, x: current.x + dx, y: current.y + dy }));
+    };
+    const onPointerUp = () => {
+      const drag = dragRef.current;
+      dragRef.current = null;
+      const { view: current, natural: size, onClose: close } = clickRef.current;
+      if (!drag || drag.moved || !size) return;
+      const world = { x: (drag.start.x - current.x) / current.scale, y: (drag.start.y - current.y) / current.scale };
+      const onImage = world.x >= 0 && world.y >= 0 && world.x <= size.width && world.y <= size.height;
+      if (!onImage) close();
+    };
+    const onPointerCancel = () => {
+      dragRef.current = null;
+    };
+    stage.addEventListener("pointerdown", onPointerDown);
+    stage.addEventListener("pointermove", onPointerMove);
+    stage.addEventListener("pointerup", onPointerUp);
+    stage.addEventListener("pointercancel", onPointerCancel);
+    return () => {
+      stage.removeEventListener("pointerdown", onPointerDown);
+      stage.removeEventListener("pointermove", onPointerMove);
+      stage.removeEventListener("pointerup", onPointerUp);
+      stage.removeEventListener("pointercancel", onPointerCancel);
+    };
+  }, []);
 
   return createPortal(
     <div data-closing={closing || undefined} className="zorai-image-lightbox" role="dialog" aria-modal="true" aria-label={name} onContextMenu={(event) => event.stopPropagation()}>
@@ -127,12 +149,6 @@ export function ImageLightbox({
       <div
         ref={stageRef}
         className="zorai-image-lightbox__stage"
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={() => {
-          dragRef.current = null;
-        }}
         onDoubleClick={() => (view.scale < 1 ? actualSize() : fit())}
       >
         <img

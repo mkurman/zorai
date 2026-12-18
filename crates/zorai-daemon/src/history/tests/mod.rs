@@ -24,6 +24,7 @@ mod goal_runs;
 mod governance;
 mod harness;
 mod metacognition;
+mod message_window_user_turn;
 mod misc;
 mod notifications;
 mod prompt_queue;

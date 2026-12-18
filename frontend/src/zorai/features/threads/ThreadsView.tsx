@@ -55,6 +55,7 @@ import { ThreadFindBar } from "./ThreadFindBar";
 import { ThreadSessionTabs } from "./SessionTabStrip";
 import { threadMessageItemKey } from "./threadMessageWindow";
 import { ThreadMessageMeasure, useThreadMessageWindow } from "./useThreadMessageWindow";
+import { ThreadOverviewMap, ThreadOverviewMapToggle, useThreadOverviewMapToggle } from "./ThreadOverviewMap";
 import { useThreadPanelStore } from "./threadSidePanel";
 import { Presence } from "@/components/Presence";
 import { getBridge } from "@/lib/bridge";
@@ -358,6 +359,7 @@ export function ThreadsView({
     threadId: activeThreadId,
     onReleaseFollow: () => setPinnedToBottom(false),
   });
+  const [overviewMapOpen, toggleOverviewMap] = useThreadOverviewMapToggle();
 
   const activeTint = useTintStore((state) => (runtime.activeThread ? threadTint(state.threads, runtime.activeThread) : undefined));
   const rewind = useThreadRewindStore((state) => state.rewind);
@@ -663,6 +665,16 @@ export function ThreadsView({
         <div ref={runtime.messagesEndRef} />
         </div>
         <ThreadScrollToBottomButton hidden={pinnedToBottom} onClick={scrollThreadToLatest} />
+        <ThreadUserMessageJump
+          previous={messageWindow.userJump.previous}
+          next={messageWindow.userJump.next}
+          onJump={messageWindow.jumpToUserMessage}
+        >
+          <ThreadOverviewMapToggle open={overviewMapOpen} onToggle={toggleOverviewMap} />
+        </ThreadUserMessageJump>
+        {overviewMapOpen ? (
+          <ThreadOverviewMap overview={messageWindow.overview} onScrollTo={messageWindow.scrollToOverviewTop} />
+        ) : null}
       </div>
 
       <div className="zorai-thread-composer-stack">
@@ -940,6 +952,35 @@ function ThreadScrollToBottomButton({ hidden, onClick }: { hidden: boolean; onCl
         <path d="M6 10l6 6 6-6" />
       </svg>
     </button>
+  );
+}
+
+function ThreadUserMessageJump({
+  previous,
+  next,
+  onJump,
+  children,
+}: {
+  previous: boolean;
+  next: boolean;
+  onJump: (direction: "previous" | "next") => void;
+  children?: ReactNode;
+}) {
+  if (!previous && !next && !children) return null;
+  return (
+    <div className="zorai-thread-user-jump">
+      {previous || next ? (
+        <>
+          <button type="button" aria-label="Previous user message" title="Previous user message" disabled={!previous} onClick={() => onJump("previous")}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 15l6-6 6 6" /></svg>
+          </button>
+          <button type="button" aria-label="Next user message" title="Next user message" disabled={!next} onClick={() => onJump("next")}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" /></svg>
+          </button>
+        </>
+      ) : null}
+      {children}
+    </div>
   );
 }
 

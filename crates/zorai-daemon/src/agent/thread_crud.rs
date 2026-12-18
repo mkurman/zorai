@@ -280,7 +280,10 @@ impl AgentEngine {
     pub(crate) async fn persist_stored_thread_execution_profile(&self, thread_id: &str) {
         let profile = self.get_thread_execution_profile(thread_id).await;
         let _ = self
-            .persist_thread_metadata_patch(thread_id, ThreadMetadataPatch::ExecutionProfile(profile))
+            .persist_thread_metadata_patch(
+                thread_id,
+                ThreadMetadataPatch::ExecutionProfile(profile),
+            )
             .await;
     }
 
@@ -1241,7 +1244,9 @@ impl AgentEngine {
         let total_messages = thread.messages.len();
         let end = total_messages.saturating_sub(message_offset);
         let start = message_limit
-            .map(|limit| end.saturating_sub(limit))
+            .map(|limit| {
+                window_start_with_user_turn(&thread.messages, end.saturating_sub(limit), end)
+            })
             .unwrap_or(0);
         let messages_truncated = start > 0 || end < total_messages;
 
@@ -1365,7 +1370,9 @@ impl AgentEngine {
 
         let end = total_messages.saturating_sub(message_offset);
         let start = message_limit
-            .map(|limit| end.saturating_sub(limit))
+            .map(|limit| {
+                window_start_with_user_turn(&thread.messages, end.saturating_sub(limit), end)
+            })
             .unwrap_or(0);
         let messages_truncated = start > 0 || end < total_messages;
         if messages_truncated {
@@ -1467,7 +1474,7 @@ impl AgentEngine {
                     .await
             } else {
                 self.history
-                    .list_message_window(thread_id, message_limit, message_offset)
+                    .list_message_window_from_user_turn(thread_id, message_limit, message_offset)
                     .await
             }
         };
@@ -1929,6 +1936,21 @@ fn summarize_thread_for_list(thread: &AgentThread) -> AgentThread {
         total_input_tokens: thread.total_input_tokens,
         total_output_tokens: thread.total_output_tokens,
     }
+}
+
+fn window_start_with_user_turn(messages: &[AgentMessage], start: usize, end: usize) -> usize {
+    let end = end.min(messages.len());
+    let start = start.min(end);
+    if messages[start..end]
+        .iter()
+        .any(|message| message.role == MessageRole::User)
+    {
+        return start;
+    }
+    messages[..start]
+        .iter()
+        .rposition(|message| message.role == MessageRole::User)
+        .unwrap_or(start)
 }
 
 #[cfg(test)]

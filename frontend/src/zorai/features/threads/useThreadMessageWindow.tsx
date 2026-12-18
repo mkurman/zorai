@@ -3,9 +3,11 @@ import type { ThreadDisplayItem } from "./threadTurnActivity";
 import { useToolRevealStore } from "@/components/agent-chat-panel/chat-view/toolRevealStore";
 import { setFollowThreadHistoryBottom } from "@/components/agent-chat-panel/runtime/threadHistoryScroll";
 import {
+  adjacentThreadUserMessage,
   resolveThreadMessageWindow,
   stackedThreadMessageHeight,
   threadMessageItemKey,
+  threadOverviewRows,
   THREAD_MESSAGE_ESTIMATED_HEIGHT_PX,
   THREAD_MESSAGE_ROW_GAP_PX,
   type ThreadMessageWindow,
@@ -28,10 +30,15 @@ export function useThreadMessageWindow(options: {
 }): ThreadMessageWindow & {
   reportHeight: (key: string, height: number) => void;
   reveal: (messageId: string) => void;
+  userJump: { previous: boolean; next: boolean };
+  jumpToUserMessage: (direction: "previous" | "next") => void;
+  overview: ThreadOverview;
+  scrollToOverviewTop: (top: number) => void;
 } {
   const { scrollerRef, items, followBottom, threadId, onReleaseFollow } = options;
   const [scrollTop, setScrollTop] = useState(0);
   const [viewport, setViewport] = useState(0);
+  const [contentWidth, setContentWidth] = useState(0);
   const [heights, setHeights] = useState<Record<string, number>>({});
   const heightsRef = useRef(heights);
   heightsRef.current = heights;
@@ -50,6 +57,33 @@ export function useThreadMessageWindow(options: {
     () => itemKeys.map((key) => heights[key]),
     [heights, itemKeys],
   );
+  const userIndexes = useMemo(
+    () => items.flatMap((item, index) => (item.type === "message" && item.message.role === "user" ? [index] : [])),
+    [items],
+  );
+  const userIndexesRef = useRef(userIndexes);
+  userIndexesRef.current = userIndexes;
+  const userJumpPosition = scrollTop + USER_JUMP_MARGIN_PX - (scrollerRef.current ? scrollerPaddingTop(scrollerRef.current) : 0);
+  const userJump = {
+    previous: adjacentThreadUserMessage({ heights: heightList, userIndexes, position: userJumpPosition, direction: "previous" }) !== null,
+    next: adjacentThreadUserMessage({ heights: heightList, userIndexes, position: userJumpPosition, direction: "next" }) !== null,
+  };
+  const overviewLayout = useMemo(() => threadOverviewRows(heightList), [heightList]);
+  const overviewRows = useMemo(
+    () => overviewLayout.rows.map((row, index) => ({
+      ...row,
+      kind: threadOverviewKind(items[index]),
+      text: items[index]?.type === "message" ? items[index].message.content : "",
+    })),
+    [items, overviewLayout],
+  );
+  const overview: ThreadOverview = {
+    rows: overviewRows,
+    total: overviewLayout.total,
+    scrollTop: scrollTop - (scrollerRef.current ? scrollerPaddingTop(scrollerRef.current) : 0),
+    viewport,
+    contentWidth,
+  };
   const messageWindow = resolveThreadMessageWindow({
     count: itemKeys.length,
     heights: heightList,
@@ -68,6 +102,8 @@ export function useThreadMessageWindow(options: {
       const nextViewport = scroller.clientHeight;
       setScrollTop((current) => (Math.abs(current - nextTop) < 1 ? current : nextTop));
       setViewport((current) => (current === nextViewport ? current : nextViewport));
+      const nextWidth = scrollerContentWidth(scroller);
+      setContentWidth((current) => (Math.abs(current - nextWidth) < 1 ? current : nextWidth));
     };
     const onScroll = () => {
       if (frame) return;
@@ -133,7 +169,6 @@ export function useThreadMessageWindow(options: {
     if (followBottomRef.current) {
       scroller.scrollTop = scroller.scrollHeight;
     }
-    setScrollTop((current) => (Math.abs(current - scroller.scrollTop) < 1 ? current : scroller.scrollTop));
     layoutRef.current = {
       threadId,
       keys,
@@ -184,7 +219,69 @@ export function useThreadMessageWindow(options: {
     };
   }, [scrollerRef]);
 
-  return { ...messageWindow, reportHeight, reveal };
+  const jumpToUserMessage = useCallback((direction: "previous" | "next") => {
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+    const keys = itemKeysRef.current;
+    const padding = scrollerPaddingTop(scroller);
+    const target = adjacentThreadUserMessage({
+      heights: keys.map((key) => heightsRef.current[key]),
+      userIndexes: userIndexesRef.current,
+      position: scroller.scrollTop + USER_JUMP_MARGIN_PX - padding,
+      direction,
+    });
+    if (!target) return;
+    setFollowThreadHistoryBottom(false);
+    onReleaseFollowRef.current?.();
+    scroller.scrollTop = Math.max(0, padding + target.top - USER_JUMP_MARGIN_PX);
+    setScrollTop(scroller.scrollTop);
+    const item = itemsRef.current[target.index];
+    if (item?.type !== "message") return;
+    window.requestAnimationFrame(() => {
+      const node = document.getElementById(`zorai-message-${item.message.id}`);
+      if (!node || !scroller.contains(node)) return;
+      const offset = node.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+      scroller.scrollTop += offset - USER_JUMP_MARGIN_PX;
+      setScrollTop(scroller.scrollTop);
+    });
+  }, [scrollerRef]);
+
+  const scrollToOverviewTop = useCallback((top: number) => {
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+    setFollowThreadHistoryBottom(false);
+    onReleaseFollowRef.current?.();
+    scroller.scrollTop = Math.max(0, scrollerPaddingTop(scroller) + top);
+    setScrollTop(scroller.scrollTop);
+  }, [scrollerRef]);
+
+  return { ...messageWindow, reportHeight, reveal, userJump, jumpToUserMessage, overview, scrollToOverviewTop };
+}
+
+export type ThreadOverviewKind = "user" | "assistant" | "activity";
+
+export type ThreadOverview = {
+  rows: { top: number; height: number; kind: ThreadOverviewKind; text: string }[];
+  total: number;
+  scrollTop: number;
+  viewport: number;
+  contentWidth: number;
+};
+
+function threadOverviewKind(item: ThreadDisplayItem | undefined): ThreadOverviewKind {
+  if (item?.type !== "message") return "activity";
+  return item.message.role === "user" ? "user" : "assistant";
+}
+
+const USER_JUMP_MARGIN_PX = 16;
+
+function scrollerContentWidth(scroller: HTMLElement): number {
+  const style = window.getComputedStyle(scroller);
+  return scroller.clientWidth - (Number.parseFloat(style.paddingLeft) || 0) - (Number.parseFloat(style.paddingRight) || 0);
+}
+
+function scrollerPaddingTop(scroller: HTMLElement): number {
+  return Number.parseFloat(window.getComputedStyle(scroller).paddingTop) || 0;
 }
 
 export function ThreadMessageMeasure({
@@ -204,7 +301,6 @@ export function ThreadMessageMeasure({
     const node = nodeRef.current;
     if (!node || typeof ResizeObserver === "undefined") return;
     const report = () => onHeightRef.current(itemKey, node.offsetHeight);
-    report();
     const observer = new ResizeObserver(report);
     observer.observe(node);
     return () => observer.disconnect();
