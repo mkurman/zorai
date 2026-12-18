@@ -1778,7 +1778,53 @@ impl HistoryStore {
             .iter()
             .filter_map(|row| map_agent_message_db(row).ok())
             .collect();
+        let (messages, loaded_start) = self
+            .extend_message_window_to_user_turn(thread_id, messages, loaded_start)
+            .await?;
         Ok((messages, total_count, loaded_start, raw_end))
+    }
+
+    pub async fn list_message_window_from_user_turn(
+        &self,
+        thread_id: &str,
+        limit: usize,
+        offset_from_end: usize,
+    ) -> Result<(Vec<AgentDbMessage>, usize, usize, usize)> {
+        let (messages, total_count, start, end) = self
+            .list_message_window(thread_id, limit, offset_from_end)
+            .await?;
+        let (messages, start) = self
+            .extend_message_window_to_user_turn(thread_id, messages, start)
+            .await?;
+        Ok((messages, total_count, start, end))
+    }
+
+    async fn extend_message_window_to_user_turn(
+        &self,
+        thread_id: &str,
+        messages: Vec<AgentDbMessage>,
+        start: usize,
+    ) -> Result<(Vec<AgentDbMessage>, usize)> {
+        if start == 0 || messages.iter().any(|message| message.role == "user") {
+            return Ok((messages, start));
+        }
+        let user_start = self
+            .interactive_read_db
+            .query_opt(
+                "SELECT position FROM (SELECT role, ROW_NUMBER() OVER (ORDER BY created_at ASC, rowid ASC) - 1 AS position \
+                 FROM agent_messages WHERE thread_id = ?1 AND deleted_at IS NULL) \
+                 WHERE role = 'user' AND position < ?2 ORDER BY position DESC LIMIT 1",
+                db::db_params![thread_id, start as i64],
+            )
+            .await?
+            .map(|row| row.get::<i64>(0))
+            .transpose()?;
+        let Some(user_start) = user_start.map(|position| position.max(0) as usize) else {
+            return Ok((messages, start));
+        };
+        let mut extended = self.list_message_range(thread_id, user_start, start).await?;
+        extended.extend(messages);
+        Ok((extended, user_start))
     }
 
     pub async fn list_message_window(
@@ -1805,6 +1851,16 @@ impl HistoryStore {
             return Ok((Vec::new(), total_count, start, end));
         }
 
+        let messages = self.list_message_range(&thread_id, start, end).await?;
+        Ok((messages, total_count, start, end))
+    }
+
+    async fn list_message_range(
+        &self,
+        thread_id: &str,
+        start: usize,
+        end: usize,
+    ) -> Result<Vec<AgentDbMessage>> {
         let rows = self
             .interactive_read_db
             .query(
@@ -1813,14 +1869,10 @@ impl HistoryStore {
                 db::db_params![thread_id, end.saturating_sub(start) as i64, start as i64],
             )
             .await?;
-        Ok((
-            rows.iter()
-                .filter_map(|row| map_agent_message_db(row).ok())
-                .collect(),
-            total_count,
-            start,
-            end,
-        ))
+        Ok(rows
+            .iter()
+            .filter_map(|row| map_agent_message_db(row).ok())
+            .collect())
     }
 
     /// Lean fetch for the concierge welcome: returns the thread's opening

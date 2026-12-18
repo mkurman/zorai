@@ -412,6 +412,14 @@ function latestLogicalMessageWindow(messages: AgentMessage[], logicalLimit: numb
       break;
     }
   }
+  if (!messages.slice(start).some((message) => message.role === "user")) {
+    for (let index = start - 1; index >= 0; index -= 1) {
+      if (messages[index].role === "user") {
+        start = index;
+        break;
+      }
+    }
+  }
   if (!messages.slice(start).some(messageHasReadableContent)) {
     for (let index = start - 1; index >= 0 && messages.length - index <= rowLimit * 2; index -= 1) {
       if (messageHasReadableContent(messages[index])) {

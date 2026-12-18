@@ -1146,6 +1146,36 @@ describe("trimDaemonThreadMessagesToLatestWindow", () => {
     expect(messages.at(-1)?.id).toBe("new-user");
   });
 
+  it("keeps the user message that started a turn longer than the trim window so the turn is never shown without its question", () => {
+    const work = Array.from({ length: 600 }, (_, index) => ({
+      ...makeMessage(index + 2),
+      id: `work-${index}`,
+      role: "assistant" as const,
+      content: `step ${index}`,
+    }));
+    useAgentStore.setState({
+      threads: [{
+        ...makeThread("local-active", "daemon-1"),
+        messageCount: 602,
+        loadedMessageStart: 0,
+        loadedMessageEnd: 602,
+      }],
+      messages: {
+        "local-active": [
+          { ...makeMessage(0), id: "older-answer", role: "assistant", content: "Earlier answer" },
+          { ...makeMessage(1), id: "question", role: "user", content: "Go ahead" },
+          ...work,
+        ],
+      },
+    } as any);
+
+    trimDaemonThreadMessagesToLatestWindow({ localThreadId: "local-active", messageLimit: 3 });
+
+    const messages = useAgentStore.getState().messages["local-active"] ?? [];
+    expect(messages[0]?.id).toBe("question");
+    expect(messages).toHaveLength(601);
+  });
+
   it("does nothing when the loaded messages already fit the configured window", () => {
     useAgentStore.setState({
       messages: {
@@ -1199,7 +1229,7 @@ describe("trimDaemonThreadMessagesToLatestWindow", () => {
     resetThreadHistoryScrollStateForTest();
   });
 
-  it("bounds a tool-only agent loop that never yields a separate logical slot", () => {
+  it("keeps the prompt of a tool-only agent loop even past the row bound so the loop is never shown without its question", () => {
     useAgentStore.setState({
       threads: [{ ...makeThread("local-active", "daemon-1"), messageCount: 2001, loadedMessageStart: 0, loadedMessageEnd: 2001 }],
       messages: {
@@ -1221,8 +1251,9 @@ describe("trimDaemonThreadMessagesToLatestWindow", () => {
     const trimmed = trimDaemonThreadMessagesToLatestWindow({ localThreadId: "local-active", messageLimit: 100 });
 
     const messages = useAgentStore.getState().messages["local-active"] ?? [];
-    expect(trimmed).toBe(true);
-    expect(messages).toHaveLength(500);
+    expect(trimmed).toBe(false);
+    expect(messages).toHaveLength(2001);
+    expect(messages[0]?.id).toBe("prompt");
     expect(messages.at(-1)?.id).toBe("tool-1999");
   });
 
