@@ -212,3 +212,15 @@ describe("MarkdownContent HTML", () => {
     expect(html).toContain("<h4>Title</h4>");
   });
 });
+
+describe("messageUrlTransform", () => {
+  it("keeps file:// links so clicking an agent's file link opens the thread preview instead of an empty href", () => {
+    const html = renderToStaticMarkup(createElement(MarkdownContent, { content: "[README.md](file:///home/user/repo/README.md)" }));
+    expect(html).toContain('href="file:///home/user/repo/README.md"');
+  });
+
+  it("still strips unsafe schemes", () => {
+    const html = renderToStaticMarkup(createElement(MarkdownContent, { content: "[x](javascript:alert(1))" }));
+    expect(html).not.toContain("javascript:");
+  });
+});

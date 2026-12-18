@@ -131,3 +131,40 @@ test('text cleared by the page itself (e.g. after sending a message) is noticed 
   assert.equal(timers[0], null);
   assert.equal(changes, 1);
 });
+
+test('the full panel gets the field text and issues, and Replace swaps the whole current field text even if it changed meanwhile', () => {
+  const D = globalThis.ZoraiWritingCoreDom;
+  const original = D.replaceText;
+  const replaced = [];
+  D.replaceText = (_win, st, start, end, value) => replaced.push({ el: st.el, start, end, value });
+  const match = { offset: 6, length: 3, word: 'teh', ruleId: 'R', category: 'TYPOS', spelling: true };
+  const el = { value: 'I saw teh cat', getBoundingClientRect: () => ({ left: 0, top: 0, right: 100, bottom: 20 }) };
+  const cur = { el, text: el.value, matches: [match], error: null, notice: null };
+  let session = null;
+  try {
+    const actions = globalThis.ZoraiWritingCoreActions.createActions({
+      opts: { openPanel: (s) => { session = s; }, rewrite: () => null },
+      win: {},
+      ignored: new Set(),
+      dictionary: new Set(),
+      current: () => cur,
+      popup: () => null,
+      readInto: (st) => { st.text = st.el.value; },
+      schedule() {},
+      closePopover() {},
+      refreshPopover() {},
+      dropMatches() {},
+      appearance: () => ({ underline: 'wavy' }),
+    });
+    actions.openPanel({ left: 1, top: 2, right: 3, bottom: 4 });
+    assert.equal(session.text, 'I saw teh cat');
+    assert.deepEqual(session.matches, [match]);
+    assert.equal(session.aiRewrites, true);
+    assert.deepEqual(session.anchor, { left: 1, top: 2, right: 3, bottom: 4 });
+    el.value = 'I saw teh cat!!';
+    session.replace('I saw the cat.');
+    assert.deepEqual(replaced, [{ el, start: 0, end: 15, value: 'I saw the cat.' }]);
+  } finally {
+    D.replaceText = original;
+  }
+});

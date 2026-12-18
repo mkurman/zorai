@@ -25,6 +25,12 @@
     "service_worker": "background.js"
   },
   "permissions": ["storage", "activeTab"],
+  "web_accessible_resources": [
+    {
+      "resources": ["panel/selection.html", "panel/panel-bridge.js", "panel/selection-model.js", "panel/selection.js"],
+      "matches": ["<all_urls>"]
+    }
+  ],
   "host_permissions": ["http://127.0.0.1/*"],
   "content_scripts": [
     {

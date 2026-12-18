@@ -124,7 +124,7 @@ test("Zorai only starts its own LanguageTool server for a local address, never f
     assert.equal(localPort("https://api.languagetool.org"), null);
 });
 
-require("node:vm").runInThisContext(fs.readFileSync(path.join(__dirname, "writing-assistant", "selection-model.js"), "utf8"));
+require("node:vm").runInThisContext(fs.readFileSync(path.join(__dirname, "..", "browser-extension", "panel", "selection-model.js"), "utf8"));
 const { applyReplacement, checkBanner, matchAt, normalizeAppearance, pushHistory, segments, shiftMatches } = globalThis.ZoraiSelectionModel;
 
 test("fixing one issue in the selection popup keeps the later issues pointing at the right words", () => {
