@@ -9,7 +9,7 @@ const { createSelectionPopup } = require('./selection.cjs');
 const { createWritingAssistantServer } = require('./server.cjs');
 const { createWritingAssistantStore, deferredTurnOff, isOriginAllowed } = require('./settings.cjs');
 const { createWritingAssistantTray, normalizeTrayMenu } = require('./tray.cjs');
-const { inZoraiAppearanceScript, inZoraiAttachScript, inZoraiDetachScript, overlayScriptFiles } = require('./overlay-injection.cjs');
+const { inZoraiAppearanceScript, inZoraiAttachScript, inZoraiDetachScript, overlayScriptFiles, selectionPanelHtml } = require('./overlay-injection.cjs');
 
 const REACHABILITY_INTERVAL_MS = 30000;
 const DATASET_BROADCAST_MS = 2000;
@@ -230,7 +230,7 @@ function createWritingAssistant(options) {
         if (!webContents || webContents.isDestroyed()) return;
         const settings = store.get();
         const script = settings.enabled && settings.inZorai
-            ? `${overlayScriptFiles(electronDir).map((file) => fs.readFileSync(file, 'utf8')).join('\n;\n')}\n;\n${inZoraiAttachScript(settings.appearance)}`
+            ? `${overlayScriptFiles(electronDir).map((file) => fs.readFileSync(file, 'utf8')).join('\n;\n')}\n;\n${inZoraiAttachScript(settings.appearance, selectionPanelHtml(electronDir))}`
             : inZoraiDetachScript();
         webContents.executeJavaScript(script, true).catch((error) => log('warn', 'writing-assistant: in-app overlay failed', { error: error.message }));
     }

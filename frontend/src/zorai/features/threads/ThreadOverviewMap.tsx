@@ -2,28 +2,31 @@ import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } 
 import type { ThreadOverview } from "./useThreadMessageWindow";
 import { threadOverviewTextLines, type ThreadOverviewLine } from "./threadOverviewText";
 
-const OVERVIEW_MAP_KEY = "zorai.threadOverviewMap";
+const OVERVIEW_MAP_KEY = "zorai.threadOverviewMaps";
 
-export function useThreadOverviewMapToggle(): [boolean, () => void] {
-  const [open, setOpen] = useState(() => {
-    try {
-      return window.localStorage.getItem(OVERVIEW_MAP_KEY) === "1";
-    } catch {
-      return false;
-    }
-  });
+function readOpenOverviewMaps(): string[] {
+  try {
+    const stored = JSON.parse(window.localStorage.getItem(OVERVIEW_MAP_KEY) ?? "[]");
+    return Array.isArray(stored) ? stored.filter((id): id is string => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+export function useThreadOverviewMapToggle(threadId: string | null): [boolean, () => void] {
+  const [openIds, setOpenIds] = useState(readOpenOverviewMaps);
   const toggle = useCallback(() => {
-    setOpen((current) => {
-      const next = !current;
-      try {
-        window.localStorage.setItem(OVERVIEW_MAP_KEY, next ? "1" : "0");
-      } catch {
-        return next;
-      }
-      return next;
-    });
-  }, []);
-  return [open, toggle];
+    if (!threadId) return;
+    const current = readOpenOverviewMaps();
+    const next = current.includes(threadId) ? current.filter((id) => id !== threadId) : [...current, threadId];
+    setOpenIds(next);
+    try {
+      window.localStorage.setItem(OVERVIEW_MAP_KEY, JSON.stringify(next));
+    } catch {
+      return;
+    }
+  }, [threadId]);
+  return [Boolean(threadId && openIds.includes(threadId)), toggle];
 }
 
 export function ThreadOverviewMapToggle({ open, onToggle }: { open: boolean; onToggle: () => void }) {

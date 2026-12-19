@@ -35,7 +35,7 @@
   "content_scripts": [
     {
       "matches": ["<all_urls>"],
-      "js": ["core-logic.js", "core-dom.js", "core-ui.js", "core-button.js", "core-actions.js", "core-watch.js", "core.js", "content.js"],
+      "js": ["core-logic.js", "core-dom.js", "core-ui.js", "core-button.js", "core-actions.js", "core-watch.js", "core-panel.js", "core.js", "content.js"],
       "all_frames": true,
       "match_about_blank": true,
       "run_at": "document_idle"

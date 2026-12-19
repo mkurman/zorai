@@ -366,7 +366,7 @@ export function ThreadsView({
     threadId: activeThreadId,
     onReleaseFollow: () => setPinnedToBottom(false),
   });
-  const [overviewMapOpen, toggleOverviewMap] = useThreadOverviewMapToggle();
+  const [overviewMapOpen, toggleOverviewMap] = useThreadOverviewMapToggle(activeThreadId);
 
   const activeTint = useTintStore((state) => (runtime.activeThread ? threadTint(state.threads, runtime.activeThread) : undefined));
   const [checkpointMenu, setCheckpointMenu] = useState<{ messageId: string; x: number; y: number } | null>(null);
