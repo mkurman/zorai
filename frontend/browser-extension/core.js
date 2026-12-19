@@ -309,6 +309,7 @@
       closePopover,
       refreshPopover,
       dropMatches,
+      appearance: () => appearance,
     });
 
     function onButtonClick() {
@@ -318,6 +319,7 @@
         button.hideMenu();
         return;
       }
+      if (opts.openPanel) return void (closePopover(), handlers.openPanel(button.rect()));
       const items = L.buttonMenuItems({ issues: cur.matches.length, canRewrite: checkable(cur), hasText: !!cur.text.trim(), rewriteAvailable: !!opts.rewrite });
       if (opts.turnOff) items.push({ id: 'off', icon: 'power', label: 'Turn off the writing assistant', danger: true });
       if (items.length) button.showMenu(items);

@@ -25,11 +25,17 @@
     "service_worker": "background.js"
   },
   "permissions": ["storage", "activeTab"],
+  "web_accessible_resources": [
+    {
+      "resources": ["panel/selection.html", "panel/panel-bridge.js", "panel/selection-model.js", "panel/selection.js"],
+      "matches": ["<all_urls>"]
+    }
+  ],
   "host_permissions": ["http://127.0.0.1/*"],
   "content_scripts": [
     {
       "matches": ["<all_urls>"],
-      "js": ["core-logic.js", "core-dom.js", "core-ui.js", "core-button.js", "core-actions.js", "core-watch.js", "core.js", "content.js"],
+      "js": ["core-logic.js", "core-dom.js", "core-ui.js", "core-button.js", "core-actions.js", "core-watch.js", "core-panel.js", "core.js", "content.js"],
       "all_frames": true,
       "match_about_blank": true,
       "run_at": "document_idle"

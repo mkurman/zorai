@@ -23,6 +23,7 @@
 
   function shutdown() {
     active = false;
+    closePanel();
     if (handle) handle.detach();
     handle = null;
   }
@@ -75,7 +76,45 @@
     });
   }
 
+  const PANEL_URL = chrome.runtime.getURL('panel/selection.html');
+  const panelHost = globalThis.ZoraiWritingPanelHost.createPanelHost(window, { src: PANEL_URL, targetOrigin: new URL(PANEL_URL).origin });
+
+  function closePanel() {
+    panelHost.close();
+  }
+
+  function panelRoutes(session) {
+    return {
+      init: () => ({
+        text: session.text,
+        matches: session.matches,
+        error: session.error,
+        notice: session.notice,
+        appearance: session.appearance,
+        aiRewrites: session.aiRewrites,
+      }),
+      check: (text) => send({ type: 'check', text: String(text || '') }).then((res) => Object.assign({}, res, {
+        matches: globalThis.ZoraiWritingCoreLogic.filterMatches(res && res.matches, String(text || '')),
+      })),
+      rewrite: (text, instruction) => send({ type: 'rewrite', text: String(text || ''), instruction: String(instruction || '') }),
+      addToDictionary: (word) => send({ type: 'dictionary', word: String(word || '') }),
+      record: (event) => send({ type: 'dataset', event, site: location.hostname }),
+      openSettings: () => send({ type: 'openSettings' }),
+      replace: (text, closeAfter) => {
+        session.replace(String(text || ''));
+        if (closeAfter) closePanel();
+        return { ok: true };
+      },
+      close: () => closePanel(),
+    };
+  }
+
+  function openPanel(session) {
+    panelHost.open(session.anchor, panelRoutes(session));
+  }
+
   handle = core.attach({
+    openPanel,
     debounceMs: 700,
     isActive: () => active && alive(),
     inactiveReason: () => reason,

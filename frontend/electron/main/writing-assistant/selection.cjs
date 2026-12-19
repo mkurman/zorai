@@ -182,7 +182,7 @@ function createSelectionPopup({ BrowserWindow, Menu, ipcMain, clipboard, electro
             popup.webContents.reload();
         } else {
             popup = createWindow();
-            await popup.loadFile(path.join(electronDir, 'writing-assistant', 'selection.html'));
+            await popup.loadFile(path.join(electronDir, '..', 'browser-extension', 'panel', 'selection.html'));
         }
         popup.show();
         popup.focus();

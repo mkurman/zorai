@@ -33,6 +33,24 @@
     }
 
     return {
+      openPanel(anchor) {
+        const st = ctx.current();
+        if (!st || typeof opts.openPanel !== 'function') return;
+        readInto(st);
+        opts.openPanel({
+          text: st.text,
+          matches: st.matches,
+          error: st.error,
+          notice: st.notice,
+          appearance: ctx.appearance(),
+          aiRewrites: typeof opts.rewrite === 'function',
+          anchor: anchor || st.el.getBoundingClientRect(),
+          replace(text) {
+            readInto(st);
+            D.replaceText(win, st, 0, st.text.length, text);
+          },
+        });
+      },
       replace(value) {
         const cur = ctx.current();
         const popup = ctx.popup();

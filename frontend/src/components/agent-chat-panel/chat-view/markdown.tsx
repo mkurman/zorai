@@ -1,6 +1,6 @@
 import { createContext, memo, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import ReactMarkdown from "react-markdown";
+import ReactMarkdown, { defaultUrlTransform } from "react-markdown";
 import type { Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
@@ -145,6 +145,10 @@ export async function resolveRelativeFileLink(
   return candidates[0] ?? null;
 }
 
+export function messageUrlTransform(url: string): string {
+  return /^file:\/\//i.test(url) ? url : defaultUrlTransform(url);
+}
+
 function MarkdownLink({ href, children }: { href?: string; children?: ReactNode }) {
   const filePreview = useContext(ThreadFilePreviewContext);
   const openPreview = (path: string) => filePreview?.openThreadFilePreview({
@@ -177,6 +181,7 @@ function MarkdownLink({ href, children }: { href?: string; children?: ReactNode 
           openPreview(localPath);
           return;
         }
+        if (/^file:/i.test(href)) return;
         window.open(href, "_blank", "noopener,noreferrer");
       }}
     >
@@ -500,7 +505,7 @@ export const MarkdownContent = memo(function MarkdownContent({
     <div ref={rootRef} className="acp-md">
       <MathSegmentsContext.Provider value={mathRendering}>
         <MarkdownImageSrcContext.Provider value={resolveImageSrc ?? null}>
-        <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={filePreview ? [rehypeRaw, rehypeSanitize] : undefined} components={filePreview ? filePreviewMarkdownComponents : markdownComponents}>
+        <ReactMarkdown remarkPlugins={[remarkGfm]} urlTransform={messageUrlTransform} rehypePlugins={filePreview ? [rehypeRaw, rehypeSanitize] : undefined} components={filePreview ? filePreviewMarkdownComponents : markdownComponents}>
           {protectedMath.content}
         </ReactMarkdown>
         </MarkdownImageSrcContext.Provider>

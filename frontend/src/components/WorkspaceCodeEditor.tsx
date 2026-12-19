@@ -700,7 +700,17 @@ export function WorkspaceDiffEditor({ original, modified, language, readOnly = t
             modified={modified}
             language={language || "plaintext"}
             theme={ZORAI_MONACO_THEME}
+            keepCurrentOriginalModel
+            keepCurrentModifiedModel
             onMount={(diffEditor, monacoApi) => {
+              let models = diffEditor.getModel();
+              diffEditor.onDidChangeModel(() => {
+                models = diffEditor.getModel() ?? models;
+              });
+              diffEditor.onDidDispose(() => {
+                models?.original.dispose();
+                models?.modified.dispose();
+              });
               const originalEditor = diffEditor.getOriginalEditor();
               const restoreOriginalWrap = () => {
                 if (originalEditor.getOption(monacoApi.editor.EditorOption.glyphMargin) && originalEditor.getRawOptions().wordWrapOverride2 === "off") {

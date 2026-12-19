@@ -124,7 +124,7 @@ test("Zorai only starts its own LanguageTool server for a local address, never f
     assert.equal(localPort("https://api.languagetool.org"), null);
 });
 
-require("node:vm").runInThisContext(fs.readFileSync(path.join(__dirname, "writing-assistant", "selection-model.js"), "utf8"));
+require("node:vm").runInThisContext(fs.readFileSync(path.join(__dirname, "..", "browser-extension", "panel", "selection-model.js"), "utf8"));
 const { applyReplacement, checkBanner, matchAt, normalizeAppearance, pushHistory, segments, shiftMatches } = globalThis.ZoraiSelectionModel;
 
 test("fixing one issue in the selection popup keeps the later issues pointing at the right words", () => {
@@ -937,4 +937,34 @@ test("Zorai's own writing assistant waits for the boot splash to go so its butto
     splash = false;
     mutate();
     assert.equal(attached, 1);
+});
+
+test("Zorai's own writing button opens the same full check panel as the global shortcut, not the small icon menu", () => {
+    const vm = require("node:vm");
+    const { selectionPanelHtml } = require("./main/writing-assistant/overlay-injection.cjs");
+    const html = selectionPanelHtml(__dirname);
+    assert.doesNotMatch(html, /<script src=/);
+    assert.match(html, /script-src 'unsafe-inline'/);
+    assert.match(html, /window\.zoraiSelection = \{/);
+
+    let options = null;
+    let opened = null;
+    const window = {
+        zorai: { writingAssistantCheck() {} },
+        ZoraiWritingCore: { attach: (opts) => { options = opts; return { detach() {} }; } },
+        ZoraiWritingPanelHost: { createPanelHost: (_win, source) => ({ open: (anchor, routes) => { opened = { source, anchor, routes }; }, close() {} }) },
+        CustomEvent: class {},
+    };
+    window.globalThis = window;
+    window.window = window;
+    window.document = { documentElement: {}, getElementById: () => null };
+    vm.runInContext(inZoraiAttachScript({}, html), vm.createContext(window));
+
+    assert.equal(typeof options.openPanel, "function");
+    let replaced = null;
+    options.openPanel({ text: "teh", matches: [], anchor: { top: 1, bottom: 2, left: 3, right: 4 }, replace: (text) => { replaced = text; } });
+    assert.equal(opened.source.srcdoc, html);
+    assert.deepEqual(Object.keys(opened.routes).sort(), ["addToDictionary", "check", "close", "init", "openSettings", "record", "replace", "rewrite"]);
+    opened.routes.replace("the", false);
+    assert.equal(replaced, "the");
 });

@@ -302,6 +302,12 @@ export function ThreadsView({
   const activeThreadLoading = runtime.activeThread
     ? isThreadLoading(threadLoadingByThreadId, runtime.activeThread.id, runtime.activeThread.daemonThreadId)
     : false;
+  const rewind = useThreadRewindStore((state) => state.rewind);
+  const rewoundToStart = Boolean(
+    runtime.activeThread
+    && rewind?.anchorId === null
+    && rewindIsUndoable(rewind, runtime.activeThread.id, runtime.messages),
+  );
   const showConversationSkeleton = shouldShowConversationSkeleton({
     pending: threadLoadingPending,
     activeThreadLoading,
@@ -309,6 +315,7 @@ export function ThreadsView({
     loadedMessageCount: runtime.messages.length,
     knownHistory: Boolean(
       runtime.activeThread
+      && !rewoundToStart
       && (runtime.activeThread.messageCount > 0 || runtime.activeThread.lastMessagePreview),
     ),
   });
@@ -359,10 +366,9 @@ export function ThreadsView({
     threadId: activeThreadId,
     onReleaseFollow: () => setPinnedToBottom(false),
   });
-  const [overviewMapOpen, toggleOverviewMap] = useThreadOverviewMapToggle();
+  const [overviewMapOpen, toggleOverviewMap] = useThreadOverviewMapToggle(activeThreadId);
 
   const activeTint = useTintStore((state) => (runtime.activeThread ? threadTint(state.threads, runtime.activeThread) : undefined));
-  const rewind = useThreadRewindStore((state) => state.rewind);
   const [checkpointMenu, setCheckpointMenu] = useState<{ messageId: string; x: number; y: number } | null>(null);
 
   if (showConversationSkeleton && !runtime.activeThread) {
