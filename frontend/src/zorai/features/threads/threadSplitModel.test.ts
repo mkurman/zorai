@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { insertSplitPane, insertSplitPaneAtEdge, nextSplitCandidate, pruneSplitPanes, resizeSplitChildren, setSplitSizesAt, splitChildSizes, removeSplitPaneNode, splitDropZone, splitEdgeDropZone, splitLayoutTree, splitLayoutsFor, splitPaneIds, useThreadSplitStore, type ThreadSplitNode } from "./threadSplitModel";
+import { equalizeSplitSizes, insertSplitPane, insertSplitPaneAtEdge, nextSplitCandidate, pruneSplitPanes, resizeSplitChildren, setSplitSizesAt, splitChildSizes, removeSplitPaneNode, splitDropZone, splitEdgeDropZone, splitLayoutTree, splitLayoutsFor, splitPaneIds, useThreadSplitStore, type ThreadSplitNode } from "./threadSplitModel";
 
 const pane = (id: string): ThreadSplitNode => ({ kind: "pane", id });
 
@@ -155,5 +155,12 @@ describe("pruneSplitPanes", () => {
 
   it("drops the split when fewer than two live panes remain", () => {
     expect(pruneSplitPanes(splitLayoutTree("columns", ["a", "gone"]), new Set(["a"]))).toBeNull();
+  });
+
+  it("evens out dragged pane sizes at every level while keeping the panes where they are", () => {
+    const tree: ThreadSplitNode = { kind: "split", direction: "row", sizes: [3, 1], children: [pane("a"), { kind: "split", direction: "column", sizes: [1, 4], children: [pane("b"), pane("c")] }] };
+    const even = equalizeSplitSizes(tree);
+    expect(splitPaneIds(even)).toEqual(["a", "b", "c"]);
+    expect(JSON.stringify(even)).not.toContain("sizes");
   });
 });

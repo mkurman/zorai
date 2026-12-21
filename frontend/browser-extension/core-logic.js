@@ -209,6 +209,12 @@
     return segments.length && isWithin(segments[0].node, container) ? 0 : null;
   }
 
+  function matchesInRange(matches, start, end) {
+    return (matches || [])
+      .filter((m) => m.offset >= start && m.offset + m.length <= end)
+      .map((m) => Object.assign({}, m, { offset: m.offset - start }));
+  }
+
   const DEFAULT_APPEARANCE = Object.freeze({ spellingColor: '#e5484d', grammarColor: '#f5a524', underline: 'wavy', thickness: 2 });
   const UNDERLINE_STYLES = new Set(['wavy', 'solid', 'dotted', 'dashed']);
   const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
@@ -317,6 +323,7 @@
     extractText,
     offsetToPoint,
     pointToOffset,
+    matchesInRange,
     DEFAULT_APPEARANCE,
     BUTTON_SIZE,
     DEFAULT_BUTTON_OFFSET,

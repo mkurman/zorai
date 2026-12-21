@@ -93,7 +93,7 @@ export async function loadFilePreviewSection(path: string): Promise<PreviewSecti
   if (isEngineOnlyDataPath(path) && dataEngineAvailable()) {
     return { title: "Data preview", kind: "data", text: "", path };
   }
-  const isDataFile = MERMAID_PREVIEW_PATTERN.test(path) || tabularFormatForPath(path) !== null;
+  const isDataFile = MERMAID_PREVIEW_PATTERN.test(path) || HTML_PREVIEW_PATTERN.test(path) || tabularFormatForPath(path) !== null;
   const preview = isDataFile ? await fetchFilePreview(path, DATA_PREVIEW_MAX_BYTES) : await fetchFilePreview(path);
   if (!preview || !preview.isText) {
     const entries = await getBridge()?.workspaceListDirectory?.(path, "").catch(() => null);

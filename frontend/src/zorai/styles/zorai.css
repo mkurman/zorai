@@ -11249,7 +11249,7 @@ button.zorai-composer-context-chip {
   border-radius: 999px;
   background: color-mix(in srgb, var(--zorai-accent) 18%, transparent);
   color: var(--zorai-accent);
-  font-size: var(--text-sm);
+  font-size: var(--text-2xs);
 }
 
 .zorai-compact-session__meter {

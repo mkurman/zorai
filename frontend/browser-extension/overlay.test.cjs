@@ -168,3 +168,38 @@ test('the full panel gets the field text and issues, and Replace swaps the whole
     D.replaceText = original;
   }
 });
+
+test('with part of the field selected, the full panel checks only that part and Replace writes back only over it', () => {
+  const D = globalThis.ZoraiWritingCoreDom;
+  const original = D.replaceText;
+  const replaced = [];
+  D.replaceText = (_win, st, start, end, value) => replaced.push({ start, end, value });
+  const inside = { offset: 10, length: 3, word: 'teh', ruleId: 'R', category: 'TYPOS', spelling: true };
+  const outside = { offset: 0, length: 4, word: 'Keep', ruleId: 'R', category: 'TYPOS', spelling: true };
+  const el = { kind: 'field', value: 'Keep this teh part. Rest.', selectionStart: 5, selectionEnd: 19, getBoundingClientRect: () => ({ left: 0, top: 0, right: 1, bottom: 1 }) };
+  const cur = { el, kind: 'field', text: el.value, matches: [outside, inside], error: null, notice: null };
+  let session = null;
+  try {
+    const actions = globalThis.ZoraiWritingCoreActions.createActions({
+      opts: { openPanel: (s) => { session = s; } },
+      win: {},
+      ignored: new Set(),
+      dictionary: new Set(),
+      current: () => cur,
+      popup: () => null,
+      readInto: (st) => { st.text = st.el.value; },
+      schedule() {},
+      closePopover() {},
+      refreshPopover() {},
+      dropMatches() {},
+      appearance: () => ({}),
+    });
+    actions.openPanel(null);
+    assert.equal(session.text, 'this teh part.');
+    assert.deepEqual(session.matches.map((m) => [m.word, m.offset]), [['teh', 5]]);
+    session.replace('this the part.');
+    assert.deepEqual(replaced, [{ start: 5, end: 19, value: 'this the part.' }]);
+  } finally {
+    D.replaceText = original;
+  }
+});

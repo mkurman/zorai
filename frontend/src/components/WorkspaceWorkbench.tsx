@@ -1415,8 +1415,10 @@ export function WorkspaceWorkbench({ openedRoot }: { openedRoot?: string | null 
   }, [bridge, searchRoot, extraRootsKey]);
   const searchProjectFileNames = useCallback(async (query: string) => {
     if (!searchRoot || !bridge?.workspaceSearchFileNames) return [];
-    return bridge.workspaceSearchFileNames(searchRoot, query, { maxResults: 200 });
-  }, [bridge, searchRoot]);
+    const matches = await bridge.workspaceSearchFileNames(searchRoot, query, { maxResults: 200 });
+    const excluded = searchExcludeMatcher(userEditorSettings.searchExclude);
+    return excluded ? matches.filter((path) => !excluded(path)) : matches;
+  }, [bridge, searchRoot, userEditorSettings.searchExclude]);
   useEffect(() => {
     setCommandPaletteOverride(() => {
       setCodeOverlay("quickOpen");

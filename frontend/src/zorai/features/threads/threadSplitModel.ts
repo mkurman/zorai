@@ -96,6 +96,11 @@ export function setSplitSizesAt(root: ThreadSplitNode | null, path: readonly num
   return { ...root, children: root.children.map((child, index) => (index === head ? setSplitSizesAt(child, rest, sizes) ?? child : child)) };
 }
 
+export function equalizeSplitSizes(node: ThreadSplitNode | null): ThreadSplitNode | null {
+  if (!node || node.kind === "pane") return node;
+  return { kind: "split", direction: node.direction, children: node.children.map((child) => equalizeSplitSizes(child) ?? child) };
+}
+
 export function mapSplitPaneIds(node: ThreadSplitNode | null, map: (id: string) => string | null): ThreadSplitNode | null {
   if (!node) return null;
   if (node.kind === "pane") {
@@ -186,6 +191,7 @@ type ThreadSplitState = {
   insert: (targetId: string, newId: string, zone: ThreadSplitDropZone) => void;
   insertAtEdge: (newId: string, zone: ThreadSplitDropZone) => void;
   setSizes: (path: number[], sizes: number[]) => void;
+  equalize: () => void;
   setFocused: (id: string) => void;
   replaceFocused: (id: string) => void;
   removePane: (id: string) => void;
@@ -201,6 +207,7 @@ export const useThreadSplitStore = create<ThreadSplitState>((set) => ({
   setLayout: (ids, layout) => set({ root: splitLayoutTree(layout, ids) }),
   insert: (targetId, newId, zone) => set((state) => ({ root: splitOrNull(insertSplitPane(state.root, targetId, newId, zone)) })),
   setSizes: (path, sizes) => set((state) => ({ root: setSplitSizesAt(state.root, path, sizes) })),
+  equalize: () => set((state) => ({ root: equalizeSplitSizes(state.root) })),
   insertAtEdge: (newId, zone) => set((state) => ({ root: splitOrNull(insertSplitPaneAtEdge(state.root, newId, zone)) })),
   setFocused: (id) => set((state) => (splitPaneIds(state.root).includes(id) && state.focusedId !== id ? { focusedId: id } : state)),
   replaceFocused: (id) => set((state) => {
