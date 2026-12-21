@@ -14,6 +14,24 @@
         .catch(() => {});
     }
 
+    function selectedRange(st) {
+      try {
+        if (st.kind === 'field') {
+          const a = st.el.selectionStart;
+          const b = st.el.selectionEnd;
+          return typeof a === 'number' && typeof b === 'number' && b > a ? [a, b] : null;
+        }
+        const sel = st.el.ownerDocument.getSelection();
+        if (!sel || !sel.rangeCount || sel.isCollapsed) return null;
+        const r = sel.getRangeAt(0);
+        const a = L.pointToOffset(st.segments, r.startContainer, r.startOffset);
+        const b = L.pointToOffset(st.segments, r.endContainer, r.endOffset);
+        return a !== null && b !== null && b > a ? [a, b] : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
     function suggestion(type, m, replacement) {
       const cur = ctx.current();
       const text = cur ? cur.text : '';
@@ -37,17 +55,22 @@
         const st = ctx.current();
         if (!st || typeof opts.openPanel !== 'function') return;
         readInto(st);
+        const range = selectedRange(st);
+        const start = range ? range[0] : 0;
+        const end = range ? range[1] : st.text.length;
+        const text = st.text.slice(start, end);
         opts.openPanel({
-          text: st.text,
-          matches: st.matches,
+          text,
+          matches: L.matchesInRange(st.matches, start, end),
           error: st.error,
           notice: st.notice,
           appearance: ctx.appearance(),
           aiRewrites: typeof opts.rewrite === 'function',
           anchor: anchor || st.el.getBoundingClientRect(),
-          replace(text) {
+          replace(next) {
             readInto(st);
-            D.replaceText(win, st, 0, st.text.length, text);
+            if (!range) D.replaceText(win, st, 0, st.text.length, next);
+            else if (st.text.slice(start, end) === text) D.replaceText(win, st, start, end, next);
           },
         });
       },

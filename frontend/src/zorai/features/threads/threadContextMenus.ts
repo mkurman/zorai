@@ -1,5 +1,6 @@
 import type { CodeToolbarMenuItem } from "@/zorai/features/code/CodeToolbarMenu";
 import type { ThreadPanelId } from "./threadSidePanel";
+import type { ThreadSplitLayout } from "./threadSplitModel";
 import { antigravityRefreshMenuItems } from "./antigravityRefresh";
 
 export function quoteForComposer(current: string, text: string): string {
@@ -139,14 +140,17 @@ export function threadHeaderMenuItems({ daemonThreadId, hasMessages, inSplit, ca
   ];
 }
 
-export function tabStripMenuItems({ canReopen, canSplit, inSplit, onNew, onReopen, onSplit, onCloseSplit }: {
+export function tabStripMenuItems({ canReopen, canSplit, inSplit, layouts = [], onNew, onReopen, onSplit, onCloseSplit, onEqualize, onLayout }: {
   canReopen: boolean;
   canSplit: boolean;
   inSplit: boolean;
+  layouts?: Array<{ layout: ThreadSplitLayout; label: string }>;
   onNew: () => void;
   onReopen: () => void;
   onSplit: (direction: "right" | "down") => void;
   onCloseSplit: () => void;
+  onEqualize?: () => void;
+  onLayout?: (layout: ThreadSplitLayout) => void;
 }): CodeToolbarMenuItem[] {
   const items: CodeToolbarMenuItem[] = [
     { key: "new-thread", label: "New Thread", onSelect: onNew },
@@ -154,6 +158,10 @@ export function tabStripMenuItems({ canReopen, canSplit, inSplit, onNew, onReope
     { key: "split-right", label: "New Thread on Right", separatorBefore: true, disabled: !canSplit, onSelect: () => onSplit("right") },
     { key: "split-down", label: "New Thread Below", disabled: !canSplit, onSelect: () => onSplit("down") },
   ];
-  if (inSplit) items.push({ key: "close-split", label: "Close Split View", onSelect: onCloseSplit });
+  if (inSplit) {
+    if (layouts.length > 0 && onLayout) items.push({ key: "split-layout", label: "Arrange Panes", separatorBefore: true, children: layouts.map((option) => ({ key: `layout-${option.layout}`, label: option.label, onSelect: () => onLayout(option.layout) })) });
+    if (onEqualize) items.push({ key: "split-equalize", label: "Make All Equal Size", separatorBefore: !(layouts.length > 0 && onLayout), onSelect: onEqualize });
+    items.push({ key: "close-split", label: "Close Split View", separatorBefore: true, onSelect: onCloseSplit });
+  }
   return items;
 }

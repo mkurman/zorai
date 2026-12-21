@@ -412,6 +412,9 @@ export function ThreadSessionTabs({ includeSession, onLastSessionClosed, onNewSe
     onReopen: () => runThreadCommand("reopen-closed-thread"),
     onSplit: (direction) => newThreadInSplit(direction === "right" ? "right" : "bottom"),
     onCloseSplit: () => useThreadSplitStore.getState().clear(),
+    layouts: splitLayoutsFor(splitPaneIds(splitRoot).length),
+    onEqualize: () => useThreadSplitStore.getState().equalize(),
+    onLayout: (layout) => useThreadSplitStore.getState().setLayout(splitPaneIds(splitRoot), layout),
   });
   const runThreadCommandRef = useRef(runThreadCommand);
   runThreadCommandRef.current = runThreadCommand;

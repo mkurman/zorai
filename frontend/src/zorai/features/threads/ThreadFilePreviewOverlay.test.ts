@@ -136,6 +136,14 @@ describe("loadFilePreviewSection", () => {
 
     expect(mocks.agentReadImageFile).not.toHaveBeenCalled();
   });
+
+  it("reads HTML past the 64 KiB text cap, since a truncated page loses its Preview/Code toggle", async () => {
+    mocks.fetchFilePreview.mockResolvedValue({ path: "/work/report.html", content: "<html></html>", truncated: false, isText: true });
+
+    await loadFilePreviewSection("/work/report.html");
+
+    expect(mocks.fetchFilePreview).toHaveBeenCalledWith("/work/report.html", 512 * 1024);
+  });
 });
 
 describe("media previews", () => {

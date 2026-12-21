@@ -142,6 +142,16 @@ describe("tab strip menu", () => {
     expect(onSplit).toHaveBeenCalledWith("down");
     expect(items.at(-1)?.label).toBe("Close Split View");
   });
+  it("lets an open split be re-arranged or evened out from the strip without re-picking threads", () => {
+    const onLayout = vi.fn();
+    const onEqualize = vi.fn();
+    const items = tabStripMenuItems({ ...base, canSplit: true, inSplit: true, layouts: [{ layout: "grid", label: "Grid (2×2)" }], onLayout, onEqualize });
+    items.find((item) => item.key === "split-layout")?.children?.[0].onSelect?.();
+    items.find((item) => item.key === "split-equalize")?.onSelect?.();
+    expect(onLayout).toHaveBeenCalledWith("grid");
+    expect(onEqualize).toHaveBeenCalled();
+    expect(tabStripMenuItems(base).some((item) => item.key === "split-layout" || item.key === "split-equalize")).toBe(false);
+  });
 });
 
 describe("thread actions are the same wherever a thread is right-clicked", () => {
