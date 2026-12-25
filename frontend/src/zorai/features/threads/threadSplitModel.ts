@@ -183,32 +183,94 @@ export function splitDropZone(rect: { left: number; top: number; width: number; 
   return dy < 0 ? "top" : "bottom";
 }
 
+export type ThreadSplitGroup = { root: ThreadSplitNode; focusedId: string | null; locked: boolean };
+
 type ThreadSplitState = {
   root: ThreadSplitNode | null;
   focusedId: string | null;
+  locked: boolean;
+  detached: boolean;
+  others: ThreadSplitGroup[];
   drafts: Record<string, string>;
   setLayout: (ids: string[], layout: ThreadSplitLayout) => void;
   insert: (targetId: string, newId: string, zone: ThreadSplitDropZone) => void;
   insertAtEdge: (newId: string, zone: ThreadSplitDropZone) => void;
   setSizes: (path: number[], sizes: number[]) => void;
   equalize: () => void;
+  activate: (id: string) => void;
   setFocused: (id: string) => void;
   replaceFocused: (id: string) => void;
   removePane: (id: string) => void;
+  toggleLocked: (id: string) => void;
+  setDetached: (detached: boolean) => void;
+  closeGroup: (id: string) => void;
   clear: () => void;
 };
 
+type ThreadSplitGroups = Pick<ThreadSplitState, "root" | "focusedId" | "locked" | "others">;
+
 export const splitOrNull = (root: ThreadSplitNode | null) => (splitPaneIds(root).length >= 2 ? root : null);
+
+export function splitGroups({ root, focusedId, locked, others }: ThreadSplitGroups): ThreadSplitGroup[] {
+  return root ? [{ root, focusedId, locked }, ...others] : others;
+}
+
+export function splitGroupIdsWith(state: ThreadSplitGroups, id: string | null): string[] {
+  return splitGroups(state).map((group) => splitPaneIds(group.root)).find((ids) => id !== null && ids.includes(id)) ?? [];
+}
+
+export function shownSplitRoot(state: Pick<ThreadSplitState, "root" | "others">, activeId: string | null): ThreadSplitNode | null {
+  return state.others.find((group) => activeId !== null && splitPaneIds(group.root).includes(activeId))?.root ?? state.root;
+}
+
+export function splitIsParked(state: Pick<ThreadSplitState, "root" | "locked" | "detached" | "others">, activeId: string | null): boolean {
+  const root = shownSplitRoot(state, activeId);
+  if (!root) return false;
+  if (!activeId) return state.detached;
+  return !splitPaneIds(root).includes(activeId) && (state.locked || state.detached);
+}
+
+function groupsWithout(groups: readonly ThreadSplitGroup[], ids: readonly string[]): ThreadSplitGroup[] {
+  return groups.flatMap((group) => {
+    if (!splitPaneIds(group.root).some((id) => ids.includes(id))) return [group];
+    const root = splitOrNull(ids.reduce(removeSplitPaneNode, group.root as ThreadSplitNode | null));
+    return root ? [{ ...group, root }] : [];
+  });
+}
+
+function withGroupActive(state: ThreadSplitGroups, id: string): ThreadSplitGroups {
+  if (splitPaneIds(state.root).includes(id)) return state;
+  const next = state.others.find((group) => splitPaneIds(group.root).includes(id));
+  return { root: next?.root ?? null, focusedId: next?.focusedId ?? null, locked: next?.locked ?? false, others: splitGroups(state).filter((group) => group !== next) };
+}
 
 export const useThreadSplitStore = create<ThreadSplitState>((set) => ({
   root: null,
   focusedId: null,
+  locked: false,
+  detached: false,
+  others: [],
   drafts: {},
-  setLayout: (ids, layout) => set({ root: splitLayoutTree(layout, ids) }),
-  insert: (targetId, newId, zone) => set((state) => ({ root: splitOrNull(insertSplitPane(state.root, targetId, newId, zone)) })),
+  setLayout: (ids, layout) => set((state) => {
+    const root = splitLayoutTree(layout, ids);
+    const picked = splitPaneIds(root);
+    const groups = splitGroups(state);
+    const locked = groups.some((group) => group.locked && splitPaneIds(group.root).every((id) => picked.includes(id)));
+    return { root, locked, detached: false, others: groupsWithout(groups, picked) };
+  }),
+  insert: (targetId, newId, zone) => set((state) => {
+    const { root: base, focusedId, locked, others } = withGroupActive(state, targetId);
+    const root = splitOrNull(insertSplitPane(base, targetId, newId, zone));
+    if (!root || root === base) return state;
+    return { root, focusedId, locked, detached: false, others: groupsWithout(others, [newId]) };
+  }),
   setSizes: (path, sizes) => set((state) => ({ root: setSplitSizesAt(state.root, path, sizes) })),
   equalize: () => set((state) => ({ root: equalizeSplitSizes(state.root) })),
-  insertAtEdge: (newId, zone) => set((state) => ({ root: splitOrNull(insertSplitPaneAtEdge(state.root, newId, zone)) })),
+  insertAtEdge: (newId, zone) => set((state) => {
+    const root = splitOrNull(insertSplitPaneAtEdge(state.root, newId, zone));
+    return root === state.root ? state : { root, others: groupsWithout(state.others, [newId]) };
+  }),
+  activate: (id) => set((state) => (state.others.some((group) => splitPaneIds(group.root).includes(id)) ? { ...withGroupActive(state, id), detached: false } : state)),
   setFocused: (id) => set((state) => (splitPaneIds(state.root).includes(id) && state.focusedId !== id ? { focusedId: id } : state)),
   replaceFocused: (id) => set((state) => {
     const ids = splitPaneIds(state.root);
@@ -217,8 +279,19 @@ export const useThreadSplitStore = create<ThreadSplitState>((set) => ({
     return { root: replaceSplitPaneNode(state.root, target, id), focusedId: id };
   }),
   removePane: (id) => set((state) => {
+    if (!splitPaneIds(state.root).includes(id)) return { others: groupsWithout(state.others, [id]) };
     const root = splitOrNull(removeSplitPaneNode(state.root, id));
-    return { root, focusedId: root && state.focusedId !== id ? state.focusedId : null };
+    return { root, focusedId: root && state.focusedId !== id ? state.focusedId : null, locked: Boolean(root) && state.locked, detached: Boolean(root) && state.detached };
   }),
-  clear: () => set({ root: null, focusedId: null, drafts: {} }),
+  toggleLocked: (id) => set((state) => (splitPaneIds(state.root).includes(id)
+    ? { locked: !state.locked }
+    : { others: state.others.map((group) => (splitPaneIds(group.root).includes(id) ? { ...group, locked: !group.locked } : group)) })),
+  setDetached: (detached) => set((state) => (state.detached === (detached && Boolean(state.root)) ? state : { detached: detached && Boolean(state.root) })),
+  closeGroup: (id) => set((state) => {
+    const others = state.others.filter((group) => !splitPaneIds(group.root).includes(id));
+    const closesCurrent = splitPaneIds(state.root).includes(id);
+    const drafts = others.length > 0 || (state.root && !closesCurrent) ? state.drafts : {};
+    return closesCurrent ? { root: null, focusedId: null, locked: false, detached: false, others, drafts } : { others, drafts };
+  }),
+  clear: () => set({ root: null, focusedId: null, locked: false, detached: false, others: [], drafts: {} }),
 }));

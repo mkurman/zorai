@@ -66,6 +66,7 @@ pub(super) fn known_models_for_provider_auth(
         ],
         PROVIDER_ID_ANTHROPIC => &[
             ("claude-opus-5-5", "Claude Opus 5.5", 1_000_000),
+            ("claude-opus-5-6", "Claude Opus 5.6", 1_000_000),
             ("claude-fable-5-2", "Claude Fable 5.2", 1_000_000),
             ("claude-fable-5-1", "Claude Fable 5.1", 1_000_000),
             ("claude-fable-5", "Claude Fable 5", 1_000_000),
@@ -74,6 +75,7 @@ pub(super) fn known_models_for_provider_auth(
             ("claude-opus-4-7", "Claude Opus 4.7", 1_000_000),
             ("claude-opus-4-6", "Claude Opus 4.6", 1_000_000),
             ("claude-opus-4-5-20251101", "Claude Opus 4.5", 200_000),
+            ("claude-sonnet-5-6", "Claude Sonnet 5.6", 1_000_000),
             ("claude-sonnet-5-5", "Claude Sonnet 5.5", 1_000_000),
             ("claude-sonnet-5", "Claude Sonnet 5", 1_000_000),
             ("claude-sonnet-4-6", "Claude Sonnet 4.6", 1_000_000),

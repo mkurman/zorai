@@ -1,10 +1,12 @@
 import { useAgentStore, type AgentThread } from "@/lib/agentStore";
 import { useOpenSessionTabs } from "./openSessionTabs";
-import { mapSplitPaneIds, splitOrNull, useThreadSplitStore, type ThreadSplitNode } from "./threadSplitModel";
+import { mapSplitPaneIds, splitOrNull, splitPaneIds, useThreadSplitStore, type ThreadSplitGroup, type ThreadSplitNode } from "./threadSplitModel";
 
 export const LAST_SESSION_STORAGE_KEY = "zorai-last-session";
 
-export type SavedSession = { tabs: string[]; active: string | null; split?: ThreadSplitNode };
+type SavedSplitGroup = { split: ThreadSplitNode; locked?: boolean };
+
+export type SavedSession = { tabs: string[]; active: string | null; split?: ThreadSplitNode; locked?: boolean; otherGroups?: SavedSplitGroup[] };
 
 type SessionStorage = Pick<Storage, "getItem" | "setItem">;
 
@@ -14,14 +16,19 @@ function daemonIdFor(threads: readonly AgentThread[], id: string | null): string
   return thread?.daemonThreadId?.trim() || null;
 }
 
-export function savedSessionFor(threads: readonly AgentThread[], tabIds: readonly string[], activeId: string | null, split: ThreadSplitNode | null = null): SavedSession {
+export function savedSessionFor(threads: readonly AgentThread[], tabIds: readonly string[], activeId: string | null, split: ThreadSplitNode | null = null, locked = false, others: readonly ThreadSplitGroup[] = []): SavedSession {
   const tabs: string[] = [];
   for (const id of tabIds) {
     const daemonId = daemonIdFor(threads, id);
     if (daemonId && !tabs.includes(daemonId)) tabs.push(daemonId);
   }
-  const savedSplit = splitOrNull(mapSplitPaneIds(split, (id) => daemonIdFor(threads, id)));
-  return { tabs, active: daemonIdFor(threads, activeId), split: savedSplit ?? undefined };
+  const savedSplitFor = (root: ThreadSplitNode | null) => splitOrNull(mapSplitPaneIds(root, (id) => daemonIdFor(threads, id)));
+  const savedSplit = savedSplitFor(split);
+  const otherGroups = others.flatMap((group): SavedSplitGroup[] => {
+    const root = savedSplitFor(group.root);
+    return root ? [{ split: root, locked: group.locked || undefined }] : [];
+  });
+  return { tabs, active: daemonIdFor(threads, activeId), split: savedSplit ?? undefined, locked: savedSplit && locked ? true : undefined, otherGroups: otherGroups.length > 0 ? otherGroups : undefined };
 }
 
 function isSplitNode(value: unknown): value is ThreadSplitNode {
@@ -45,6 +52,8 @@ export function readSavedSession(storage: SessionStorage | undefined): SavedSess
       tabs: Array.isArray(parsed?.tabs) ? parsed.tabs.filter((id): id is string => typeof id === "string" && id.trim() !== "") : [],
       active: typeof parsed?.active === "string" && parsed.active.trim() ? parsed.active : null,
       split: isSplitNode(parsed?.split) ? parsed.split : undefined,
+      locked: parsed?.locked === true ? true : undefined,
+      otherGroups: Array.isArray(parsed?.otherGroups) ? parsed.otherGroups.filter((group) => isSplitNode(group?.split)) : undefined,
     };
   } catch {
     return { tabs: [], active: null };
@@ -71,7 +80,17 @@ export function restoreSavedLayout(saved: SavedSession): void {
   const known = saved.tabs.filter((id) => threads.some((thread) => thread.daemonThreadId === id));
   if (known.length > 0 && useOpenSessionTabs.getState().ids.length === 0) useOpenSessionTabs.setState({ ids: known });
   const split = restoredSplitFor(threads, saved.split);
-  if (split && !useThreadSplitStore.getState().root) useThreadSplitStore.setState({ root: split });
+  const others = (saved.otherGroups ?? []).flatMap((group): ThreadSplitGroup[] => {
+    const root = restoredSplitFor(threads, group.split);
+    return root ? [{ root, focusedId: null, locked: group.locked === true }] : [];
+  });
+  const current = useThreadSplitStore.getState();
+  if ((split || others.length > 0) && !current.root && current.others.length === 0) useThreadSplitStore.setState({
+    root: split,
+    others,
+    locked: split !== null && saved.locked === true,
+    detached: split !== null && saved.active !== null && !splitPaneIds(saved.split ?? null).includes(saved.active),
+  });
 }
 
 export function whenThreadsLoaded(callback: () => void, timeoutMs = 20_000): void {
@@ -99,14 +118,15 @@ export function startSessionPersistence(storage: SessionStorage | undefined = ty
   let last = JSON.stringify(saved);
   writeSession = () => {
     if (restoring || useAgentStore.getState().threads.length === 0) return;
-    const next = JSON.stringify(savedSessionFor(useAgentStore.getState().threads, useOpenSessionTabs.getState().ids, threadsViewThreadId, useThreadSplitStore.getState().root));
+    const { root, locked, others } = useThreadSplitStore.getState();
+    const next = JSON.stringify(savedSessionFor(useAgentStore.getState().threads, useOpenSessionTabs.getState().ids, threadsViewThreadId, root, locked, others));
     if (next === last) return;
     last = next;
     storage.setItem(LAST_SESSION_STORAGE_KEY, next);
   };
   useOpenSessionTabs.subscribe(() => writeSession?.());
   useThreadSplitStore.subscribe((state, previous) => {
-    if (state.root !== previous.root) writeSession?.();
+    if (state.root !== previous.root || state.locked !== previous.locked || state.others !== previous.others) writeSession?.();
   });
   useAgentStore.subscribe((state, previous) => {
     if (state.threads !== previous.threads) writeSession?.();

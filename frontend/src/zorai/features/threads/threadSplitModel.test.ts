@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { equalizeSplitSizes, insertSplitPane, insertSplitPaneAtEdge, nextSplitCandidate, pruneSplitPanes, resizeSplitChildren, setSplitSizesAt, splitChildSizes, removeSplitPaneNode, splitDropZone, splitEdgeDropZone, splitLayoutTree, splitLayoutsFor, splitPaneIds, useThreadSplitStore, type ThreadSplitNode } from "./threadSplitModel";
+import { shownSplitRoot, splitGroups, equalizeSplitSizes, insertSplitPane, insertSplitPaneAtEdge, nextSplitCandidate, pruneSplitPanes, resizeSplitChildren, setSplitSizesAt, splitChildSizes, removeSplitPaneNode, splitDropZone, splitEdgeDropZone, splitIsParked, splitLayoutTree, splitLayoutsFor, splitPaneIds, useThreadSplitStore, type ThreadSplitNode } from "./threadSplitModel";
 
 const pane = (id: string): ThreadSplitNode => ({ kind: "pane", id });
 
@@ -102,6 +102,73 @@ describe("thread split store", () => {
     useThreadSplitStore.getState().setFocused("b");
     useThreadSplitStore.getState().replaceFocused("x");
     expect(splitPaneIds(useThreadSplitStore.getState().root)).toEqual(["a", "x", "c"]);
+  });
+});
+
+describe("a group that stays intact while something else is on screen", () => {
+  const store = () => useThreadSplitStore.getState();
+  beforeEach(() => {
+    store().clear();
+    store().setLayout(["a", "b"], "columns");
+  });
+
+  it("parks for any outside thread once locked, but only on request while unlocked", () => {
+    expect(splitIsParked(store(), "x")).toBe(false);
+    store().setDetached(true);
+    expect(splitIsParked(store(), "x")).toBe(true);
+    store().setDetached(false);
+    store().toggleLocked("a");
+    expect(splitIsParked(store(), "x")).toBe(true);
+    expect(splitIsParked(store(), "a")).toBe(false);
+  });
+
+  const groups = () => splitGroups(store()).map((group) => ({ ids: splitPaneIds(group.root), locked: group.locked }));
+
+  it("lets an outside thread be split into its own group, keeping the locked one", () => {
+    store().toggleLocked("a");
+    store().insert("x", "y", "right");
+    expect(groups()).toEqual([{ ids: ["x", "y"], locked: false }, { ids: ["a", "b"], locked: true }]);
+    store().setLayout(["p", "q"], "rows");
+    expect(groups().map((group) => group.ids)).toEqual([["p", "q"], ["x", "y"], ["a", "b"]]);
+  });
+
+  it("comes back with its own lock when one of its chats is opened again", () => {
+    store().toggleLocked("a");
+    store().insert("x", "y", "right");
+    expect(splitPaneIds(shownSplitRoot(store(), "b"))).toEqual(["a", "b"]);
+    expect(splitIsParked(store(), "b")).toBe(false);
+    store().activate("b");
+    expect(groups()).toEqual([{ ids: ["a", "b"], locked: true }, { ids: ["x", "y"], locked: false }]);
+  });
+
+  it("never shows one chat in two groups: moving it out dissolves a pair", () => {
+    store().insert("x", "a", "right");
+    expect(groups().map((group) => group.ids)).toEqual([["x", "a"]]);
+  });
+
+  it("closes, locks and shrinks only the group asked for", () => {
+    store().insert("x", "y", "right");
+    store().toggleLocked("a");
+    expect(groups()).toEqual([{ ids: ["x", "y"], locked: false }, { ids: ["a", "b"], locked: true }]);
+    store().removePane("b");
+    expect(groups().map((group) => group.ids)).toEqual([["x", "y"]]);
+    store().insert("p", "q", "right");
+    store().closeGroup("x");
+    expect(groups().map((group) => group.ids)).toEqual([["p", "q"]]);
+  });
+
+  it("still takes a thread dropped on it while locked, on the far right", () => {
+    store().toggleLocked("a");
+    store().insertAtEdge("c", "right");
+    expect(splitPaneIds(store().root)).toEqual(["a", "b", "c"]);
+    expect(store().locked).toBe(true);
+  });
+
+  it("forgets the lock when the group dissolves, so the next group starts unlocked", () => {
+    store().toggleLocked("a");
+    store().removePane("b");
+    store().insert("a", "c", "right");
+    expect(store().locked).toBe(false);
   });
 });
 

@@ -84,7 +84,9 @@ pub(crate) fn build_anthropic_request(
     let url = anthropic_messages_url(&config.base_url);
 
     let mut body = build_anthropic_base_body(provider, config, system_prompt, messages, tools);
-    body["max_tokens"] = serde_json::json!(config.max_tokens.unwrap_or(4096));
+    body["max_tokens"] = serde_json::json!(config
+        .max_tokens
+        .unwrap_or_else(|| default_anthropic_max_tokens(&config.model)));
     body["stream"] = serde_json::json!(true);
 
     build_anthropic_post_request(client, provider, config, &url, body, force_connection_close)
@@ -123,6 +125,43 @@ fn anthropic_system_field(config: &ProviderConfig, system_prompt: &str) -> serde
 /// naming change lands in one place.
 pub(crate) fn is_native_claude_model(model: &str) -> bool {
     model.starts_with("claude")
+}
+
+pub(crate) fn claude_requires_adaptive_thinking(model: &str) -> bool {
+    const BUDGET_THINKING_PREFIXES: &[&str] = &[
+        "claude-2",
+        "claude-3",
+        "claude-instant",
+        "claude-opus-4",
+        "claude-sonnet-4",
+        "claude-haiku-4",
+    ];
+    let model = model.replace('.', "-");
+    is_native_claude_model(&model)
+        && (model.starts_with("claude-opus-4-7")
+            || model.starts_with("claude-opus-4-8")
+            || !BUDGET_THINKING_PREFIXES
+                .iter()
+                .any(|prefix| model.starts_with(prefix)))
+}
+
+fn default_anthropic_max_tokens(model: &str) -> u32 {
+    if claude_requires_adaptive_thinking(model) {
+        64_000
+    } else {
+        4096
+    }
+}
+
+fn anthropic_adaptive_effort(effort: &str) -> Option<&'static str> {
+    match effort.trim().to_ascii_lowercase().as_str() {
+        "" | "off" | "none" => None,
+        "minimal" | "low" => Some("low"),
+        "high" => Some("high"),
+        "xhigh" => Some("xhigh"),
+        "max" => Some("max"),
+        _ => Some("medium"),
+    }
 }
 
 pub(crate) fn build_anthropic_base_body(
@@ -174,7 +213,17 @@ pub(crate) fn build_anthropic_base_body(
 
     apply_anthropic_optional_request_fields(&mut body, config);
 
-    if let Some(budget_tokens) = anthropic_thinking_budget(&config.reasoning_effort) {
+    if claude_requires_adaptive_thinking(&config.model) {
+        if let Some(effort) = anthropic_adaptive_effort(&config.reasoning_effort) {
+            body["thinking"] = serde_json::json!({
+                "type": "adaptive",
+                "display": "summarized",
+            });
+            if config.output_effort.is_none() {
+                body["output_config"]["effort"] = serde_json::json!(effort);
+            }
+        }
+    } else if let Some(budget_tokens) = anthropic_thinking_budget(&config.reasoning_effort) {
         if is_native_claude_model(&config.model)
             || (provider == zorai_shared::providers::PROVIDER_ID_ALIBABA_CODING_PLAN
                 && dashscope_openai_uses_enable_thinking(provider, &config.model))

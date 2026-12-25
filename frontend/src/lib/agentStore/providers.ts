@@ -138,6 +138,7 @@ const QWEN_MODELS: ModelDefinition[] = [
 
 const ANTHROPIC_MODELS: ModelDefinition[] = [
   { id: "claude-opus-5-5", name: "Claude Opus 5.5", contextWindow: 1_000_000, modalities: M_TI },
+  { id: "claude-opus-5-6", name: "Claude Opus 5.6", contextWindow: 1_000_000, modalities: M_TI },
   { id: "claude-fable-5-2", name: "Claude Fable 5.2", contextWindow: 1_000_000, modalities: M_TI },
   { id: "claude-fable-5-1", name: "Claude Fable 5.1", contextWindow: 1_000_000, modalities: M_TI },
   { id: "claude-fable-5", name: "Claude Fable 5", contextWindow: 1_000_000, modalities: M_TI },
@@ -146,6 +147,7 @@ const ANTHROPIC_MODELS: ModelDefinition[] = [
   { id: "claude-opus-4-7", name: "Claude Opus 4.7", contextWindow: 1_000_000, modalities: M_TI },
   { id: "claude-opus-4-6", name: "Claude Opus 4.6", contextWindow: 1_000_000, modalities: M_TI },
   { id: "claude-opus-4-5-20251101", name: "Claude Opus 4.5", contextWindow: 200_000, modalities: M_TI },
+  { id: "claude-sonnet-5-6", name: "Claude Sonnet 5.6", contextWindow: 1_000_000, modalities: M_TI },
   { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5", contextWindow: 1_000_000, modalities: M_TI },
   { id: "claude-sonnet-5", name: "Claude Sonnet 5", contextWindow: 1_000_000, modalities: M_TI },
   { id: "claude-sonnet-4-6", name: "Claude Sonnet 4.6", contextWindow: 1_000_000, modalities: M_TI },

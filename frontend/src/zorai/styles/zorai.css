@@ -18176,6 +18176,115 @@ button.zorai-lsp-status:hover {
   background: var(--zorai-border-strong);
 }
 
+.zorai-session-tabs__scroll>.zorai-session-tab.is-grouped {
+  flex-basis: 160px;
+  min-width: 104px;
+  border-color: var(--zorai-border-strong);
+  border-radius: 0;
+}
+
+.zorai-session-tab.is-grouped:not(.is-group-start) {
+  margin-left: -7px;
+}
+
+.zorai-session-tabs__scroll>.zorai-session-tab.is-group-start {
+  border-top-left-radius: 8px;
+  border-bottom-left-radius: 8px;
+}
+
+.zorai-session-tabs__scroll>.zorai-session-tab.is-group-end {
+  border-top-right-radius: 8px;
+  border-bottom-right-radius: 8px;
+}
+
+.zorai-session-tabs__scroll>.zorai-session-tab.is-grouped {
+  transition: all 160ms var(--ease-out) 120ms;
+}
+
+.zorai-session-tabs__scroll>.zorai-session-tab.is-grouped:not(.is-unfolded) {
+  transition-delay: 220ms;
+}
+
+.zorai-session-tabs__scroll>.zorai-session-tab.is-folded:not(.is-unfolded) {
+  flex-basis: 0;
+  min-width: 0;
+  max-width: 0;
+  border-width: 0;
+  opacity: 0;
+  overflow: hidden;
+}
+
+.zorai-session-tabs__scroll>.zorai-session-tab.is-folded:not(.is-group-start):not(.is-unfolded) {
+  margin-left: -6px;
+}
+
+.zorai-session-tabs__scroll>.zorai-session-tab.is-group-solo:not(.is-unfolded) {
+  flex-basis: 200px;
+  border-radius: 8px;
+}
+
+.zorai-session-tab__count {
+  flex: 0 0 auto;
+  max-width: 40px;
+  margin: 0 4px;
+  overflow: hidden;
+  color: var(--zorai-muted);
+  font-size: var(--text-xs);
+  transition: all 160ms var(--ease-out) 120ms;
+}
+
+.zorai-session-tabs__scroll>.zorai-session-tab.is-unfolded .zorai-session-tab__count {
+  max-width: 0;
+  margin: 0;
+  opacity: 0;
+}
+
+.zorai-session-tab.is-join-target {
+  background: color-mix(in srgb, var(--zorai-accent) 14%, transparent);
+  border-color: color-mix(in srgb, var(--zorai-accent) 60%, var(--zorai-border));
+}
+
+.zorai-session-tab__lock {
+  flex: 0 0 auto;
+  display: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-right: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--zorai-muted);
+  cursor: pointer;
+}
+
+.zorai-session-tabs__scroll>.is-group-lead:not(.is-unfolded) .zorai-session-tab__lock.is-locked,
+.zorai-session-tabs__scroll>.is-group-end.is-unfolded .zorai-session-tab__lock {
+  display: inline-grid;
+}
+
+.zorai-session-tab__lock.is-locked {
+  color: var(--zorai-accent);
+}
+
+.zorai-session-tab__lock:hover {
+  background: color-mix(in srgb, var(--zorai-text) 12%, transparent);
+  color: var(--zorai-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zorai-session-tabs__scroll>.zorai-session-tab.is-grouped,
+  .zorai-session-tab__count {
+    transition-duration: 0s;
+  }
+}
+
+.zorai-session-tab.is-grouped::after,
+.zorai-session-tab.is-grouped:not(.is-drop-before, .is-drop-after)::before {
+  display: none;
+}
+
 /* Thread header identity, runtime pill & secondary tool overflow */
 .zorai-thread-header__identity {
   min-width: 0;

@@ -12,14 +12,16 @@ pub(crate) fn apply_anthropic_optional_request_fields(
     {
         body["stop_sequences"] = serde_json::json!(stop_sequences);
     }
-    if let Some(temperature) = config.temperature {
-        body["temperature"] = serde_json::json!(temperature);
-    }
-    if let Some(top_p) = config.top_p {
-        body["top_p"] = serde_json::json!(top_p);
-    }
-    if let Some(top_k) = config.top_k {
-        body["top_k"] = serde_json::json!(top_k);
+    if !claude_requires_adaptive_thinking(&config.model) {
+        if let Some(temperature) = config.temperature {
+            body["temperature"] = serde_json::json!(temperature);
+        }
+        if let Some(top_p) = config.top_p {
+            body["top_p"] = serde_json::json!(top_p);
+        }
+        if let Some(top_k) = config.top_k {
+            body["top_k"] = serde_json::json!(top_k);
+        }
     }
     if let Some(metadata) = config.metadata.as_ref() {
         body["metadata"] = serde_json::json!(metadata);

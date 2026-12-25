@@ -8,7 +8,7 @@ type OpenSessionTabsState = {
   remember: (id: string) => void;
   close: (id: string) => string | null;
   takeLastClosed: () => string | null;
-  move: (id: string, targetId: string, placeAfter: boolean) => void;
+  move: (id: string, targetId: string, placeAfter: boolean, groups?: ReadonlyArray<readonly string[]>) => void;
 };
 
 export type SessionCloseFollowUp =
@@ -53,6 +53,27 @@ export function moveOpenSessionId(ids: readonly string[], id: string, targetId: 
   return next.every((item, index) => item === ids[index]) ? ids : next;
 }
 
+export function groupOpenSessionIds(ids: readonly string[], groupIds: readonly string[]): readonly string[] {
+  const group = groupIds.filter((id) => ids.includes(id));
+  if (group.length < 2) return ids;
+  const start = ids.findIndex((id) => group.includes(id));
+  const rest = ids.filter((id) => !group.includes(id));
+  return [...rest.slice(0, start), ...group, ...rest.slice(start)];
+}
+
+export function moveGroupedSessionId(ids: readonly string[], groups: ReadonlyArray<readonly string[]>, id: string, targetId: string, placeAfter: boolean): readonly string[] {
+  const openGroups = groups.map((group) => group.filter((item) => ids.includes(item))).filter((group) => group.length >= 2);
+  if (openGroups.length === 0) return moveOpenSessionId(ids, id, targetId, placeAfter);
+  const blockOf = (item: string) => openGroups.find((group) => group.includes(item)) ?? [item];
+  const block = blockOf(id);
+  if (block.includes(targetId) || !ids.includes(id) || !ids.includes(targetId)) return ids;
+  const targetBlock = blockOf(targetId);
+  const ordered = openGroups.reduce<readonly string[]>((current, group) => groupOpenSessionIds(current, group), ids);
+  const rest = ordered.filter((item) => !block.includes(item));
+  const targetIndex = placeAfter ? rest.indexOf(targetBlock[targetBlock.length - 1]) + 1 : rest.indexOf(targetBlock[0]);
+  return [...rest.slice(0, targetIndex), ...block, ...rest.slice(targetIndex)];
+}
+
 export const useOpenSessionTabs = create<OpenSessionTabsState>((set, get) => ({
   ids: [],
   closedIds: [],
@@ -76,9 +97,9 @@ export const useOpenSessionTabs = create<OpenSessionTabsState>((set, get) => ({
     if (last) set({ closedIds: closedIds.slice(0, -1) });
     return last;
   },
-  move: (id, targetId, placeAfter) => {
+  move: (id, targetId, placeAfter, groups = []) => {
     set((state) => {
-      const ids = moveOpenSessionId(state.ids, id, targetId, placeAfter);
+      const ids = moveGroupedSessionId(state.ids, groups, id, targetId, placeAfter);
       return ids === state.ids ? state : { ids: [...ids] };
     });
   },

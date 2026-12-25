@@ -161,7 +161,7 @@ describe("thread actions are the same wherever a thread is right-clicked", () =>
 
   it("offers rename, colour, fork, export, Antigravity refresh, copy id and delete on the title and the thread list alike", () => {
     const header = threadHeaderMenuItems({ daemonThreadId: "d1", hasMessages: true, inSplit: false, canSplit: true, tintItem, onRename: noop, onFork: noop, onExport: noop, onRefreshAntigravity: noop, onPanel: noop, onToggleContext: noop, onSplit: noop, onClosePane: noop, onDelete: noop });
-    const row = threadRowMenuItems({ active: true, unread: false, daemonThreadId: "d1", tintItem, onOpen: noop, onOpenSplit: noop, onMarkUnread: noop, onStartRename: noop, forkExport, onRefreshAntigravity: noop, onDelete: noop });
+    const row = threadRowMenuItems({ active: true, unread: false, daemonThreadId: "d1", tintItem, onOpen: noop, onOpenTab: noop, onOpenSplit: noop, onMarkUnread: noop, onStartRename: noop, forkExport, onRefreshAntigravity: noop, onDelete: noop });
     expect(threadKeys(row.map((item) => item.key)).filter((key) => key !== "mark-unread")).toEqual(threadKeys(header.map((item) => item.key)));
   });
 

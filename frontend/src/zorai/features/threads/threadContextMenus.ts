@@ -140,10 +140,15 @@ export function threadHeaderMenuItems({ daemonThreadId, hasMessages, inSplit, ca
   ];
 }
 
-export function tabStripMenuItems({ canReopen, canSplit, inSplit, layouts = [], onNew, onReopen, onSplit, onCloseSplit, onEqualize, onLayout }: {
+export function groupLockMenuItem(locked: boolean, onToggle: () => void): CodeToolbarMenuItem {
+  return { key: "group-lock", label: locked ? "Unlock Group" : "Lock Group", separatorBefore: true, onSelect: onToggle };
+}
+
+export function tabStripMenuItems({ canReopen, canSplit, inSplit, locked = false, layouts = [], onNew, onReopen, onSplit, onCloseSplit, onEqualize, onLayout, onToggleLock }: {
   canReopen: boolean;
   canSplit: boolean;
   inSplit: boolean;
+  locked?: boolean;
   layouts?: Array<{ layout: ThreadSplitLayout; label: string }>;
   onNew: () => void;
   onReopen: () => void;
@@ -151,6 +156,7 @@ export function tabStripMenuItems({ canReopen, canSplit, inSplit, layouts = [], 
   onCloseSplit: () => void;
   onEqualize?: () => void;
   onLayout?: (layout: ThreadSplitLayout) => void;
+  onToggleLock?: () => void;
 }): CodeToolbarMenuItem[] {
   const items: CodeToolbarMenuItem[] = [
     { key: "new-thread", label: "New Thread", onSelect: onNew },
@@ -161,6 +167,7 @@ export function tabStripMenuItems({ canReopen, canSplit, inSplit, layouts = [], 
   if (inSplit) {
     if (layouts.length > 0 && onLayout) items.push({ key: "split-layout", label: "Arrange Panes", separatorBefore: true, children: layouts.map((option) => ({ key: `layout-${option.layout}`, label: option.label, onSelect: () => onLayout(option.layout) })) });
     if (onEqualize) items.push({ key: "split-equalize", label: "Make All Equal Size", separatorBefore: !(layouts.length > 0 && onLayout), onSelect: onEqualize });
+    if (onToggleLock) items.push(groupLockMenuItem(locked, onToggleLock));
     items.push({ key: "close-split", label: "Close Split View", separatorBefore: true, onSelect: onCloseSplit });
   }
   return items;

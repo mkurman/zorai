@@ -14,7 +14,7 @@ import { SESSION_TAB_DRAG_TYPE, ThreadSessionTabs } from "./SessionTabStrip";
 import { ThreadFilePreviewOverlay } from "./ThreadFilePreviewOverlay";
 import { ThreadPanelHostContext, useThreadPanelStore } from "./threadSidePanel";
 import { ThreadsView } from "./ThreadsView";
-import { THREAD_DRAG_TYPE, pruneSplitPanes, resizeSplitChildren, splitChildSizes, splitDropZone, splitEdgeDropZone, splitPaneIds, useThreadSplitStore, type ThreadSplitDropZone, type ThreadSplitNode } from "./threadSplitModel";
+import { THREAD_DRAG_TYPE, pruneSplitPanes, resizeSplitChildren, shownSplitRoot, splitChildSizes, splitDropZone, splitEdgeDropZone, splitIsParked, splitPaneIds, useThreadSplitStore, type ThreadSplitDropZone, type ThreadSplitNode } from "./threadSplitModel";
 
 const EMPTY_MESSAGES: AgentMessage[] = [];
 const EMPTY_TODOS: AgentTodoItem[] = [];
@@ -45,28 +45,35 @@ export function dropBox(zone: ThreadSplitDropZone, target: DOMRect, container: D
 export function ThreadSplitView({ returnTarget, onReturnTarget }: { returnTarget?: ZoraiReturnTarget | null; onReturnTarget?: () => void }) {
   const runtime = useAgentChatPanelRuntime();
   const threads = useAgentStore((state) => state.threads);
-  const root = useThreadSplitStore((state) => state.root);
+  const root = useThreadSplitStore((state) => shownSplitRoot(state, runtime.activeThread?.id ?? null));
+  const hasOtherGroups = useThreadSplitStore((state) => state.others.length > 0);
   const [drop, setDrop] = useState<ThreadSplitDrop | null>(null);
   const dropPendingRef = useRef(false);
   const activeId = runtime.activeThread?.id ?? null;
   const ids = useMemo(() => splitPaneIds(root), [root]);
-  const split = ids.filter((id) => threads.some((thread) => thread.id === id)).length >= 2;
+  const grouped = ids.filter((id) => threads.some((thread) => thread.id === id)).length >= 2;
+  const parked = useThreadSplitStore((state) => splitIsParked(state, activeId));
+  const split = grouped && !parked;
   const previousActiveRef = useRef(activeId);
 
   useLayoutEffect(() => {
     const previous = previousActiveRef.current;
     previousActiveRef.current = activeId;
-    if (!split || !previous || !activeId || previous === activeId) return;
+    if (!(grouped || hasOtherGroups) || !previous || !activeId || previous === activeId) return;
     useThreadPanelStore.getState().close();
     const drafts = useThreadSplitStore.getState().drafts;
     useThreadSplitStore.setState({ drafts: { ...drafts, [previous]: readComposerDraftInput() } });
     writeComposerDraftInput(drafts[activeId] ?? "");
-  }, [activeId, split]);
+  }, [activeId, grouped, hasOtherGroups]);
 
   useEffect(() => {
     if (!activeId || ids.length < 2 || dropPendingRef.current) return;
     const store = useThreadSplitStore.getState();
-    if (ids.includes(activeId)) store.setFocused(activeId);
+    if (ids.includes(activeId)) {
+      store.activate(activeId);
+      store.setFocused(activeId);
+      store.setDetached(false);
+    } else if (splitIsParked(store, activeId)) store.setDetached(true);
     else store.replaceFocused(activeId);
   }, [activeId, ids]);
 
@@ -104,14 +111,18 @@ export function ThreadSplitView({ returnTarget, onReturnTarget }: { returnTarget
     dropPendingRef.current = true;
     try {
       if (!(await openThreadTarget(runtime, droppedId, { reuseLoaded: true }))) return;
-      if (target.openOnly) return;
+      if (target.openOnly) {
+        useThreadSplitStore.getState().setDetached(true);
+        return;
+      }
       const localId = findThreadByAuthoritativeIdentity(useAgentStore.getState().threads, droppedId)?.id;
       if (!localId) return;
       const liveIds = new Set(useAgentStore.getState().threads.map((thread) => thread.id));
       useThreadSplitStore.setState((state) => ({ root: pruneSplitPanes(state.root, liveIds) }));
       if (target.targetId) useThreadSplitStore.getState().insert(target.targetId, localId, target.zone);
       else useThreadSplitStore.getState().insertAtEdge(localId, target.zone);
-      useThreadSplitStore.getState().setFocused(localId);
+      if (splitPaneIds(useThreadSplitStore.getState().root).includes(localId)) useThreadSplitStore.getState().setFocused(localId);
+      else useThreadSplitStore.getState().setDetached(true);
     } finally {
       dropPendingRef.current = false;
     }
