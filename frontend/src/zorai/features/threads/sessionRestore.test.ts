@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { useAgentStore, type AgentThread } from "@/lib/agentStore";
-import { LAST_SESSION_STORAGE_KEY, readSavedSession, restoredSplitFor, savedSessionFor, whenThreadsLoaded } from "./sessionRestore";
-import { splitLayoutTree, splitPaneIds } from "./threadSplitModel";
+import { LAST_SESSION_STORAGE_KEY, readSavedSession, restoredSplitFor, restoreSavedLayout, savedSessionFor, whenThreadsLoaded } from "./sessionRestore";
+import { splitGroups, splitIsParked, splitLayoutTree, splitPaneIds, useThreadSplitStore, type ThreadSplitNode } from "./threadSplitModel";
 
 const thread = (id: string, daemonThreadId: string | null) => ({ id, daemonThreadId }) as AgentThread;
 
@@ -35,6 +35,29 @@ describe("session restore", () => {
     });
     expect(restoredSplitFor([thread("new-1", "thread-a")], restored)).toBeNull();
     expect(readSavedSession({ getItem: () => JSON.stringify({ tabs: [], active: null, split: { kind: "split", children: "x" } }), setItem: () => {} }).split).toBeUndefined();
+  });
+
+  it("reopens a locked group still locked and parked behind the thread that was on screen", () => {
+    const threads = [thread("l-a", "a"), thread("l-b", "b"), thread("l-x", "x")];
+    const saved = savedSessionFor(threads, [], "l-x", splitLayoutTree("columns", ["l-a", "l-b"]), true);
+    useThreadSplitStore.getState().clear();
+    useAgentStore.setState({ threads });
+    restoreSavedLayout(readSavedSession({ getItem: () => JSON.stringify(saved), setItem: () => {} }));
+    const state = useThreadSplitStore.getState();
+    expect(state.locked).toBe(true);
+    expect(splitIsParked({ ...state, locked: false }, "l-x")).toBe(true);
+    useThreadSplitStore.getState().clear();
+  });
+
+  it("brings back every group with its own lock, not just the one on screen", () => {
+    const threads = ["a", "b", "x", "y"].map((id) => thread(`l-${id}`, id));
+    const pair = (first: string, second: string) => splitLayoutTree("columns", [first, second]) as ThreadSplitNode;
+    const saved = savedSessionFor(threads, [], "l-x", pair("l-x", "l-y"), false, [{ root: pair("l-a", "l-b"), focusedId: null, locked: true }]);
+    useThreadSplitStore.getState().clear();
+    useAgentStore.setState({ threads });
+    restoreSavedLayout(readSavedSession({ getItem: () => JSON.stringify(saved), setItem: () => {} }));
+    expect(splitGroups(useThreadSplitStore.getState()).map((group) => [splitPaneIds(group.root), group.locked])).toEqual([[["l-x", "l-y"], false], [["l-a", "l-b"], true]]);
+    useThreadSplitStore.getState().clear();
   });
 
   it("waits for the thread list before restoring, so a launch without a daemon connection does not throw the saved layout away", () => {

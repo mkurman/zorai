@@ -27,7 +27,7 @@ import {
   type ThreadFilterTab,
   visibleThreadTabs,
 } from "./threadFilterModel";
-import { openListedThread, openListedThreadInSplit, openThreadTarget } from "./openThreadTarget";
+import { openListedThread, openListedThreadInSplit, openListedThreadOutsideGroup, openThreadTarget } from "./openThreadTarget";
 import { THREAD_DRAG_TYPE, type ThreadSplitDropZone } from "./threadSplitModel";
 import { useCooperationStore } from "@/zorai/features/cooperation/cooperationStore";
 import {
@@ -407,6 +407,7 @@ const ThreadsRailBody = memo(function ThreadsRailBody({
         activity={sessionActivityLabel(thread.updatedAt, now)}
         editing={editingThreadId === thread.id}
         onOpen={() => void openListedThread(runtimeRef.current, thread)}
+        onOpenTab={() => void openListedThreadOutsideGroup(runtimeRef.current, thread)}
         onOpenSplit={(zone) => openListedThreadInSplit(runtimeRef.current, thread, zone)}
         onStartRename={() => setEditingThreadId(thread.id)}
         pinned={pinnedKey !== null && pinnedIds.includes(pinnedKey)}
@@ -735,6 +736,7 @@ function ThreadSessionRow({
   activity,
   editing,
   onOpen,
+  onOpenTab,
   onOpenSplit,
   onStartRename,
   onRename,
@@ -754,6 +756,7 @@ function ThreadSessionRow({
   activity: string;
   editing: boolean;
   onOpen: () => void;
+  onOpenTab: () => void;
   onOpenSplit: (zone: ThreadSplitDropZone) => void;
   onStartRename: () => void;
   onRename: (title: string) => void;
@@ -876,6 +879,7 @@ function ThreadSessionRow({
             daemonThreadId: thread.daemonThreadId ?? null,
             tintItem: tintMenuItem(tint, (next) => setThreadTint(tintKey, next)),
             onOpen,
+            onOpenTab,
             onOpenSplit,
             onOpenCooperation: () => {
               if (!active) onOpen();
@@ -904,12 +908,13 @@ function refreshableThreadAction(thread: AgentThread): (() => void) | null {
   return threadId ? () => refreshAntigravityNow(threadId) : null;
 }
 
-export function threadRowMenuItems({ active, unread, daemonThreadId, tintItem, onOpen, onOpenSplit, onOpenCooperation = null, onMarkUnread, onStartRename, forkExport = null, onRefreshAntigravity = null, pinned = false, onTogglePin = null, onDelete }: {
+export function threadRowMenuItems({ active, unread, daemonThreadId, tintItem, onOpen, onOpenTab, onOpenSplit, onOpenCooperation = null, onMarkUnread, onStartRename, forkExport = null, onRefreshAntigravity = null, pinned = false, onTogglePin = null, onDelete }: {
   active: boolean;
   unread: boolean;
   daemonThreadId: string | null;
   tintItem: CodeToolbarMenuItem;
   onOpen: () => void;
+  onOpenTab: () => void;
   onOpenSplit: (zone: ThreadSplitDropZone) => void;
   onOpenCooperation?: (() => void) | null;
   onMarkUnread: () => void;
@@ -927,7 +932,8 @@ export function threadRowMenuItems({ active, unread, daemonThreadId, tintItem, o
       label: "Open in",
       disabled: active,
       children: [
-        { key: "split-right", label: "Split Right", onSelect: () => onOpenSplit("right") },
+        { key: "new-tab", label: "New Tab", onSelect: onOpenTab },
+        { key: "split-right", label: "Split Right", separatorBefore: true, onSelect: () => onOpenSplit("right") },
         { key: "split-down", label: "Split Down", onSelect: () => onOpenSplit("bottom") },
       ],
     },

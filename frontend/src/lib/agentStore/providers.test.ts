@@ -311,6 +311,7 @@ describe("frontend Anthropic provider catalog", () => {
     expect(anthropic?.supportsModelFetch).toBe(false);
     expect(anthropic?.models.map((model) => [model.id, model.contextWindow])).toEqual([
       ["claude-opus-5-5", 1_000_000],
+      ["claude-opus-5-6", 1_000_000],
       ["claude-fable-5-2", 1_000_000],
       ["claude-fable-5-1", 1_000_000],
       ["claude-fable-5", 1_000_000],
@@ -319,6 +320,7 @@ describe("frontend Anthropic provider catalog", () => {
       ["claude-opus-4-7", 1_000_000],
       ["claude-opus-4-6", 1_000_000],
       ["claude-opus-4-5-20251101", 200_000],
+      ["claude-sonnet-5-6", 1_000_000],
       ["claude-sonnet-5-5", 1_000_000],
       ["claude-sonnet-5", 1_000_000],
       ["claude-sonnet-4-6", 1_000_000],

@@ -6,7 +6,7 @@ import { PRIMARY_AGENT_NAME } from "@/lib/agentNames";
 import { buildHydratedRemoteThread, useAgentStore, type AgentThread, type RemoteAgentThreadRecord } from "@/lib/agentStore";
 import { beginThreadLoading } from "./threadLoadingStore";
 import { resolveReactChatHistoryMessageLimit } from "@/lib/chatHistoryPageSize";
-import { nextSplitCandidate, splitPaneIds, useThreadSplitStore, type ThreadSplitDropZone } from "./threadSplitModel";
+import { nextSplitCandidate, splitGroupIdsWith, splitGroups, splitIsParked, splitPaneIds, useThreadSplitStore, type ThreadSplitDropZone } from "./threadSplitModel";
 import { useOpenSessionTabs } from "./openSessionTabs";
 
 export function openListedThread(runtime: AgentChatPanelRuntimeValue, listed: AgentThread): Promise<boolean> {
@@ -17,11 +17,15 @@ export function openListedThread(runtime: AgentChatPanelRuntimeValue, listed: Ag
 export function splitCandidateFor(runtime: AgentChatPanelRuntimeValue): string | null {
   const threads = useAgentStore.getState().threads;
   const localId = (id: string) => findThreadByAuthoritativeIdentity(threads, id)?.id ?? null;
+  const activeId = runtime.activeThread?.id ?? null;
+  const split = useThreadSplitStore.getState();
+  const parked = splitIsParked(split, activeId);
+  const groupedIds = splitGroups(split).flatMap((group) => splitPaneIds(group.root));
   return nextSplitCandidate({
-    activeId: runtime.activeThread?.id ?? null,
-    shownIds: splitPaneIds(useThreadSplitStore.getState().root),
-    openTabIds: useOpenSessionTabs.getState().ids.map(localId).filter((id): id is string => Boolean(id)),
-    recentIds: [...runtime.filteredThreads].sort((left, right) => right.updatedAt - left.updatedAt).map((thread) => thread.id),
+    activeId,
+    shownIds: parked ? [] : splitPaneIds(split.root),
+    openTabIds: useOpenSessionTabs.getState().ids.map(localId).filter((id): id is string => id !== null && !groupedIds.includes(id)),
+    recentIds: [...runtime.filteredThreads].sort((left, right) => right.updatedAt - left.updatedAt).map((thread) => thread.id).filter((id) => !groupedIds.includes(id)),
   });
 }
 
@@ -29,6 +33,32 @@ export function openListedThreadInSplit(runtime: AgentChatPanelRuntimeValue, lis
   const anchorId = runtime.activeThread?.id ?? null;
   const localId = ensureListedThread(listed);
   if (anchorId && anchorId !== localId) useThreadSplitStore.getState().insert(anchorId, localId, zone);
+  runtime.openThread(localId, { reuseLoaded: true });
+}
+
+export function openListedThreadOutsideGroup(runtime: AgentChatPanelRuntimeValue, listed: AgentThread): Promise<string | null> {
+  return openThreadOutsideGroup(runtime, ensureListedThread(listed));
+}
+
+export async function openThreadOutsideGroup(runtime: AgentChatPanelRuntimeValue, targetThreadId: string): Promise<string | null> {
+  const localId = () => findThreadByAuthoritativeIdentity(useAgentStore.getState().threads, targetThreadId)?.id ?? null;
+  const known = localId();
+  const { detached, setDetached } = useThreadSplitStore.getState();
+  if (!known || splitGroupIdsWith(useThreadSplitStore.getState(), known).length === 0) setDetached(true);
+  if (await openThreadTarget(runtime, targetThreadId, { reuseLoaded: true })) return localId();
+  setDetached(detached);
+  return null;
+}
+
+export async function appendThreadToGroup(runtime: AgentChatPanelRuntimeValue, targetThreadId: string, memberId: string): Promise<void> {
+  const known = findThreadByAuthoritativeIdentity(useAgentStore.getState().threads, targetThreadId)?.id;
+  const localId = known ?? await openThreadOutsideGroup(runtime, targetThreadId);
+  const localMemberId = findThreadByAuthoritativeIdentity(useAgentStore.getState().threads, memberId)?.id;
+  if (!localId || !localMemberId) return;
+  if (!splitGroupIdsWith(useThreadSplitStore.getState(), localMemberId).includes(localId)) {
+    useThreadSplitStore.getState().activate(localMemberId);
+    useThreadSplitStore.getState().insertAtEdge(localId, "right");
+  }
   runtime.openThread(localId, { reuseLoaded: true });
 }
 

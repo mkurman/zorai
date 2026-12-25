@@ -1135,6 +1135,15 @@ fn elevenlabs_provider_exposes_audio_defaults() {
 }
 
 #[test]
+fn claude_code_provider_offers_the_5_6_models_with_their_full_context_window() {
+    let provider = get_provider_definition(PROVIDER_ID_CLAUDE_CODE_CLI).expect("claude cli provider");
+    for id in ["claude-opus-5-6", "claude-sonnet-5-6"] {
+        let model = provider.models.iter().find(|model| model.id == id);
+        assert_eq!(model.map(|model| model.context_window), Some(1_000_000));
+    }
+}
+
+#[test]
 fn anthropic_provider_exposes_static_anthropic_defaults() {
     let provider = get_provider_definition(PROVIDER_ID_ANTHROPIC).expect("anthropic provider");
     assert_eq!(provider.default_base_url, "https://api.anthropic.com");
@@ -1143,15 +1152,16 @@ fn anthropic_provider_exposes_static_anthropic_defaults() {
     assert_eq!(provider.auth_method, AuthMethod::XApiKey);
     assert!(!provider.supports_model_fetch);
     assert_eq!(provider.default_transport, ApiTransport::ChatCompletions);
-    assert_eq!(provider.models.len(), 15);
+    assert_eq!(provider.models.len(), 17);
     assert_eq!(provider.models[0].id, "claude-opus-5-5");
     assert_eq!(provider.models[0].context_window, 1_000_000);
-    assert_eq!(provider.models[1].id, "claude-fable-5-2");
-    assert_eq!(provider.models[1].context_window, 1_000_000);
-    assert_eq!(provider.models[9].id, "claude-sonnet-5-5");
-    assert_eq!(provider.models[9].context_window, 1_000_000);
-    assert_eq!(provider.models[14].id, "claude-haiku-4-5-20251001");
-    assert_eq!(provider.models[14].context_window, 200_000);
+    assert_eq!(provider.models[1].id, "claude-opus-5-6");
+    assert_eq!(provider.models[2].id, "claude-fable-5-2");
+    assert_eq!(provider.models[2].context_window, 1_000_000);
+    assert_eq!(provider.models[10].id, "claude-sonnet-5-6");
+    assert_eq!(provider.models[10].context_window, 1_000_000);
+    assert_eq!(provider.models[16].id, "claude-haiku-4-5-20251001");
+    assert_eq!(provider.models[16].context_window, 200_000);
     let retired = ["claude-3-haiku-20240307", "claude-opus-4-20250514"];
     assert!(
         !provider

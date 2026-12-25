@@ -388,7 +388,9 @@ fn anthropic_provider_uses_expected_defaults() {
     );
     assert!(!supports_model_fetch_for(PROVIDER_ID_ANTHROPIC));
     let models = known_models_for_provider(PROVIDER_ID_ANTHROPIC);
-    assert_eq!(models.len(), 15);
+    assert_eq!(models.len(), 17);
+    assert!(models.iter().any(|model| model.id == "claude-opus-5-6"));
+    assert!(models.iter().any(|model| model.id == "claude-sonnet-5-6"));
     assert!(models.iter().any(|model| model.id == "claude-opus-5-5"));
     assert!(!models
         .iter()

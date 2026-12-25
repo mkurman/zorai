@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { moveOpenSessionId, neighborSessionId, rememberOpenSessionId, sessionCloseFollowUp, useOpenSessionTabs } from "./openSessionTabs";
+import { groupOpenSessionIds, moveGroupedSessionId, moveOpenSessionId, neighborSessionId, rememberOpenSessionId, sessionCloseFollowUp, useOpenSessionTabs } from "./openSessionTabs";
 
 describe("open session tabs", () => {
   it("appends a new session and leaves the existing order in place when one is selected again", () => {
@@ -81,5 +81,35 @@ describe("filtered session tabs", () => {
     expect(useOpenSessionTabs.getState().takeLastClosed()).toBe("c");
     useOpenSessionTabs.getState().remember("a");
     expect(useOpenSessionTabs.getState().takeLastClosed()).toBeNull();
+  });
+});
+
+describe("tabs of chats shown together", () => {
+  it("sit side by side in pane order, so the strip mirrors the split instead of scattering it", () => {
+    expect(groupOpenSessionIds(["a", "x", "b", "y", "c"], ["c", "a", "b"])).toEqual(["c", "a", "b", "x", "y"]);
+    expect(groupOpenSessionIds(["x", "b", "y", "a"], ["a", "b"])).toEqual(["x", "a", "b", "y"]);
+  });
+
+  it("leave the order alone when fewer than two of them have a tab", () => {
+    const ids = ["x", "a", "y"];
+    expect(groupOpenSessionIds(ids, ["a", "closed"])).toBe(ids);
+  });
+
+  it("move as one, so dragging any of them never breaks the group apart", () => {
+    expect(moveGroupedSessionId(["a", "x", "b", "y"], [["a", "b"]], "b", "y", true)).toEqual(["x", "y", "a", "b"]);
+  });
+
+  it("never let another tab land between them", () => {
+    expect(moveGroupedSessionId(["x", "a", "b", "y"], [["a", "b"]], "x", "a", true)).toEqual(["a", "b", "x", "y"]);
+    expect(moveGroupedSessionId(["x", "a", "b", "y"], [["a", "b"]], "y", "b", false)).toEqual(["x", "y", "a", "b"]);
+  });
+
+  it("drop next to an ordinary tab exactly where shown, even when the stored order scatters the group", () => {
+    expect(moveGroupedSessionId(["a", "c", "b", "y"], [["a", "b"]], "y", "c", false)).toEqual(["a", "b", "y", "c"]);
+  });
+
+  it("keep several groups whole when one is dragged past another", () => {
+    expect(moveGroupedSessionId(["a", "b", "x", "y", "z"], [["a", "b"], ["x", "y"]], "a", "x", true)).toEqual(["x", "y", "a", "b", "z"]);
+    expect(moveGroupedSessionId(["a", "b", "x", "y", "z"], [["a", "b"], ["x", "y"]], "z", "y", false)).toEqual(["a", "b", "z", "x", "y"]);
   });
 });

@@ -260,6 +260,12 @@ pub const CLAUDE_CODE_MODELS: &[ModelDefinition] = &[
         modalities: TEXT_IMAGE,
     },
     ModelDefinition {
+        id: "claude-opus-5-6",
+        name: "Claude Opus 5.6 (CLI)",
+        context_window: 1_000_000,
+        modalities: TEXT_IMAGE,
+    },
+    ModelDefinition {
         id: "claude-opus-5-5",
         name: "Claude Opus 5.5 (CLI)",
         context_window: 1_000_000,
@@ -274,6 +280,12 @@ pub const CLAUDE_CODE_MODELS: &[ModelDefinition] = &[
     ModelDefinition {
         id: "claude-fable-5-1",
         name: "Claude Fable 5.1 (CLI)",
+        context_window: 1_000_000,
+        modalities: TEXT_IMAGE,
+    },
+    ModelDefinition {
+        id: "claude-sonnet-5-6",
+        name: "Claude Sonnet 5.6 (CLI)",
         context_window: 1_000_000,
         modalities: TEXT_IMAGE,
     },

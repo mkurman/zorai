@@ -110,6 +110,12 @@ pub const ANTHROPIC_MODELS: &[ModelDefinition] = &[
         modalities: TEXT_IMAGE,
     },
     ModelDefinition {
+        id: "claude-opus-5-6",
+        name: "Claude Opus 5.6",
+        context_window: 1_000_000,
+        modalities: TEXT_IMAGE,
+    },
+    ModelDefinition {
         id: "claude-fable-5-2",
         name: "Claude Fable 5.2",
         context_window: 1_000_000,
@@ -155,6 +161,12 @@ pub const ANTHROPIC_MODELS: &[ModelDefinition] = &[
         id: "claude-opus-4-5-20251101",
         name: "Claude Opus 4.5",
         context_window: 200_000,
+        modalities: TEXT_IMAGE,
+    },
+    ModelDefinition {
+        id: "claude-sonnet-5-6",
+        name: "Claude Sonnet 5.6",
+        context_window: 1_000_000,
         modalities: TEXT_IMAGE,
     },
     ModelDefinition {

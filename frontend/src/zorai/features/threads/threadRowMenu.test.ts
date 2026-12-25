@@ -12,6 +12,7 @@ function menu(overrides: Partial<Parameters<typeof threadRowMenuItems>[0]> = {})
     daemonThreadId: "daemon-1",
     tintItem,
     onOpen: vi.fn(),
+    onOpenTab: vi.fn(),
     onOpenSplit: vi.fn(),
     onMarkUnread: vi.fn(),
     onStartRename: vi.fn(),
@@ -26,6 +27,12 @@ describe("thread list right-click menu", () => {
     const openIn = menu({ onOpenSplit }).find((item) => item.key === "open-in");
     openIn?.children?.find((item) => item.key === "split-down")?.onSelect?.();
     expect(onOpenSplit).toHaveBeenCalledWith("bottom");
+  });
+
+  it("offers a new tab, so a thread can be opened without taking a pane from the group", () => {
+    const onOpenTab = vi.fn();
+    menu({ onOpenTab }).find((item) => item.key === "open-in")?.children?.find((item) => item.label === "New Tab")?.onSelect?.();
+    expect(onOpenTab).toHaveBeenCalledTimes(1);
   });
 
   it("does not offer to open or split the thread that is already on screen, or mark it unread", () => {
