@@ -42,6 +42,11 @@ describe("GUI setup writes the same daemon config as `zorai setup`", () => {
     expect(webSearchWrites("youcom", "ydc-1")).toContainEqual({ keyPath: "/youcom_api_key", value: "ydc-1" });
   });
 
+  it("SpecStream needs a key and stores it", () => {
+    expect(webSearchWrites("specstream", "")).toBeNull();
+    expect(webSearchWrites("specstream", "ss-1")).toContainEqual({ keyPath: "/specstream_api_key", value: "ss-1" });
+  });
+
   it("key-based search providers refuse to enable search without a key", () => {
     expect(webSearchWrites("tavily", " ")).toBeNull();
     expect(webSearchWrites("duckduckgo", "")).toHaveLength(2);

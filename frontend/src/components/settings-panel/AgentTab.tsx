@@ -986,8 +986,8 @@ export function AgentTab({
                         <SettingRow label="Search Provider">
                             <SelectInput
                                 value={settings.search_provider}
-                                options={["none", "firecrawl", "exa", "tavily", "keenable", "youcom"]}
-                                onChange={(value) => updateSetting("search_provider", value as "none" | "firecrawl" | "exa" | "tavily" | "keenable" | "youcom")}
+                                options={["none", "firecrawl", "exa", "tavily", "keenable", "youcom", "specstream"]}
+                                onChange={(value) => updateSetting("search_provider", value as "none" | "firecrawl" | "exa" | "tavily" | "keenable" | "youcom" | "specstream")}
                             />
                         </SettingRow>
                         <SettingRow label="Firecrawl API Key">
@@ -1004,6 +1004,9 @@ export function AgentTab({
                         </SettingRow>
                         <SettingRow label="You.com API Key">
                             <PasswordInput value={settings.youcom_api_key} onChange={(value) => updateSetting("youcom_api_key", value)} placeholder="optional" />
+                        </SettingRow>
+                        <SettingRow label="SpecStream API Key">
+                            <PasswordInput value={settings.specstream_api_key} onChange={(value) => updateSetting("specstream_api_key", value)} />
                         </SettingRow>
                         <SettingRow label="Search Max Results">
                             <NumberInput value={settings.search_max_results} min={1} max={20}

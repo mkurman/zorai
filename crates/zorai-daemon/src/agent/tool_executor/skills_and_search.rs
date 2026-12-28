@@ -717,6 +717,7 @@ pub(crate) async fn execute_web_search(
     firecrawl_api_key: &str,
     keenable_api_key: &str,
     youcom_api_key: &str,
+    specstream_api_key: &str,
     duckduckgo_region: &str,
     duckduckgo_safe_search: &str,
 ) -> Result<String> {
@@ -774,6 +775,15 @@ pub(crate) async fn execute_web_search(
                     )
                     .await
                 }
+                "specstream" => {
+                    execute_specstream_search(
+                        http_client,
+                        &request.query,
+                        request.max_results,
+                        specstream_api_key,
+                    )
+                    .await
+                }
                 "duckduckgo" => {
                     execute_ddg_search(
                         http_client,
@@ -820,6 +830,7 @@ where
         "firecrawl" if !firecrawl_api_key.is_empty() => "firecrawl",
         "keenable" => "keenable",
         "youcom" => "youcom",
+        "specstream" => "specstream",
         "duckduckgo" | "ddg" => "duckduckgo",
         _ => "ddg",
     };
@@ -1144,6 +1155,111 @@ pub(crate) fn format_youcom_search_results(
                 .unwrap_or("");
             let snippet = safe_snippet_preview(text, 300);
             let published_at = r["page_age"].as_str();
+            format_result_with_metadata(title, url, &snippet, published_at)
+        })
+        .collect::<Vec<_>>();
+
+    if results.is_empty() {
+        format!("No web results found for: {query}")
+    } else {
+        format!("Web results for \"{query}\":\n\n{}", results.join("\n\n"))
+    }
+}
+
+pub(crate) const SPECSTREAM_SEARCH_URL: &str = "https://api.specstream.ai/v1/web-search";
+
+/// Resolve the SpecStream key: the `specstream_api_key` setting, then `SPECSTREAM_API_KEY`.
+pub(crate) fn resolve_specstream_api_key(config_key: &str, env_key: Option<String>) -> String {
+    let config_key = config_key.trim();
+    if !config_key.is_empty() {
+        return config_key.to_string();
+    }
+    env_key
+        .map(|key| key.trim().to_string())
+        .unwrap_or_default()
+}
+
+/// SpecStream web search on the fast tier, capped at 20 results per call.
+pub(crate) fn build_specstream_search_request(
+    http_client: &reqwest::Client,
+    query: &str,
+    max_results: u64,
+    api_key: &str,
+) -> reqwest::RequestBuilder {
+    let num = max_results.clamp(1, 20).to_string();
+    http_client
+        .get(SPECSTREAM_SEARCH_URL)
+        .header("Authorization", format!("Bearer {}", api_key.trim()))
+        .query(&[("q", query), ("num", num.as_str()), ("speed", "fast")])
+}
+
+async fn execute_specstream_search(
+    http_client: &reqwest::Client,
+    query: &str,
+    max_results: u64,
+    api_key: &str,
+) -> Result<String> {
+    let api_key = resolve_specstream_api_key(api_key, std::env::var("SPECSTREAM_API_KEY").ok());
+    if api_key.is_empty() {
+        anyhow::bail!(
+            "SpecStream search needs an API key: set specstream_api_key or SPECSTREAM_API_KEY"
+        );
+    }
+    let resp = build_specstream_search_request(http_client, query, max_results, &api_key)
+        .send()
+        .await?;
+
+    if !resp.status().is_success() {
+        let status = resp.status();
+        let text = resp.text().await.unwrap_or_default();
+        anyhow::bail!(
+            "SpecStream API returned {status}: {}",
+            specstream_error_message(&text)
+        );
+    }
+
+    let json: serde_json::Value = resp.json().await?;
+    Ok(format_specstream_search_results(query, &json, max_results))
+}
+
+/// Error replies carry `{"error": {"message": ...}}`; fall back to the raw body.
+pub(crate) fn specstream_error_message(body: &str) -> String {
+    serde_json::from_str::<serde_json::Value>(body)
+        .ok()
+        .and_then(|json| json["error"]["message"].as_str().map(str::to_string))
+        .unwrap_or_else(|| safe_text_excerpt(body, 200))
+}
+
+/// Results live under `data.sources`, not at the top level.
+pub(crate) fn format_specstream_search_results(
+    query: &str,
+    json: &serde_json::Value,
+    max_results: u64,
+) -> String {
+    let results = json["data"]["sources"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|r| r["url"].as_str().is_some_and(|u| !u.is_empty()))
+        .take(max_results as usize)
+        .map(|r| {
+            let title = r["title"].as_str().unwrap_or("(no title)");
+            let url = r["url"].as_str().unwrap_or("");
+            let text = r["snippet"]
+                .as_str()
+                .filter(|s| !s.trim().is_empty())
+                .map(str::to_string)
+                .unwrap_or_else(|| {
+                    r["highlights"]
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .filter_map(|h| h.as_str())
+                        .collect::<Vec<_>>()
+                        .join(" ")
+                });
+            let snippet = safe_snippet_preview(&text, 300);
+            let published_at = r["published"].as_str();
             format_result_with_metadata(title, url, &snippet, published_at)
         })
         .collect::<Vec<_>>();

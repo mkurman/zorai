@@ -674,3 +674,95 @@ async fn search_files_still_works_without_ripgrep_installed() {
     assert!(lines[0].ends_with("lib.rs:1:fn alpha() {}"));
     assert!(lines[1].ends_with("lib.rs:2:fn beta() { alpha(); }"));
 }
+
+#[tokio::test]
+async fn web_search_runtime_routes_specstream() {
+    let args = serde_json::json!({ "query": "specstream" });
+    let provider = execute_web_search_with_runner(
+        &args,
+        "specstream",
+        "",
+        "",
+        "",
+        |_request: super::WebSearchRequest, provider| async move {
+            Ok::<String, anyhow::Error>(provider.to_string())
+        },
+    )
+    .await
+    .expect("search");
+    assert_eq!(provider, "specstream");
+}
+
+#[test]
+fn specstream_request_uses_fast_tier_bearer_key_and_caps_num() {
+    let client = reqwest::Client::new();
+    let request = super::build_specstream_search_request(&client, "rust async", 80, " ss-key ")
+        .build()
+        .expect("request");
+    assert_eq!(request.method(), reqwest::Method::GET);
+    let url = request.url();
+    assert_eq!(url.host_str(), Some("api.specstream.ai"));
+    assert_eq!(url.path(), "/v1/web-search");
+    let pairs: Vec<(String, String)> = url.query_pairs().into_owned().collect();
+    assert!(pairs.contains(&("q".into(), "rust async".into())));
+    assert!(pairs.contains(&("num".into(), "20".into())));
+    assert!(pairs.contains(&("speed".into(), "fast".into())));
+    assert_eq!(request.headers()["Authorization"], "Bearer ss-key");
+}
+
+#[test]
+fn specstream_key_prefers_config_then_env() {
+    assert_eq!(
+        super::resolve_specstream_api_key("cfg", Some("env".into())),
+        "cfg"
+    );
+    assert_eq!(
+        super::resolve_specstream_api_key(" ", Some("env".into())),
+        "env"
+    );
+    assert_eq!(super::resolve_specstream_api_key("", None), "");
+}
+
+#[test]
+fn specstream_results_read_data_sources_and_skip_empty_urls() {
+    let text = super::format_specstream_search_results(
+        "rust async",
+        &serde_json::json!({
+            "data": {
+                "sources": [
+                    { "title": "A", "url": "https://a.example", "snippet": "short", "highlights": ["long body"], "published": "2026-11-12" },
+                    { "title": "B", "url": "https://b.example", "snippet": "", "highlights": ["first", "second"], "published": null },
+                    { "title": "C", "url": "" }
+                ]
+            }
+        }),
+        10,
+    );
+    assert!(text.starts_with("Web results for \"rust async\""), "{text}");
+    assert!(text.contains("https://a.example"));
+    assert!(text.contains("short"));
+    assert!(!text.contains("long body"));
+    assert!(text.contains("first second"));
+    assert!(!text.contains("(no title)"));
+
+    let top_level = super::format_specstream_search_results(
+        "nothing",
+        &serde_json::json!({ "sources": [{ "title": "A", "url": "https://a.example" }] }),
+        10,
+    );
+    assert_eq!(top_level, "No web results found for: nothing");
+}
+
+#[test]
+fn specstream_errors_surface_the_error_message() {
+    assert_eq!(
+        super::specstream_error_message(
+            r#"{"error":{"code":"insufficient_credit","message":"Out of credit","details":{}}}"#
+        ),
+        "Out of credit"
+    );
+    assert_eq!(
+        super::specstream_error_message("bad gateway"),
+        "bad gateway"
+    );
+}

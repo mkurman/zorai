@@ -2147,6 +2147,12 @@ async fn dispatch_tool_execution(
                 .and_then(|v| v.as_str())
                 .unwrap_or("")
                 .to_string();
+            let specstream_api_key = config
+                .extra
+                .get("specstream_api_key")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string();
             let duckduckgo_region = config
                 .extra
                 .get("duckduckgo_region")
@@ -2169,6 +2175,7 @@ async fn dispatch_tool_execution(
                 &firecrawl_api_key,
                 &keenable_api_key,
                 &youcom_api_key,
+                &specstream_api_key,
                 &duckduckgo_region,
                 &duckduckgo_safe_search,
             )
