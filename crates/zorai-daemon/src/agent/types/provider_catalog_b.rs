@@ -521,6 +521,39 @@ pub const OPENROUTER_MODELS: &[ModelDefinition] = &[
     },
 ];
 
+pub const TRUSTEDROUTER_MODELS: &[ModelDefinition] = &[
+    ModelDefinition {
+        id: "anthropic/claude-sonnet-5.6",
+        name: "Claude Sonnet 5.6",
+        context_window: 1_000_000,
+        modalities: TEXT_IMAGE,
+    },
+    ModelDefinition {
+        id: "openai/gpt-6.2-sol",
+        name: "GPT-6.2 Sol",
+        context_window: 1_050_000,
+        modalities: TEXT_IMAGE,
+    },
+    ModelDefinition {
+        id: "google/gemini-3.8-flash",
+        name: "Gemini 3.8 Flash",
+        context_window: 1_048_576,
+        modalities: TEXT_IMAGE,
+    },
+    ModelDefinition {
+        id: "z-ai/glm-5.3",
+        name: "GLM 5.3",
+        context_window: 1_048_576,
+        modalities: TEXT_IMAGE,
+    },
+    ModelDefinition {
+        id: "deepseek/deepseek-v4.1-flash",
+        name: "DeepSeek V4.1 Flash",
+        context_window: 1_048_576,
+        modalities: TEXT_IMAGE,
+    },
+];
+
 pub const GROQ_MODELS: &[ModelDefinition] = &[
     ModelDefinition {
         id: "llama-3.3-70b-versatile",

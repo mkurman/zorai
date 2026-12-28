@@ -5,7 +5,7 @@ use zorai_shared::providers::{
     PROVIDER_ID_HUGGINGFACE, PROVIDER_ID_KIMI_CODING_PLAN, PROVIDER_ID_MINIMAX,
     PROVIDER_ID_MINIMAX_CODING_PLAN, PROVIDER_ID_OPENAI, PROVIDER_ID_OPENCODE_GO,
     PROVIDER_ID_OPENCODE_ZEN, PROVIDER_ID_OPENROUTER, PROVIDER_ID_QWEN, PROVIDER_ID_QWEN_DEEPINFRA,
-    PROVIDER_ID_Z_AI, PROVIDER_ID_Z_AI_CODING_PLAN,
+    PROVIDER_ID_TRUSTEDROUTER, PROVIDER_ID_Z_AI, PROVIDER_ID_Z_AI_CODING_PLAN,
 };
 
 const OPENROUTER_ATTRIBUTION_URL: &str = "https://zorai.app";
@@ -267,6 +267,7 @@ pub(crate) fn openai_reasoning_supported(provider: &str, model: &str) -> bool {
         provider,
         PROVIDER_ID_OPENAI
             | PROVIDER_ID_OPENROUTER
+            | PROVIDER_ID_TRUSTEDROUTER
             | PROVIDER_ID_QWEN
             | PROVIDER_ID_QWEN_DEEPINFRA
             | PROVIDER_ID_OPENCODE_ZEN
@@ -363,6 +364,9 @@ pub(crate) fn apply_openrouter_attribution_headers(
     req: reqwest::RequestBuilder,
     provider: &str,
 ) -> reqwest::RequestBuilder {
+    if provider == PROVIDER_ID_TRUSTEDROUTER {
+        return req.header("X-Title", OPENROUTER_ATTRIBUTION_TITLE);
+    }
     if provider != PROVIDER_ID_OPENROUTER {
         return req;
     }

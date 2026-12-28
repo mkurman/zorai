@@ -275,6 +275,12 @@ async fn fetch_remote_models(
             }
         }
     }
+    // TrustedRouter's list is public, so it needs no key.
+    let list_needs_key = provider_id != zorai_shared::providers::PROVIDER_ID_TRUSTEDROUTER;
+    if !list_needs_key {
+        // The unfiltered list also holds image, audio, video and embedding models.
+        url.push_str("?output_modalities=text&view=compact");
+    }
     let send_request = |include_auth: bool| {
         let mut req = client.get(&url).header("Content-Type", "application/json");
         if include_auth && !api_key.is_empty() {
@@ -285,7 +291,7 @@ async fn fetch_remote_models(
         apply_dashscope_coding_plan_sdk_headers(req, provider_id, trimmed_base_url, def.api_type)
     };
 
-    let mut response = send_request(true).send().await?;
+    let mut response = send_request(list_needs_key).send().await?;
 
     if provider_id == zorai_shared::providers::PROVIDER_ID_CHUTES
         && !api_key.is_empty()

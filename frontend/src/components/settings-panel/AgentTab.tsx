@@ -119,6 +119,7 @@ export function AgentTab({
         { id: "nvidia", label: "NVIDIA" },
         { id: "nous-portal", label: "Nous Portal" },
         { id: "openrouter", label: "OpenRouter" },
+        { id: "trustedrouter", label: "TrustedRouter" },
         { id: "cerebras", label: "Cerebras" },
         { id: "together", label: "Together" },
         { id: "groq", label: "Groq" },

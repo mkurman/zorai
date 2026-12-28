@@ -1151,6 +1151,62 @@ async fn openrouter_embedding_model_fetch_requests_embeddings_catalog() {
 }
 
 #[tokio::test]
+async fn trustedrouter_model_fetch_asks_for_text_models_with_the_app_title() {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind trustedrouter model fetch listener");
+    let addr = listener
+        .local_addr()
+        .expect("trustedrouter model fetch listener addr");
+
+    let server = tokio::spawn(async move {
+        let (mut stream, _) = listener.accept().await.expect("accept model fetch request");
+        let mut buf = [0_u8; 4096];
+        let size = tokio::io::AsyncReadExt::read(&mut stream, &mut buf)
+            .await
+            .expect("read model fetch request");
+        let body = serde_json::json!({
+            "data": [
+                { "id": "openai/gpt-6.2-sol", "name": "GPT-6.2 Sol", "context_length": 1050000 },
+                { "id": "example/bare", "context_length": null, "pricing": null, "architecture": null }
+            ]
+        })
+        .to_string();
+        let response = format!(
+            "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{}",
+            body.len(),
+            body
+        );
+        tokio::io::AsyncWriteExt::write_all(&mut stream, response.as_bytes())
+            .await
+            .expect("write model fetch response");
+        String::from_utf8_lossy(&buf[..size]).to_string()
+    });
+
+    let models = fetch_models(
+        zorai_shared::providers::PROVIDER_ID_TRUSTEDROUTER,
+        &format!("http://{addr}/v1"),
+        "test-key",
+        None,
+    )
+    .await
+    .expect("fetch trustedrouter models should succeed");
+    let request = server.await.expect("model fetch server task");
+
+    assert!(
+        request.starts_with("GET /v1/models?output_modalities=text&view=compact HTTP/1.1\r\n"),
+        "unexpected model request: {request}"
+    );
+    assert!(request.contains("x-title: Zorai\r\n"), "{request}");
+    assert!(!request.contains("test-key"), "{request}");
+    assert!(!request.contains("x-openrouter"), "{request}");
+    assert_eq!(models.len(), 2);
+    assert_eq!(models[0].id, "openai/gpt-6.2-sol");
+    assert_eq!(models[0].context_window, Some(1_050_000));
+    assert_eq!(models[1].context_window, None);
+}
+
+#[tokio::test]
 async fn chutes_model_fetch_retries_without_auth_after_invalid_token() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
         .await

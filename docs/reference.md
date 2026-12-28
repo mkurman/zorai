@@ -36,6 +36,7 @@ Data directory: `~/.zorai/` on Unix, `%LOCALAPPDATA%\zorai\` on Windows. Existin
 | Z.AI (GLM) | `z.ai` | glm-4-plus | api.z.ai |
 | Z.AI Coding Plan | `z.ai-coding-plan` | glm-5 | api.z.ai/api/coding/paas/v4 |
 | OpenRouter | `openrouter` | arcee-ai/trinity-large-thinking | openrouter.ai |
+| TrustedRouter | `trustedrouter` | anthropic/claude-sonnet-5.6 | api.trustedrouter.com |
 | Cerebras | `cerebras` | llama-3.3-70b | api.cerebras.ai |
 | Together | `together` | meta-llama/Llama-3.3-70B-Instruct-Turbo | api.together.xyz |
 | Groq | `groq` | llama-3.3-70b-versatile | api.groq.com |
@@ -60,7 +61,7 @@ Data directory: `~/.zorai/` on Unix, `%LOCALAPPDATA%\zorai\` on Windows. Existin
 
 Switch providers at any time from the Settings panel. Each provider's base URL, model, and API key are independently configurable, and models can be selected from a searchable list or entered manually.
 
-When OpenRouter is selected, Zorai automatically sends app attribution headers using `https://zorai.app` and the `zorai` title so usage can appear in OpenRouter analytics and rankings.
+When OpenRouter is selected, Zorai automatically sends app attribution headers using `https://zorai.app` and the `zorai` title so usage can appear in OpenRouter analytics and rankings. When TrustedRouter is selected, it sends only the title, as `X-Title: Zorai`. TrustedRouter keys come from [trustedrouter.com/console/api-keys](https://trustedrouter.com/console/api-keys?utm_source=zorai).
 
 ## Build And Run
 

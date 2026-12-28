@@ -55,6 +55,18 @@ describe("frontend Poolside provider catalog", () => {
   });
 });
 
+describe("frontend TrustedRouter provider catalog", () => {
+  it("registers TrustedRouter with fetchable chat-completion defaults", () => {
+    const trustedrouter = getProviderDefinition("trustedrouter");
+
+    expect(trustedrouter?.defaultBaseUrl).toBe("https://api.trustedrouter.com/v1");
+    expect(trustedrouter?.supportsModelFetch).toBe(true);
+    expect(trustedrouter?.supportedTransports).toEqual(["chat_completions"]);
+    expect(normalizeAgentProviderId("trustedrouter")).toBe("trustedrouter");
+    expect(DEFAULT_AGENT_SETTINGS.trustedrouter.model).toBe(trustedrouter?.defaultModel);
+  });
+});
+
 describe("frontend Chutes provider catalog", () => {
   it("registers Chutes with fetchable OpenAI-compatible defaults", () => {
     const chutes = getProviderDefinition("chutes" as any);
