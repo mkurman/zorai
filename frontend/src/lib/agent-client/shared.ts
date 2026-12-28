@@ -53,6 +53,10 @@ export function applyOpenRouterAttributionHeaders(
   provider: AgentProviderId,
   headers: Record<string, string>,
 ): void {
+  if (provider === "trustedrouter") {
+    headers["X-Title"] = OPENROUTER_ATTRIBUTION_TITLE;
+    return;
+  }
   if (provider !== "openrouter") return;
   headers["HTTP-Referer"] = OPENROUTER_ATTRIBUTION_URL;
   headers["X-OpenRouter-Title"] = OPENROUTER_ATTRIBUTION_TITLE;

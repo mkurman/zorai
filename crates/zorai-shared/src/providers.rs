@@ -54,6 +54,7 @@ pub const PROVIDER_ID_POOLSIDE: &str = "poolside";
 pub const PROVIDER_ID_QWEN: &str = "qwen";
 pub const PROVIDER_ID_QWEN_DEEPINFRA: &str = "qwen-deepinfra";
 pub const PROVIDER_ID_TOGETHER: &str = "together";
+pub const PROVIDER_ID_TRUSTEDROUTER: &str = "trustedrouter";
 pub const PROVIDER_ID_XIAOMI_MIMO: &str = "xiaomi-mimo";
 pub const PROVIDER_ID_XIAOMI_MIMO_TOKEN_PLAN: &str = "xiaomi-mimo-token-plan";
 pub const PROVIDER_ID_XAI: &str = "xai";
@@ -119,6 +120,9 @@ pub const POOLSIDE_PROVIDER: ProviderRef = ProviderRef {
 };
 pub const QWEN_PROVIDER: ProviderRef = ProviderRef {
     id: PROVIDER_ID_QWEN,
+};
+pub const TRUSTEDROUTER_PROVIDER: ProviderRef = ProviderRef {
+    id: PROVIDER_ID_TRUSTEDROUTER,
 };
 pub const XIAOMI_MIMO_PROVIDER: ProviderRef = ProviderRef {
     id: PROVIDER_ID_XIAOMI_MIMO,

@@ -107,4 +107,46 @@ describe("sendOpenAIResponses", () => {
     expect(firstHeaders["X-OpenRouter-Cache"]).toBeUndefined();
     expect(secondHeaders["X-OpenRouter-Cache"]).toBe("true");
   });
+
+  it("sends TrustedRouter the app title and none of the OpenRouter fields", async () => {
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+      new Response(
+        JSON.stringify({
+          choices: [{ message: { content: "ok" } }],
+          usage: { prompt_tokens: 1, completion_tokens: 1 },
+        }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        },
+      ));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await sendOpenAICompatible({
+      provider: "trustedrouter",
+      config: {
+        base_url: "https://api.trustedrouter.com/v1",
+        model: "anthropic/claude-sonnet-5.6",
+        custom_model_name: "",
+        api_key: "token",
+        assistant_id: "",
+        api_transport: "chat_completions",
+        auth_source: "api_key",
+        context_window_tokens: 1_000_000,
+        openrouter_provider_order: ["anthropic"],
+        openrouter_response_cache_enabled: true,
+      },
+      system_prompt: "system",
+      messages: [{ role: "user", content: "hello" }],
+      streaming: false,
+    }).next();
+
+    const [url, init] = fetchMock.mock.calls[0];
+    const headers = init?.headers as Record<string, string>;
+    expect(String(url)).toBe("https://api.trustedrouter.com/v1/chat/completions");
+    expect(headers["X-Title"]).toBe("Zorai");
+    expect(headers["X-OpenRouter-Title"]).toBeUndefined();
+    expect(headers["X-OpenRouter-Cache"]).toBeUndefined();
+    expect(JSON.parse(String(init?.body)).provider).toBeUndefined();
+  });
 });

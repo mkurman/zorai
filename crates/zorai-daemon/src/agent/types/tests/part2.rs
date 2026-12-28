@@ -826,6 +826,24 @@ fn poolside_provider_exposes_fetchable_chat_completion_defaults() {
 }
 
 #[test]
+fn trustedrouter_provider_exposes_fetchable_chat_completion_defaults() {
+    let provider = get_provider_definition(zorai_shared::providers::PROVIDER_ID_TRUSTEDROUTER)
+        .expect("trustedrouter provider");
+    assert_eq!(
+        provider.default_base_url,
+        "https://api.trustedrouter.com/v1"
+    );
+    assert_eq!(provider.api_type, ApiType::OpenAI);
+    assert_eq!(provider.auth_method, AuthMethod::Bearer);
+    assert!(provider.supports_model_fetch);
+    assert_eq!(provider.supported_transports, CHAT_ONLY_TRANSPORTS);
+    assert!(provider
+        .models
+        .iter()
+        .any(|model| model.id == provider.default_model));
+}
+
+#[test]
 fn chutes_provider_exposes_fetchable_openai_defaults() {
     let provider = get_provider_definition(PROVIDER_ID_CHUTES).expect("chutes provider");
     assert_eq!(provider.default_base_url, "https://llm.chutes.ai/v1");

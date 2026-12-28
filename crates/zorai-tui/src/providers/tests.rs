@@ -5,13 +5,28 @@ use zorai_shared::providers::{
     PROVIDER_ID_CHUTES, PROVIDER_ID_DEEPSEEK, PROVIDER_ID_ELEVENLABS, PROVIDER_ID_GITHUB_COPILOT,
     PROVIDER_ID_HERMES_AGENT_API, PROVIDER_ID_KIMI, PROVIDER_ID_KIMI_CODING_PLAN, PROVIDER_ID_KOJO,
     PROVIDER_ID_LIQUID, PROVIDER_ID_MINIMAX_CODING_PLAN, PROVIDER_ID_MUSE, PROVIDER_ID_NVIDIA,
-    PROVIDER_ID_OPENAI, PROVIDER_ID_POOLSIDE, PROVIDER_ID_XAI, PROVIDER_ID_Z_AI,
-    PROVIDER_ID_Z_AI_CODING_PLAN, QWEN_PROVIDER,
+    PROVIDER_ID_OPENAI, PROVIDER_ID_POOLSIDE, PROVIDER_ID_TRUSTEDROUTER, PROVIDER_ID_XAI,
+    PROVIDER_ID_Z_AI, PROVIDER_ID_Z_AI_CODING_PLAN, QWEN_PROVIDER,
 };
 
 #[test]
 fn provider_count_matches_builtin_catalog() {
-    assert_eq!(PROVIDERS.len(), 38);
+    assert_eq!(PROVIDERS.len(), 39);
+}
+
+#[test]
+fn trustedrouter_has_its_own_endpoint_and_fetches_models() {
+    let provider = find_by_id(PROVIDER_ID_TRUSTEDROUTER).unwrap();
+    assert_eq!(
+        provider.default_base_url,
+        "https://api.trustedrouter.com/v1"
+    );
+    assert_eq!(provider.default_transport, "chat_completions");
+    assert!(supports_model_fetch_for(PROVIDER_ID_TRUSTEDROUTER));
+    assert_eq!(
+        default_model_for_provider_auth(PROVIDER_ID_TRUSTEDROUTER, "api_key"),
+        provider.default_model
+    );
 }
 
 #[test]

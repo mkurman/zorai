@@ -291,6 +291,17 @@ pub const PROVIDERS: &[ProviderDef] = &[
         native_base_url: None,
     },
     ProviderDef {
+        id: PROVIDER_ID_TRUSTEDROUTER,
+        name: "TrustedRouter",
+        default_base_url: "https://api.trustedrouter.com/v1",
+        default_model: "anthropic/claude-sonnet-5.6",
+        supported_transports: CHAT_ONLY_TRANSPORTS,
+        default_transport: "chat_completions",
+        supported_auth_sources: API_KEY_ONLY_AUTH_SOURCES,
+        default_auth_source: "api_key",
+        native_base_url: None,
+    },
+    ProviderDef {
         id: PROVIDER_ID_CEREBRAS,
         name: "Cerebras",
         default_base_url: "https://api.cerebras.ai/v1",

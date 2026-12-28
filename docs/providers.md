@@ -30,6 +30,7 @@ The daemon is the source of truth. TUI and React request the hydrated provider c
 | Z.AI Coding Plan | `z.ai-coding-plan` | `glm-5` | `glm-5`, `glm-5.1`, `glm-4-plus`, `glm-4`, `glm-4-air`, `glm-4-flash` |
 | Arcee | `arcee` | `trinity-large-thinking` | `trinity-large-thinking` |
 | OpenRouter | `openrouter` | `arcee-ai/trinity-large-thinking` | `arcee/trinity-large-thinking`, `anthropic/claude-opus-4-6`, `openai/gpt-4.1`, `google/gemini-2.5-pro`, `meta-llama/llama-3.3-70b-instruct`; remote fetch supported |
+| TrustedRouter | `trustedrouter` | `anthropic/claude-sonnet-5.6` | `anthropic/claude-sonnet-5.6`, `openai/gpt-6.2-sol`, `google/gemini-3.8-flash`, `z-ai/glm-5.3`, `deepseek/deepseek-v4.1-flash`; remote fetch supported |
 | Cerebras | `cerebras` | `llama-3.3-70b` | `llama-3.3-70b` |
 | Together | `together` | `meta-llama/Llama-3.3-70B-Instruct-Turbo` | `meta-llama/Llama-3.3-70B-Instruct-Turbo`, `deepseek-ai/DeepSeek-R1`, `Qwen/Qwen2.5-72B-Instruct-Turbo` |
 | Groq | `groq` | `llama-3.3-70b-versatile` | `llama-3.3-70b-versatile`, `llama-3.1-8b-instant`, `gemma2-9b-it` |

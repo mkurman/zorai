@@ -100,6 +100,7 @@ export type BuiltinAgentProviderId =
   | "nous-portal"
   | "poolside"
   | "openrouter"
+  | "trustedrouter"
   | "cerebras"
   | "together"
   | "groq"
@@ -143,6 +144,7 @@ export const AGENT_PROVIDER_IDS: BuiltinAgentProviderId[] = [
   "nous-portal",
   "poolside",
   "openrouter",
+  "trustedrouter",
   "cerebras",
   "together",
   "groq",

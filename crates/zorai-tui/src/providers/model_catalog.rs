@@ -254,6 +254,21 @@ pub(super) fn known_models_for_provider_auth(
                 128_000,
             ),
         ],
+        PROVIDER_ID_TRUSTEDROUTER => &[
+            (
+                "anthropic/claude-sonnet-5.6",
+                "Claude Sonnet 5.6",
+                1_000_000,
+            ),
+            ("openai/gpt-6.2-sol", "GPT-6.2 Sol", 1_050_000),
+            ("google/gemini-3.8-flash", "Gemini 3.8 Flash", 1_048_576),
+            ("z-ai/glm-5.3", "GLM 5.3", 1_048_576),
+            (
+                "deepseek/deepseek-v4.1-flash",
+                "DeepSeek V4.1 Flash",
+                1_048_576,
+            ),
+        ],
         PROVIDER_ID_CEREBRAS => &[("llama-3.3-70b", "Llama 3.3 70B", 128_000)],
         PROVIDER_ID_MINIMAX => &[
             ("MiniMax-M3", "MiniMax M3", 1_000_000),
